@@ -124,16 +124,19 @@ bison graze and wallow; wolves move grazers; fruit birds carry seed.
   outlast it. The compass holds at a scattered canopy with frequent fire.
 - **Forest** (hard). Windbreaks trap snow; held rain goes to the lee; pioneers
   shade out the grass; with less fuel, fire stops coming; long-lived trees close
-  the canopy. Decades of steering water. **Not reachable in the model yet:**
-  in kill-gate round 4, long-lived trees were present at the end of 3 runs in
-  200 of Ash's plan and none on Dust, even over 50 years. Why seedlings die
-  (shade, water or fire) is measured before any rule changes.
+  the canopy. Decades of steering water. Round 4 found no forest. The trace
+  showed the seedlings were not dying: where sown, 0.9 or more established.
+  Seed reached too little ground (18 hand patches in 50 years, about 28 m of
+  natural spread), and the Trial fire went up the shrubs into the trees. In
+  round 5 forest is reached on Ash (67.0%) and, hard, on Dust (13.5%).
 - **Swamp** only in the low swales, so here it is a pocket, not a victory.
 
 ## A desert section
 
 The author's first example turns a desert into a prairie. That is a third
-section type (desertified grassland). It is not in the kill gate yet.
+section type (desertified grassland). Built in round 5 and described in
+`docs/KILLGATE.md`. The desert prairie aim restores 30.5% ±3.3, against nature's
+2.5%.
 
 ## What the kill gate will measure (round 5)
 
@@ -157,8 +160,8 @@ section type (desertified grassland). It is not in the kill gate yet.
   Recommendation: one visual language per life form, tinted and textured by traits.
 - **Measurement.** Four biomes, two or three sections and many species is a wide
   space; the kill gate needs a plan per biome per section.
-- **Forest needs trees that establish.** Round 4 says they do not (above). If the
-  fix is a longer section, the 50-year timeline is your call to reopen.
+- **Forest needed trees that establish.** It needed seed reach and a fire the
+  trees outlast, not a longer section (above).
 - **Biome boundaries** are judgement, and every number on the compass must come
   from the judgement's own function.
 
@@ -171,3 +174,30 @@ section type (desertified grassland). It is not in the kill gate yet.
 | 3 | Add a desert section | Yes, as the third section, measured in round 5 |
 | 4 | Species to start | About 24, real species from the sections' regions |
 | 5 | Order of work | Round 5 kill gate on this before the Phase 0 design |
+
+## What round 5 built that this frame did not say, and what it found
+
+Built because a first measurement failed without it:
+- **Section potential.** The cover a section's climate carries: Ash 1.0, Dust
+  0.85, Desert 0.55. Biome thresholds for grass and canopy scale with it.
+  Without it, a desert prairie was impossible by definition.
+- **A warmth range per species.** Outside it a species does not establish.
+  Without it, the aims sowed mesquite and bur oak on Ash.
+- **Sod.** Dense grass halves woody seedlings' establishment. Without it, the
+  desert prairie aim did no better than nature.
+- **Stronger canopy shade on the ground layer.** Without it, fireweed fuel under
+  young forest burned it in the Trial.
+- **The desert is a closed basin**, with gravel fans down to a wash and a playa.
+
+Found (detail in `docs/KILLGATE.md`, round 5):
+- **Reached:** prairie (Dust 81.5%, Desert 30.5%), forest (Ash 67.0%, Dust
+  13.5%), shrubland (Ash 42.0%, Dust 4.0%).
+- **Never reached: savanna and swamp.** Savanna needs tree size, so that fire
+  kills the young and spares the old. Swamp needs a section that was wet
+  before it was ruined.
+- **Three required species, all artefacts.** The four-species count makes
+  whichever species is fourth a box (big bluestem on Dust). The Trial fire
+  leaves one shrub and one tree alive in Ash's climate (chokecherry, ponderosa).
+  On Dust only ponderosa closes a canopy in 50 years (bur oak is slower).
+- **The rule "at least three biomes a section" is not met:** Ash two, Dust
+  three, Desert one.

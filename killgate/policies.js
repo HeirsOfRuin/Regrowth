@@ -1,22 +1,30 @@
-// Regrowth kill gate: fixed policies. Each answers every power every season:
-// where the rain goes, how the wind is steered, what seed goes where, which animal
-// is called. They read the same suitability function the rules use.
+// Regrowth kill gate: fixed policies. Each answers every power every turn: where
+// the rain goes, how the wind is steered, what seed goes where, which animal is
+// called. They read the same suitability and membership functions the rules use.
+//
+// Round 5: the policies that matter are aimed, one per biome, and generic over
+// sections. None holds a species list. Each has a target mix of layers (how much
+// grass, shrub, canopy and wetland plant its biome holds) and each turn plants the
+// species whose traits close the biggest gap, where it would take. So the same
+// aim chooses different species on different land, and taking one species away
+// leaves the others to fill the gap (the author's "not a checklist").
 
-import { GROUPS } from './sections.js';
-import { spread, suitability, preview, isLost } from './sim.js';
+import { SPECIES, SPECIES_IDS, BIOMES } from './sections.js';
+import { spread, suitability, isLost, membership, speciesOf, mean } from './sim.js';
 
 const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
+const growHalf = (w) => w.season === 0;
 
 function totalCover(w) {
-  const c = w.cover, a = new Float64Array(w.N);
-  for (let i = 0; i < w.N; i++) a[i] = clamp(c.G[i] + c.F[i] + 0.6 * c.S[i] + 0.5 * (c.P[i] + c.L[i]));
+  const a = new Float64Array(w.N);
+  for (let i = 0; i < w.N; i++) a[i] = clamp(w.gS[i] + 0.6 * w.sS[i] + 0.5 * w.cS[i]);
   return a;
 }
 
 function argmax(w, score) {
   let best = -Infinity, k = 0;
   for (let i = 0; i < w.N; i++) if (score[i] > best) { best = score[i]; k = i; }
-  return { x: w.X[k], y: w.Y[k], k };
+  return { x: w.X[k], y: w.Y[k], k, v: best };
 }
 
 // Where growth is densest (the front), smoothed over 300 m.
@@ -29,8 +37,7 @@ export function barePoint(w) {
   return argmax(w, spread(w, s, 400));
 }
 
-// Bare ground most at risk: recent erosion, slope and wind exposure, on ground
-// that is not yet lost.
+// Bare ground most at risk: recent erosion, slope and wind exposure.
 export function riskPoint(w) {
   const tc = totalCover(w), s = new Float64Array(w.N);
   for (let i = 0; i < w.N; i++) {
@@ -39,166 +46,197 @@ export function riskPoint(w) {
   return argmax(w, spread(w, s, 300));
 }
 
-// The group most likely to take at point k, from a list.
-function bestGroup(w, k, allowed = GROUPS) {
+// The species most likely to take at point k, from a list.
+function bestAt(w, k, ids) {
   let best = null, bv = 0;
-  for (const g of allowed) {
-    const v = suitability(w, g, k).est;
-    if (v > bv) { bv = v; best = g; }
+  for (const id of ids) {
+    const v = suitability(w, id, k).est;
+    if (v > bv) { bv = v; best = id; }
+  }
+  return best;
+}
+const ofLayer = (layer, pred = () => true) => SPECIES_IDS.filter((id) => SPECIES[id].layer === layer && pred(SPECIES[id]));
+
+// ---- the aimed policies ----
+
+// What each biome holds, as layer shares (judgement, matching sections.js BIOME).
+// grass: dry ground cover; wet: plants that live waterlogged.
+const AIM = {
+  prairie: { grass: 0.8, shrub: 0.05, canopy: 0, wet: 0 },
+  savanna: { grass: 0.65, shrub: 0.1, canopy: 0.25, wet: 0 },
+  forest: { grass: 0.15, shrub: 0.25, canopy: 0.8, wet: 0 },
+  shrubland: { grass: 0.3, shrub: 0.6, canopy: 0.05, wet: 0 },
+  swamp: { grass: 0, shrub: 0.2, canopy: 0.2, wet: 0.8 },
+};
+
+// Which part of the target a species fills, from its traits alone.
+function fills(p, aim) {
+  if (p.wetTol >= 0.5) return aim === 'swamp' ? 'wet' : null;
+  if (p.layer === 'ground') return 'grass';
+  return p.layer;
+}
+
+// How well a species' traits suit an aim beyond its layer (0..1).
+function fit(p, aim, w, k) {
+  switch (aim) {
+    case 'savanna': return p.layer === 'canopy' ? p.fireTol : p.layer === 'shrub' ? 0.5 + 0.5 * p.fruit : 1;
+    case 'forest': return p.layer === 'canopy' ? (p.form === 'long-lived tree' ? 1 : 0.8) : p.layer === 'shrub' ? 0.5 + 0.5 * p.fix : 0.5 + 0.5 * p.fix;
+    case 'shrubland': return p.layer === 'shrub' ? 1 - 0.5 * p.wetTol : 0.6;
+    case 'prairie': return 0.6 + 0.4 * Math.max(p.fix, Math.min(1, p.fuel / 0.12));
+    case 'swamp': return p.wetTol;
+    default: return 1;
+  }
+}
+
+// The layer gaps of an aim, section-wide.
+function gaps(w, aim) {
+  const T = AIM[aim];
+  let grass = 0, wet = 0;
+  for (const id of SPECIES_IDS) {
+    const p = SPECIES[id];
+    if (p.layer !== 'ground' && p.wetTol < 0.5) continue;
+    const m = mean(w.cover[id]);
+    if (p.wetTol >= 0.5) wet += m * p.wetTol; else grass += m;
+  }
+  const have = { grass, shrub: mean(w.sS), canopy: mean(w.cS), wet };
+  const gap = {};
+  for (const L of Object.keys(T)) gap[L] = T[L] - have[L];
+  return { gap, have };
+}
+
+// Where an aim should plant: land that is least its biome yet, weighted by how
+// well the species would take there. For a swamp, the wettest low ground.
+function aimPoint(w, aim, id) {
+  const s = new Float64Array(w.N), p = speciesOf(id);
+  for (let i = 0; i < w.N; i++) {
+    if (isLost(w, i)) continue;
+    const m = membership(w, i)[aim];
+    const e = suitability(w, p, i).est;
+    s[i] = (1 - m) * e * (aim === 'swamp' ? 0.2 + w.satM[i] + w.chan[i] : 1);
+  }
+  return argmax(w, spread(w, s, 250));
+}
+
+// The species to plant now for an aim: biggest gap filled, times fit, times how
+// well it would take where it is needed. A layer over its target scores nothing.
+function chooseSpecies(w, aim, banned) {
+  const { gap } = gaps(w, aim);
+  // How well it would take at its best place (sampled every third point).
+  // Slow growers come first: a tree planted late never fills its gap.
+  let best = null, bv = 0;
+  for (const id of SPECIES_IDS) {
+    if (banned && banned.has(id)) continue;
+    const p = SPECIES[id], L = fills(p, aim);
+    if (!L || gap[L] <= 0.02) continue;
+    let e = 0;
+    for (let k = 0; k < w.N; k += 3) { if (aim === 'swamp' && w.satM[k] < 0.2) continue; e = Math.max(e, suitability(w, p, k).est); }
+    const v = gap[L] * fit(p, aim, w) * e * clamp(0.5 / p.r, 1, 4);
+    if (v > bv) { bv = v; best = id; }
   }
   return best;
 }
 
-const meanOf = (a) => a.reduce((s, v) => s + v, 0) / a.length;
-// Two turns a year (round 4): a policy is asked at the start of the growing half
-// (spring and summer) and of the resting half (autumn and winter).
-const growing = () => true;
-const growHalf = (w) => w.season === 0;
+function aimed(aim, banned = null) {
+  const ok = (id) => !(banned && banned.has(id));
+  const fixers = SPECIES_IDS.filter((id) => SPECIES[id].fix >= 0.5 && SPECIES[id].layer !== 'canopy' && ok(id));
+  return (w) => {
+    const H = w.sec.H, a = w.animals, windy = mean(w.sec.climate.wind) >= 7.5;
+    const nit = mean(w.nit);
+    let seed = null;
+    // First, the ground must hold: nitrogen-fixers onto raw ground, and on windy
+    // land, belts across the wind of whatever shelters best and suits the aim.
+    if ((nit < 0.15 || (w.year <= 3 && nit < 0.3)) && fixers.length) {
+      const r = riskPoint(w), id = bestAt(w, r.k, fixers);
+      if (id) seed = { sp: id, x: r.x, y: r.y };
+    }
+    if (!seed && windy && w.year <= 20 && growHalf(w) && aim !== 'prairie') {
+      const belt = weakestBelt(w);
+      const shrubs = ofLayer('shrub', (p) => p.wetTol < 0.5).filter(ok);
+      const id = shrubs.reduce((b, s) => (beltScore(w, belt, s) > beltScore(w, belt, b) ? s : b), shrubs[0]);
+      if (id && beltCover(w, belt) < 0.3) seed = { sp: id, x1: belt, y1: 100, x2: belt, y2: H - 100 };
+    }
+    if (!seed) {
+      const id = chooseSpecies(w, aim, banned);
+      if (id) { const pt = aimPoint(w, aim, id); seed = { sp: id, x: pt.x, y: pt.y }; }
+    }
+    // Rain: aims that need water pull it onto their growth in the resting half and
+    // hold spring rain for summer; dry aims only hold.
+    // On steep land every aim pulls the autumn downpour off bare slopes onto
+    // gentle growing ground (round 3's measured rain use on Ash).
+    const front = growthPoint(w, aim), steep = mean(w.slope) > 0.05;
+    let rain = { x: 0, y: 0, k: 0, hold: growHalf(w) ? 0.3 : 0 };
+    if (aim === 'swamp') rain = { x: front.x, y: front.y, r: 500, k: 0.5, hold: growHalf(w) ? 0.3 : 0 };
+    else if ((steep || aim === 'forest' || aim === 'savanna') && !growHalf(w)) rain = { x: front.x, y: front.y, r: 500, k: 0.5 };
+    // Wind: no aim turns it (calming it was cut after round 5).
+    const wind = null;
+    // Animals: pollinators first; birds where fruit and perches help the aim;
+    // grazers where open ground is the aim; predators to keep grazers off young
+    // trees; beavers for a swamp.
+    let call = null;
+    const want = {
+      prairie: ['pol', 'grz', 'prd'], savanna: ['pol', 'brd', 'grz', 'prd'], forest: ['pol', 'brd', 'prd'],
+      shrubland: ['pol', 'brd', 'grz'], swamp: ['pol', 'bvr', 'brd'],
+    }[aim];
+    for (const k of want) {
+      // Grazers only once there is grass to bear them (overgrazing thin grass is
+      // how the desert basins were lost).
+      if (k === 'grz' && (w.year < 5 || gaps(w, aim).have.grass < 0.35 * (w.sec.potential ?? 1))) continue;
+      if (k === 'prd' && a.grz < 0.2) continue;
+      if (a[k] < 0.3) { call = { a: k }; break; }
+    }
+    return { rain, wind, seed, call };
+  };
+}
+
+// Where an aim's own growth is densest: what the rain protects.
+function growthPoint(w, aim) {
+  const s = new Float64Array(w.N);
+  for (let i = 0; i < w.N; i++) s[i] = (membership(w, i)[aim] + 0.3 * clamp(w.gS[i] + w.sS[i] + w.cS[i])) * (1 - clamp(w.slope[i] * 3));
+  return argmax(w, spread(w, s, 300));
+}
+
+// Belts across the prevailing wind (it blows east, so belts run north-south).
+const BELTS = [400, 1100, 1800, 2500, 3200];
+function beltCover(w, x) {
+  let s = 0, n = 0;
+  for (let i = 0; i < w.N; i++) if (Math.abs(w.X[i] - x) <= 80) { s += w.sS[i]; n++; }
+  return n ? s / n : 0;
+}
+function weakestBelt(w) { return BELTS.reduce((b, x) => (beltCover(w, x) < beltCover(w, b) ? x : b), BELTS[0]); }
+function beltScore(w, x, id) {
+  if (!id) return -1;
+  let e = 0, n = 0;
+  for (let i = 0; i < w.N; i++) if (Math.abs(w.X[i] - x) <= 80) { e += suitability(w, id, i).est; n++; }
+  return (n ? e / n : 0) * Math.min(1.5, SPECIES[id].height / 3);
+}
 
 export const POLICIES = {
   nature: () => null,
 
-  // Ground cover, then shrubs, then trees, aimed at the biggest bare stretch.
-  // Stages stretched with the 50-year timeline: ground to year 10, shrubs to 23.
+  // Ground cover, then shrubs, then trees, aimed at the biggest bare stretch,
+  // each time the species of that layer most likely to take there.
   recipe(w) {
     const p = barePoint(w);
-    const g = w.year <= 10 ? 'G' : w.year <= 23 ? 'S' : (w.year % 2 ? 'L' : 'P');
-    return { rain: { x: p.x, y: p.y, r: 600, k: 0.3 }, wind: { turn: 0 },
-      seed: growing(w) ? { g, ...p } : null, call: null };
+    const layer = w.year <= 10 ? 'ground' : w.year <= 23 ? 'shrub' : 'canopy';
+    const id = bestAt(w, p.k, ofLayer(layer, (s) => s.wetTol < 0.5));
+    return { rain: { x: p.x, y: p.y, r: 600, k: 0.3 }, wind: { turn: 0 }, seed: id ? { sp: id, ...p } : null, call: null };
   },
 
-  // All the rain the brush can move goes onto established growth.
-  holdFront(w) {
-    const p = frontPoint(w);
-    const g = bestGroup(w, p.k);
-    return { rain: { x: p.x, y: p.y, r: 500, k: 0.5 }, wind: { turn: 0 },
-      seed: g && growing(w) ? { g, x: p.x, y: p.y } : null, call: null };
-  },
-
-  // All the rain the brush can move goes onto the bare ground most at risk.
-  frontier(w) {
-    const p = riskPoint(w);
-    const g = bestGroup(w, p.k);
-    return { rain: { x: p.x, y: p.y, r: 600, k: 0.5 }, wind: { turn: 0 },
-      seed: g && growing(w) ? { g, x: p.x, y: p.y } : null, call: null };
-  },
-
-  // Trees from the first turn: pioneers, then long-lived trees too from year 12.
-  treesFirst(w) {
-    const p = barePoint(w);
-    const g = w.year >= 12 && w.year % 2 ? 'L' : 'P';
-    return { rain: { x: p.x, y: p.y, r: 600, k: 0.3 }, wind: { turn: 0 },
-      seed: growing(w) ? { g, ...p } : null, call: null };
-  },
-
-  // Call animals as early as habitat allows; seed ground cover at the front.
-  animalsFirst(w) {
-    const p = frontPoint(w);
-    const a = w.animals;
-    let call = null;
-    for (const k of ['pol', 'brd', 'grz', 'prd']) if (a[k] < 0.3) { call = { a: k, x: p.x, y: p.y }; break; }
-    const g = bestGroup(w, p.k, ['G', 'F']);
-    return { rain: { x: p.x, y: p.y, r: 500, k: 0.3 }, wind: { turn: 0 },
-      seed: g && growing(w) ? { g, x: p.x, y: p.y } : null, call };
-  },
-
-  // A sensible mixed policy, written for each section.
-  reasoned(w) { return w.sectionId === 'ash' ? reasonedAsh(w) : reasonedDust(w); },
-
-  // The cross test: each section's plan played on both sections. If one plan
-  // wins both, the sections do not demand different first moves.
-  ashPlan(w) { return reasonedAsh(w); },
-  dustPlan(w) { return reasonedDust(w); },
+  prairie: aimed('prairie'),
+  savanna: aimed('savanna'),
+  forest: aimed('forest'),
+  swamp: aimed('swamp'),
+  shrubland: aimed('shrubland'),
 };
 
-// Ash: nitrogen first. Fixers onto the bare slopes most at risk; rain pulled off
-// the steep bare ash onto growth that can drink it; ground cover follows the
-// nitrogen; shrubs for perches; pioneers once there is structure; birds once there
-// are perches; grazers only with predators to follow.
-function reasonedAsh(w) {
-  const front = frontPoint(w), risk = riskPoint(w);
-  const nitHere = w.nit[front.k];
-  let seed = null;
-  if (growing(w)) {
-    if (w.year <= 3) seed = { g: 'F', x: risk.x, y: risk.y };
-    else {
-      // Growing half from year 4: pioneer trees wherever they would take at the
-      // front; from year 12, long-lived trees in alternate years where they would.
-      const longNow = w.year >= 12 && w.year % 2 === 0 && growHalf(w) && suitability(w, 'L', front.k).est > 0.3;
-      const treesNow = w.year >= 4 && growHalf(w) && suitability(w, 'P', front.k).est > 0.3;
-      const order = nitHere < 0.15 ? ['F'] : longNow ? ['L'] : treesNow ? ['P'] : !growHalf(w) ? ['S', 'G'] : ['G', 'S', 'F'];
-      const g = bestGroup(w, front.k, order) || 'F';
-      seed = { g, x: g === 'F' ? risk.x : front.x, y: g === 'F' ? risk.y : front.y };
-    }
-  }
-  const a = w.animals;
-  let call = null;
-  if (a.pol < 0.3) call = { a: 'pol' };
-  else if (a.brd < 0.3) call = { a: 'brd' };
-  else if (w.year >= 7 && a.grz < 0.3) call = { a: 'grz' };
-  else if (a.grz > 0.2 && a.prd < 0.3) call = { a: 'prd' };
-  // Rain (round 3, measured): in autumn, pull the downpour off the steep bare ash
-  // onto gentle ground that is already growing; in spring, hold some back for the
-  // dry summer. Pulling rain onto bare ground or the front in other seasons lost
-  // ground in every test. Calm the front in summer (it dries and burns).
-  const gentle = gentlePoint(w);
-  const rain = !growHalf(w) ? { x: gentle.x, y: gentle.y, r: 500, k: 0.5 } : { x: 0, y: 0, k: 0, hold: 0.3 };
-  const wind = { turn: 0, calm: growHalf(w) ? { x: front.x, y: front.y, r: 700, k: 0.4 } : null };
-  return { rain, wind, seed, call };
-}
-
-// Growing ground on the gentlest slope.
-function gentlePoint(w) {
-  const s = new Float64Array(w.N);
-  for (let i = 0; i < w.N; i++) s[i] = (w.cover.G[i] + w.cover.F[i]) * (1 - clamp(w.slope[i] * 3));
-  return argmax(w, s);
-}
-
-// Dust: wind first. Windbreaks laid as lines across the wind, upwind first, each
-// a shrub row with a row of pioneer trees in its lee once the shrubs hold; ground
-// cover in the shelter; spring rain held back for the summer; grazers and
-// predators to keep fuel off the belts.
-const BELTS = [400, 1100, 1800, 2500, 3200];
-function beltCover(w, x, g) {
-  let s = 0, n = 0;
-  for (let i = 0; i < w.N; i++) if (Math.abs(w.X[i] - x) <= 80) { s += w.cover[g][i]; n++; }
-  return n ? s / n : 0;
-}
-function reasonedDust(w) {
-  const a = w.animals, H = w.sec.H;
-  // Plant the weakest belt each time, so every belt gets a start early.
-  const cur = BELTS.reduce((b, x) => (beltCover(w, x, 'S') < beltCover(w, b, 'S') ? x : b), BELTS[0]);
-  const treeBelt = BELTS.find((x) => beltCover(w, x, 'S') >= 0.25 && beltCover(w, x + 60, 'P') < 0.15);
-  const line = (x, g) => ({ g, x1: x, y1: 100, x2: x, y2: H - 100 });
-  let seed = null;
-  if (growHalf(w)) seed = w.year >= 3 && treeBelt !== undefined ? line(treeBelt + 60, 'P') : line(cur, 'S');
-  else if (beltCover(w, cur, 'S') < 0.25) seed = line(cur, 'S');
-  else { const lee = barePoint(w); seed = { g: 'G', x: lee.x, y: lee.y }; }
-  let call = null;
-  const meanS = meanOf(Array.from(w.cover.S));
-  if (a.pol < 0.3) call = { a: 'pol' };
-  else if (meanS > 0.03 && a.brd < 0.3) call = { a: 'brd' };
-  else if (w.year >= 5 && a.grz < 0.3) call = { a: 'grz' };
-  else if (a.grz > 0.2 && a.prd < 0.3) call = { a: 'prd' };
-  return {
-    rain: { x: cur, y: H / 2, r: 600, k: 0, hold: growHalf(w) ? 0.3 : 0 },
-    // No calm: on Dust, wind pushed off one belt erodes the open ground more than
-    // the calm saves (measured, round 3).
-    wind: { turn: 0 },
-    seed, call,
-  };
-}
+// An aim with some species taken away, for the not-a-checklist test.
+export function aimedWithout(aim, ids) { return aimed(aim, new Set(ids)); }
 
 export const POLICY_NOTES = {
   nature: 'Nothing',
   recipe: 'Ground cover, then shrubs, then trees, everywhere',
-  holdFront: 'All rain on established growth',
-  frontier: 'All rain on bare ground most at risk',
-  treesFirst: 'Trees from season one',
-  animalsFirst: 'Animals as early as habitat allows',
-  reasoned: 'A mixed policy written for each section',
-  ashPlan: "Ash's plan (nitrogen first), played anywhere",
-  dustPlan: "Dust's plan (wind first), played anywhere",
+  prairie: 'Aimed at prairie', savanna: 'Aimed at savanna', forest: 'Aimed at forest',
+  swamp: 'Aimed at swamp', shrubland: 'Aimed at shrubland',
 };
 
-export { preview, meanOf };
+export { BIOMES };

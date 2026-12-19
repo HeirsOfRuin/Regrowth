@@ -25,7 +25,8 @@ beside it. Real recoveries take decades; a section here runs 50 years, two turns
 | Zone | Chernobyl exclusion zone | Soil is fine; animals boom and have to be kept in balance. |
 | Pit | A strip mine | Water: no drainage, no infiltration. |
 
-Ash and Dust are the two sections used for the kill gate.
+Ash, Dust and **Desert** (a desertified grassland in a hot closed basin, added
+with the biome victories) are the sections used for the kill gate.
 
 ## The land is a gradient, not tiles
 
@@ -81,9 +82,10 @@ turn's orders stand for both of its seasons. 100 turns a section.
    for this section, drawn from its climate. You see it before you act.
 2. **You steer it.** Brush where the rain falls (it is moved, not made: all of it
    lands somewhere), and hold part of the first season's rain back to fall in the
-   second (spring's for summer, autumn's for winter). Turn the wind,
-   or calm it in one place (it is steered, not made: the rest of the section gets
-   it stronger). Spend the turn's seed in a patch or along a line. Call animals
+   second (spring's for summer, autumn's for winter). Turn the wind (up to 45°;
+   it carries wind-borne seed and fire). Calming it in one place was cut after
+   kill-gate round 5: it earned nothing in five rounds. Spend the turn's seed in a
+   patch or along a line. Call animals
    toward habitat that can hold them; predators and long-distance seed birds come
    only when called.
 3. **The two seasons run.** Water soaks in or runs off, soil builds or washes away,
@@ -196,6 +198,8 @@ good, and a Trial that can be failed.
 | 2026-12-19 | **Kill gate round 3 takes every recommendation** (`docs/KILLGATE.md`). The author: "Go with recommendations and continue." Wind is steered, not made (calming one place strengthens another); seed can be laid along a line; prairie shrubs hardier and faster, shelter reaching 10 to 20 heights downwind; rain can also be held back one season; predators and long-distance seed birds come only when called; Ash's erosion grid bias fixed. What a restored prairie must hold is unchanged (no recommendation was made). |
 | 2026-12-19 | **Two turns a year, over 50 years** (was one turn a season, about 15 years). The author: "Let's change the timeline to 2 turns a year, over 50 years." A turn is the growing half or the resting half; 100 turns a section; the Trial falls in years 46 to 48. Seed spread per season is cut by 1.8 (the square root of the longer run) so it covers the same ground over a section; per-season rates are unchanged. Re-measured as kill-gate round 4. |
 | 2026-12-19 | **Biome victories, as framed, with a fifth biome** (`docs/FRAME-biomes.md`). The author: "Go with recommendations. Add one more biome type." Victory is emergent: any biome the land holds through the Trial wins, shown on a compass. The biomes are prairie, savanna, forest, swamp and **shrubland** (the fifth, chosen here: sagebrush, chaparral and heath, dry ground held by shrubs and renewed by fire; it is the corner of the axes the other four leave empty, and the one shrubs already hold in the model). A desert section joins Ash and Dust. About 24 real species as trait profiles. Calming the wind gets a fire use (it slows a fire's spread) and is cut if it still earns nothing. All of it is measured in kill-gate round 5 before the Phase 0 design. |
+
+| 2026-12-19 | **Calming the wind is cut** (kill-gate round 5). Under the approved round-5 recommendation ("Go with recommendations": give calm a fire use, and cut it if it still earns nothing), it got the fire use and still moved no win rate beyond noise (Ash forest −2.5 ±1.5 points, paired, 200 seeds). Turning the wind stays; round 6 measures whether it earns its place. |
 
 ## Still open
 

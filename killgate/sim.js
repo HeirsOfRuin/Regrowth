@@ -6,14 +6,19 @@
 // and nothing random is drawn per grid point. The gate runs two spacings and the
 // results must agree; if they do not, the rules are a tile game in disguise.
 //
-// One season is one step: weather -> shelter -> water -> erosion -> moisture ->
-// animals -> plants -> seed -> soil -> fire. Life the player seeds and life nature
-// seeds go through the same functions.
+// One season is one step: weather -> shelter -> water (surface, then the water
+// table) -> erosion -> moisture -> animals -> plants -> seed -> soil -> fire.
+// Life the player seeds and life nature seeds go through the same functions.
+//
+// Round 5: plants are species, each a life form plus traits (sections.js). No
+// rule names a species; every rule reads traits. Biomes are read off the land by
+// one function (`membership`), which the judgement and the compass share.
 
 import { streamFor } from './rng.js';
-import { GROUPS, GP, SECTIONS, DEFAULT_TUNING, TRIAL, JUDGE } from './sections.js';
+import { SPECIES, SPECIES_IDS, SECTIONS, DEFAULT_TUNING, TRIAL, BIOME, BIOMES, ANIMALS } from './sections.js';
 
 const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
+const ramp = (v, a, b) => clamp((v - a) / (b - a));
 
 // ---- smooth fields: Gaussian spread with drift, exact for any grid spacing ----
 
@@ -24,10 +29,14 @@ function erf(x) { // Abramowitz-Stegun 7.1.26, |error| < 1.5e-7
   return s * y;
 }
 
+// Keyed on the exact values. Until round 5 the key rounded sigma and mu to two
+// decimals, so a run could reuse weights an earlier run had made for a slightly
+// different value: a run's end then depended on what the same process had played
+// before it (1 run in 30 moved; inert.mjs now checks this).
 const weightCache = new Map();
 function weights(dx, sigma, mu) {
   sigma = Math.max(sigma, 1);
-  const key = `${dx}|${sigma.toFixed(2)}|${mu.toFixed(2)}`;
+  const key = `${dx}|${sigma}|${mu}`;
   let c = weightCache.get(key);
   if (c) return c;
   const hw = Math.ceil((4 * sigma + Math.abs(mu)) / dx) + 1;
@@ -79,7 +88,9 @@ export function spread(world, src, sigma, mux = 0, muy = 0, edge = null) {
   return out;
 }
 
-const mean = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / a.length; };
+export const mean = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / a.length; };
+const SP = SPECIES_IDS.map((id) => ({ id, ...SPECIES[id] }));
+const BY_LAYER = { ground: SP.filter((p) => p.layer === 'ground'), shrub: SP.filter((p) => p.layer === 'shrub'), canopy: SP.filter((p) => p.layer === 'canopy') };
 
 // ---- building a section ----
 
@@ -91,16 +102,14 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
 
   // Terrain variation drawn once, in metres.
   const wv = { lambda: wr.float(700, 1200), phase: wr.float(0, 2 * Math.PI), bumps: [] };
-  const nb = sectionId === 'ash' ? 6 : 8;
-  for (let b = 0; b < nb; b++) {
-    wv.bumps.push(sectionId === 'ash'
-      ? { x: wr.float(0, sec.W), y: wr.float(300, sec.H), r: wr.float(150, 400), h: wr.float(-40, 40) }
-      : { x: wr.float(0, sec.W), y: wr.float(0, sec.H), r: wr.float(300, 700), h: wr.float(-5, 6) });
+  const bp = sec.bumps;
+  for (let b = 0; b < bp.n; b++) {
+    wv.bumps.push({ x: wr.float(0, sec.W), y: wr.float(bp.yMin, sec.H), r: wr.float(bp.rMin, bp.rMax), h: wr.float(bp.hMin, bp.hMax) });
   }
   const soilPhase = [wr.float(0, 6.3), wr.float(0, 6.3)];
   const refugia = [];
   for (let r = 0; r < sec.refugia.n; r++) {
-    refugia.push({ x: wr.float(300, sec.W - 300), y: wr.float(sectionId === 'ash' ? 700 : 200, sec.H - 200),
+    refugia.push({ x: wr.float(300, sec.W - 300), y: wr.float(sec.refugia.yMin, sec.H - 200),
       r: wr.float(sec.refugia.rMin, sec.refugia.rMax) });
   }
   const trialYear = wr.range(TRIAL.yearMin, TRIAL.yearMax);
@@ -119,8 +128,10 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
 
   // Water flows to every lower neighbour in proportion to its slope (multiple flow
   // direction), so a plane spreads its water and a valley gathers it, at any spacing.
+  // A point with no lower neighbour inside the section is a sink: a pothole or a
+  // playa holds what reaches it; at the border, water leaves.
   const order = Array.from({ length: N }, (_, k) => k).sort((a, b) => elev[b] - elev[a]);
-  const flowTo = [], flowW = [];
+  const flowTo = [], flowW = [], sink = new Uint8Array(N);
   for (let k = 0; k < N; k++) {
     const i = k % nx, j = (k - i) / nx, to = [], w = [];
     let tot = 0;
@@ -134,35 +145,46 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
       to.push(kk); w.push(v); tot += v;
     }
     flowTo.push(Int32Array.from(to)); flowW.push(Float64Array.from(w.map((v) => v / tot)));
+    const border = i === 0 || j === 0 || i === nx - 1 || j === ny - 1;
+    if (!to.length && !border) sink[k] = 1;
   }
+  // Channels: land that this much ground drains through, in square metres, so a
+  // stream is the same stream at any spacing. Beavers dam channels.
+  const acc = new Float64Array(N).fill(dx * dx);
+  for (const k of order) { const to = flowTo[k], fw = flowW[k]; for (let n = 0; n < to.length; n++) acc[to[n]] += acc[k] * fw[n]; }
+  const chan = new Float64Array(N);
+  for (let k = 0; k < N; k++) chan[k] = ramp(acc[k], T.channelArea, 5 * T.channelArea);
 
   const f = () => new Float64Array(N);
   const st = sec.start;
   const w = {
     sectionId, sec, seed, dx, nx, ny, N, A: dx * dx, T,
-    X, Y, elev, slope, order, flowTo, flowW, trialYear,
-    soil: f(), st: f(), nit: f(), fungi: f(), fuel: f(), moist: f(), snow: f(),
-    cover: {}, seedbank: {},
-    eroded: f(), erodedSum: f(), burned: f(), shelter: f(), wet: f(), press: f(),
+    X, Y, elev, slope, order, flowTo, flowW, sink, acc, chan, trialYear,
+    soil: f(), st: f(), nit: f(), fungi: f(), fuel: f(), moist: f(), snow: f(), wt: f(), satM: f(),
+    cover: {}, seedbank: {}, gS: f(), sS: f(), cS: f(),
+    eroded: f(), erodedSum: f(), burned: f(), shelter: f(), wet: f(), press: f(), windLoss: f(),
     animals: { ...st.animals },
     year: 1, season: 0, t: 0, held: 0,
-    over: false, result: null, log: [], fires: 0, burnedTotal: 0,
+    over: false, result: null, fires: 0, burnedTotal: 0,
   };
-  for (const g of GROUPS) { w.cover[g] = f(); w.seedbank[g] = f(); }
+  for (const id of SPECIES_IDS) { w.cover[id] = f(); w.seedbank[id] = f(); }
   for (let k = 0; k < N; k++) {
     const x = X[k], y = Y[k];
     const sv = st.soilVar ? 1 + st.soilVar * 0.5 * (Math.sin(x / 520 + soilPhase[0]) * Math.cos(y / 410 + soilPhase[1])) : 1;
     w.soil[k] = st.soil * sv;
     w.st[k] = st.st; w.nit[k] = st.nit; w.fungi[k] = st.fungi; w.fuel[k] = st.fuel;
-    for (const g of GROUPS) w.cover[g][k] = st.cover[g];
+    w.wt[k] = st.wt ?? 0;
+    for (const id of Object.keys(st.cover)) w.cover[id][k] = st.cover[id];
     let ref = 0;
     for (const r of refugia) ref = Math.max(ref, Math.exp(-((x - r.x) ** 2 + (y - r.y) ** 2) / (2 * r.r * r.r)));
-    for (const g of Object.keys(sec.refugia.cover)) w.cover[g][k] = Math.max(w.cover[g][k], sec.refugia.cover[g] * ref);
+    for (const id of Object.keys(sec.refugia.cover)) w.cover[id][k] = Math.max(w.cover[id][k], sec.refugia.cover[id] * ref);
     w.st[k] = Math.max(w.st[k], sec.refugia.st * ref);
     w.nit[k] = Math.max(w.nit[k], sec.refugia.nit * ref);
     w.moist[k] = st.moist * capacity(w, k);
     w.wet[k] = 0.5;
+    w.satM[k] = w.wt[k] / T.wtMax;
   }
+  layerSums(w);
   return w;
 }
 
@@ -172,74 +194,87 @@ export function capacity(w, k) { // mm of water the soil can hold
 }
 
 export function isLost(w, k) { return w.soil[k] < w.T.lostAt; }
+export const sat = (w, k) => (w.T.waterTable ? w.wt[k] / w.T.wtMax : 0);
+// How waterlogged the root zone is, 0..1: from a water table above half full.
+export const logged = (w, k) => (w.T.waterlog ? ramp(sat(w, k), 0.55, 0.9) : 0);
+
+export function layerSums(w) {
+  const { gS, sS, cS, N, cover } = w;
+  gS.fill(0); sS.fill(0); cS.fill(0);
+  for (const p of BY_LAYER.ground) { const c = cover[p.id]; for (let i = 0; i < N; i++) gS[i] += c[i]; }
+  for (const p of BY_LAYER.shrub) { const c = cover[p.id]; for (let i = 0; i < N; i++) sS[i] += c[i]; }
+  for (const p of BY_LAYER.canopy) { const c = cover[p.id]; for (let i = 0; i < N; i++) cS[i] += c[i]; }
+}
 
 // ---- the one suitability function: the engine and the bots both use it ----
 
-function layerFree(w, g, k) {
-  const c = w.cover;
-  if (GP[g].layer === 'ground') return clamp(1 - c.G[k] - c.F[k]);
-  if (GP[g].layer === 'shrub') return clamp(1 - c.S[k]);
-  return clamp(1 - c.P[k] - c.L[k]);
+// How well a section's climate suits a species (round 5): full inside its warmth
+// range, fading to nothing 0.1 beyond either end.
+export function climateFit(w, p) {
+  if (!w.T.climate) return 1;
+  const x = w.sec.warmth, [lo, hi] = p.warm;
+  return ramp(x, lo - 0.1, lo) * (1 - ramp(x, hi, hi + 0.1));
 }
 
-// How well group g can live at point k this season (0..1), and the extra factors
-// that apply only to a seedling taking hold.
-export function suitability(w, g, k) {
-  const p = GP[g], T = w.T, c = w.cover;
+// Wetness as a species' roots feel it. Deep roots reach water the surface lacks;
+// some reach the water table itself.
+export function rootWet(w, p, k) {
+  return w.wet[k] * p.root + p.reach * 1.5 * sat(w, k);
+}
+
+// How well species p can live at point k (0..1), and the extra factors that apply
+// only to a seedling taking hold. canopy and shrub are the layers over it.
+// Pass `id` (string) or the species object.
+export function suitability(w, id, k, canopy = w.cS[k], shrub = w.sS[k]) {
+  const p = typeof id === 'string' ? SPI[id] : id;
+  const T = w.T;
   if (isLost(w, k)) return { grow: 0, est: 0 };
-  const fw = T.drought ? clamp((rootWet(w, g, k) - p.wMin) / (p.wOpt - p.wMin)) : 1;
+  const fw = T.drought ? clamp((rootWet(w, p, k) - p.wMin) / (p.wOpt - p.wMin)) : 1;
   const fn = T.nitrogen && p.nitNeed > 0 ? clamp((w.nit[k] - 0.02) / p.nitNeed) : 1;
-  const fs = clamp((w.soil[k] - T.lostAt) / p.soilNeed);
-  const canopy = clamp(c.P[k] + c.L[k]);
+  const fs = clamp((w.soil[k] - T.lostAt) / p.soilNeed) * climateFit(w, p);
+  canopy = clamp(canopy); shrub = clamp(shrub);
   let fl = 1;
   if (T.shade) {
-    if (p.layer === 'ground') fl = clamp(1 - 0.7 * canopy - 0.3 * c.S[k]);
-    else if (g === 'S') fl = clamp(1 - 0.6 * canopy);
+    // Round 5: a closed canopy starves the herb layer (and so the fuel that
+    // carries fire); round 4's weaker shade let fireweed burn a closed forest.
+    if (p.layer === 'ground') fl = clamp(1 - (0.9 * canopy + 0.3 * shrub) * (1 - p.shadeTol));
+    else if (p.layer === 'shrub') fl = clamp(1 - 0.6 * canopy * (1 - p.shadeTol));
   }
-  const grow = fw * fn * fs * fl;
-  // A seedling drinks only from the surface; an established tree reaches deeper.
+  const wl = logged(w, k) * (1 - p.wetTol);
+  const grow = fw * fn * fs * fl * (1 - wl);
   let est = grow;
-  if (p.layer === 'canopy' && T.drought) est *= clamp((w.wet[k] - p.wMin) / (p.wOpt - p.wMin)) / Math.max(0.01, fw);
-  if (g === 'P') { est *= T.shade ? clamp(1 - 0.8 * canopy) : 1; est *= T.structure ? clamp(w.st[k] / 0.15) : 1; }
-  if (g === 'L') {
-    est *= T.shade ? 0.4 + 0.6 * clamp(canopy + c.S[k]) : 1;
-    est *= T.structure ? clamp(w.st[k] / 0.3) : 1;
-    est *= T.fungi ? clamp(w.fungi[k] / 0.3) : 1;
+  if (p.layer === 'canopy') {
+    // A seedling drinks only from the surface; an established tree reaches deeper.
+    if (T.drought) est *= clamp((w.wet[k] - p.wMin) / (p.wOpt - p.wMin)) / Math.max(0.01, fw);
+    if (T.shade) {
+      est *= clamp(1 - 0.8 * canopy * (1 - p.shadeTol));
+      est *= (1 - p.nurse) + p.nurse * clamp(canopy + shrub);
+    }
+    if (T.structure && p.stNeed > 0) est *= clamp(w.st[k] / p.stNeed);
+    if (T.fungi && p.fungiNeed > 0) est *= clamp(w.fungi[k] / p.fungiNeed);
   }
+  // Round 5: dense grass takes the topsoil water woody seedlings need, so a
+  // grassland holds itself against shrubs and trees (from memory, unchecked).
+  if (p.layer !== 'ground' && T.sod) est *= 1 - 0.5 * clamp(w.gS[k]);
   // Seedlings do not take where the soil is blowing away.
-  est *= 1 - 0.8 * clamp(w.windLoss ? w.windLoss[k] / 0.3 : 0);
+  est *= 1 - 0.8 * clamp(w.windLoss[k] / 0.3);
   return { grow, est };
 }
-
-// Wetness as a group's roots feel it. Trees reach the deeper water that ground
-// cover cannot, so an established stand rides out a dry summer.
-export function rootWet(w, g, k) {
-  return GP[g].layer === 'canopy' ? w.wet[k] * 1.8 : GP[g].layer === 'shrub' ? w.wet[k] * 1.3 : w.wet[k];
-}
+const SPI = Object.fromEntries(SP.map((p) => [p.id, p]));
+export const speciesOf = (id) => SPI[id];
 
 // Wind for this season, after the player's steering.
 function seasonWind(w, act, yearW) {
   const cl = w.sec.climate;
-  let speed = cl.wind[w.season] * yearW.windMult;
+  const speed = cl.wind[w.season] * yearW.windMult;
   let dir = cl.windDir;
   if (act?.wind) dir += (Math.PI / 4) * clamp(act.wind.turn ?? 0, -1, 1);
   return { speed, ux: Math.cos(dir), uy: Math.sin(dir) };
 }
 
-// Wind is steered, not made (round 3): calming one place strengthens the rest so
-// the section's mean speed is unchanged. speed_i = W (1 - k (u_i - mean u)), with
-// u a 0..1 bump at the brush: a wide brush calms little, a narrow one calms a spot.
-function windField(w, act, wind) {
-  const N = w.N, f = new Float64Array(N).fill(wind.speed);
-  const cb = act?.wind?.calm;
-  if (!cb || !(w.T.calmMax > 0)) return f;
-  const k = clamp(cb.k ?? 0.3, 0, w.T.calmMax), r = cb.r ?? 600;
-  const u = new Float64Array(N);
-  for (let i = 0; i < N; i++) u[i] = Math.exp(-((w.X[i] - cb.x) ** 2 + (w.Y[i] - cb.y) ** 2) / (2 * r * r));
-  const m = mean(u);
-  for (let i = 0; i < N; i++) f[i] = wind.speed * (1 - k * (u[i] - m));
-  return f;
-}
+// Calming the wind at a brush (rounds 3 to 5) was cut after round 5: in five
+// rounds it never moved a win rate beyond noise, even with a fire use. The wind
+// can still be turned (above).
 
 function yearWeather(w) {
   const r = streamFor(w.seed, w.year, `weather-${w.sectionId}`);
@@ -270,12 +305,14 @@ export function preview(w) {
 export function step(w, act) {
   if (w.over) return w;
   const T = w.T, N = w.N, c = w.cover, cl = w.sec.climate, s = w.season;
+  const { gS, sS, cS } = w;
   const trial = inTrial(w);
   if (trial) act = null; // the Trial: your powers are withdrawn
   const yw = yearWeather(w);
   const trialYear = w.year === w.trialYear;
   if (trialYear) { yw.rainMult *= TRIAL.rainMult; yw.windMult *= TRIAL.windMult; yw.petMult *= TRIAL.petMult; }
   const wind = seasonWind(w, act, yw);
+  const a = w.animals;
 
   // 1. Rain: moved, not made. The brush pulls a share of the section's rain to
   //    itself, and (round 3) a share can be held back to fall next season.
@@ -297,18 +334,18 @@ export function step(w, act) {
     if (m > 0) for (let i = 0; i < N; i++) rain[i] = total * ((1 - k) + k * wt[i] / m);
   }
 
-  // 2. Shelter: a windbreak protects 10 to 20 times its height downwind (round 3):
-  //    shrubs (about 3 m) some 50 m, pioneer trees (12 m) some 180 m, long-lived
-  //    trees (20 m) some 300 m.
-  const windF = windField(w, act, wind);
+  // 2. Shelter: a windbreak protects 10 to 20 times its height downwind. Shrubs
+  //    shelter about 50 m, trees 200 m and more, in proportion to their height.
   const weff = new Float64Array(N);
   if (T.shelter) {
-    const sh = spread(w, c.S, 40, 45 * wind.ux, 45 * wind.uy);
-    const pt = spread(w, c.P, 100, 180 * wind.ux, 180 * wind.uy);
-    const lt = spread(w, c.L, 150, 300 * wind.ux, 300 * wind.uy);
-    for (let i = 0; i < N; i++) w.shelter[i] = clamp(0.8 * sh[i] + 1.0 * pt[i] + 1.0 * lt[i] + 0.4 * (c.S[i] + c.P[i] + c.L[i]));
+    const shH = new Float64Array(N), trH = new Float64Array(N);
+    for (const p of BY_LAYER.shrub) { const cv = c[p.id], h = Math.min(1.5, p.height / 3); for (let i = 0; i < N; i++) shH[i] += cv[i] * h; }
+    for (const p of BY_LAYER.canopy) { const cv = c[p.id], h = Math.min(1.5, p.height / 15); for (let i = 0; i < N; i++) trH[i] += cv[i] * h; }
+    const sh = spread(w, shH, 40, 45 * wind.ux, 45 * wind.uy);
+    const tr = spread(w, trH, 120, 220 * wind.ux, 220 * wind.uy);
+    for (let i = 0; i < N; i++) w.shelter[i] = clamp(0.8 * sh[i] + 1.0 * tr[i] + 0.4 * (sS[i] + cS[i]));
   } else w.shelter.fill(0);
-  for (let i = 0; i < N; i++) weff[i] = windF[i] * (1 - 0.65 * w.shelter[i]);
+  for (let i = 0; i < N; i++) weff[i] = wind.speed * (1 - 0.65 * w.shelter[i]);
 
   // 3. Water. Winter falls partly as snow, which drifts into shelter and melts in spring.
   const input = new Float64Array(N);
@@ -331,39 +368,83 @@ export function step(w, act) {
     vol[i] = (input[i] + (melt ? w.snow[i] : 0)) / 1000 * w.A;
     if (melt) w.snow[i] = 0;
   }
+  const wtOn = T.waterTable, toMm = 1000 / w.A;
+  const dam = T.beavers ? T.damShare * a.bvr : 0;
   for (const i of w.order) {
-    const ground = clamp(c.G[i] + c.F[i]);
-    const litter = clamp(0.5 * c.S[i] + 0.8 * (c.P[i] + c.L[i]));
+    const ground = clamp(gS[i]);
+    const litter = clamp(0.5 * sS[i] + 0.8 * cS[i]);
     // ic: how much a season's water the ground can take in (mm). Plants and soil
-    // structure raise it; little rain soaks in almost wholly, a downpour runs off.
+    // structure raise it; little rain soaks in almost wholly, a downpour runs off;
+    // waterlogged ground sheds what falls on it.
     let ic = w.sec.soil.ic0 * (1 + 4.0 * ground + 2.0 * w.st[i] * T.structure + 1.0 * litter) * (melt ? 1.5 : 1);
     if (isLost(w, i)) ic = w.sec.soil.ic0 * 0.5;
-    const avail = vol[i] / w.A * 1000;
-    const infV = avail > 0 ? ic * (1 - Math.exp(-avail / ic)) / 1000 * w.A : 0;
-    w.moist[i] = Math.min(capacity(w, i), w.moist[i] + infV / w.A * 1000);
-    const out = vol[i] - infV;
+    ic *= 1 - 0.8 * logged(w, i);
+    const avail = vol[i] * toMm;
+    const infV = avail > 0 ? ic * (1 - Math.exp(-avail / ic)) / toMm : 0;
+    const m1 = w.moist[i] + infV * toMm, cap = capacity(w, i);
+    w.moist[i] = Math.min(cap, m1);
+    // Round 5: water past what the soil holds drains down to the water table.
+    if (wtOn && m1 > cap) w.wt[i] += (m1 - cap) * T.wtRecharge;
+    let out = vol[i] - infV;
+    // A beaver dam holds part of a stream's flow, and it soaks in (round 5).
+    if (wtOn && dam > 0 && w.chan[i] > 0 && out > 0) { const held = out * dam * w.chan[i]; out -= held; w.wt[i] += held * toMm; }
     q[i] = out / w.dx;
     const to = w.flowTo[i], fw = w.flowW[i];
-    for (let n = 0; n < to.length; n++) vol[to[n]] += out * fw[n];
+    if (wtOn && w.sink[i]) w.wt[i] += out * toMm; // a pothole or playa keeps it
+    else for (let n = 0; n < to.length; n++) vol[to[n]] += out * fw[n];
+  }
+
+  // 3b. The water table (round 5): it seeps downhill (fully on slopes steeper than
+  //     wtSeepSlope, barely on the flat), leaks to deep ground, evaporates where it
+  //     is near the surface, and deep-rooted plants drink it. Groundwater gathers
+  //     under stream channels instead of draining past them.
+  //     The share that stays in a point is set per 100 m of travel and raised to
+  //     dx/100, so groundwater crosses the same metres at any grid spacing (round 5's
+  //     first version moved a fixed share a point: at 50 m it held twice as many
+  //     times over the same slope, and Ash lost 3% less ground than at 100 m).
+  if (wtOn) {
+    const hop = w.dx / 100;
+    for (const i of w.order) {
+      const f = clamp(w.slope[i] / T.wtSeepSlope) * (1 - 0.8 * w.chan[i]);
+      const mv = w.wt[i] * (hop === 1 ? f : 1 - (1 - f) ** hop);
+      if (mv <= 0 || w.sink[i]) continue;
+      w.wt[i] -= mv;
+      const to = w.flowTo[i], fw = w.flowW[i];
+      for (let n = 0; n < to.length; n++) w.wt[to[n]] += mv * fw[n];
+    }
+    const pet = cl.pet[s] * yw.petMult;
+    const drink = new Float64Array(N);
+    for (const p of SP) { if (!p.drink) continue; const cv = c[p.id]; for (let i = 0; i < N; i++) drink[i] += cv[i] * p.drink; }
+    for (let i = 0; i < N; i++) {
+      let v = w.wt[i] * (1 - T.wtLeak);
+      v -= T.wtEvap * pet * ramp(v / T.wtMax, 0.5, 1);
+      v -= T.wtDrink * pet * drink[i] * ramp(v / T.wtMax, 0, 0.2);
+      w.wt[i] = clamp(v, 0, T.wtMax);
+      w.satM[i] += 0.25 * (w.wt[i] / T.wtMax - w.satM[i]);
+    }
   }
 
   // Flow is smoothed over 75 m before it cuts, so a channel is as wide at any grid
   // spacing (round 3: at 50 m, Ash lost 1 to 2% less ground than at 100 m).
   const qs = spread(w, q, 75);
-  // 4. Erosion. Water: runoff times slope, held back by ground cover and roots.
+  // 4. Erosion. Water: runoff times slope, held back by plants that bind the soil.
   //    Wind: above a threshold speed on dry, bare ground.
-  const windLoss = new Float64Array(N);
+  const bindW = new Float64Array(N), bindA = new Float64Array(N);
+  for (const p of SP) {
+    const cv = c[p.id];
+    for (let i = 0; i < N; i++) { bindW[i] += cv[i] * p.bind; bindA[i] += cv[i] * p.wbind; }
+  }
+  const windLoss = w.windLoss;
   for (let i = 0; i < N; i++) {
-    const ground = clamp(c.G[i] + c.F[i]);
     const erod = w.sec.soil.erod * (1 - 0.6 * w.st[i] * T.structure);
-    const wp = clamp(0.9 * ground + 0.3 * c.S[i] + 0.3 * (c.P[i] + c.L[i]), 0, 0.98);
+    const wp = clamp(bindW[i], 0, 0.98);
     // Cover cuts erosion steeply, not in a straight line (round 4). The field
     // equations' cover factors, from memory and unchecked: water (RUSLE ground
     // cover) about exp(-0.035 x cover %), wind (RWEQ flat cover) exp(-0.0438 x cover %).
     const ew = T.waterErosion ? T.kw * qs[i] * w.slope[i] * erod * Math.exp(-3.5 * wp) : 0;
     // The surface dries with the season's demand, whatever the subsoil holds.
     const dry = 1 - clamp(w.wet[i]);
-    const gp = clamp(c.G[i] + 0.7 * c.F[i] + 0.4 * c.S[i] + 0.3 * w.fuel[i]);
+    const gp = clamp(bindA[i] + 0.3 * w.fuel[i]);
     const ex = Math.max(0, weff[i] - w.sec.soil.windTh);
     const ea = T.windErosion && s !== 3 ? T.ka * ex * ex * dry * Math.exp(-4.4 * gp) * erod : 0;
     windLoss[i] = ea;
@@ -372,30 +453,34 @@ export function step(w, act) {
     w.eroded[i] = loss;
     w.erodedSum[i] += loss;
   }
-  w.windLoss = windLoss;
 
   // 5. Moisture and demand. Shade cuts evaporation; wind raises it; plants drink.
+  //    A high water table keeps the surface wet from below.
   for (let i = 0; i < N; i++) {
-    const canopy = clamp(c.P[i] + c.L[i] + 0.4 * c.S[i]);
+    const canopy = clamp(cS[i] + 0.4 * sS[i]);
     const pet = cl.pet[s] * yw.petMult * (1 + 0.04 * (weff[i] - 5)) * (1 - (T.shade ? 0.4 * canopy : 0));
-    const tot = clamp(c.G[i] + c.F[i] + c.S[i] + c.P[i] + c.L[i]);
-    w.wet[i] = s === 3 ? 1 : w.moist[i] / Math.max(10, 0.5 * pet);
+    const tot = clamp(gS[i] + sS[i] + cS[i]);
+    // Demand grows with what drinks (round 5): dense cover dries itself, so a
+    // dry land's plants cap their own cover. At half cover it is as before.
+    w.wet[i] = s === 3 ? 1 : w.moist[i] / Math.max(10, 0.5 * pet * (0.5 + tot));
+    if (wtOn) w.wet[i] = Math.max(w.wet[i], 2.5 * (sat(w, i) - 0.4));
     w.moist[i] = Math.max(0, w.moist[i] - pet * (0.3 + 0.7 * tot) * 0.8);
   }
 
   // 6. Animals, section-wide. Each comes only when there is habitat for it.
-  stepAnimals(w, act);
+  const forageAt = new Float64Array(N);
+  for (const p of SP) { if (!p.forage) continue; const cv = c[p.id]; for (let i = 0; i < N; i++) forageAt[i] += cv[i] * p.forage; }
+  const forage = mean(forageAt);
+  stepAnimals(w, act, forage);
 
   // 7. Plants: death, growth, then seedlings from the seed bank.
   const gs = [1, 0.8, 0.4, 0][s], es = [1, 0.5, 0.3, 0][s];
-  const a = w.animals;
   const grazeOn = T.grazing ? 1 : 0;
-  const forage = mean(c.G) + 0.5 * mean(c.F) + 0.3 * mean(c.S);
   // Player-placed seed joins the seed bank before seedlings take.
   // A blob ({x, y}) or, from round 3, a line ({x1, y1, x2, y2}): same seed, spread
   // along the line about 60 m either side.
-  if (first && act?.seed && T.handSeed > 0) {
-    const g = act.seed.g, sd = act.seed, line = T.lineSeed && sd.x1 !== undefined, wt = new Float64Array(w.N);
+  if (first && act?.seed && T.handSeed > 0 && SPI[act.seed.sp]) {
+    const id = act.seed.sp, sd = act.seed, line = T.lineSeed && sd.x1 !== undefined, wt = new Float64Array(w.N);
     const sg = line ? 60 : T.handSigma;
     let sum = 0;
     for (let i = 0; i < N; i++) {
@@ -410,63 +495,74 @@ export function step(w, act) {
       }
       wt[i] = Math.exp(-d2 / (2 * sg * sg)); sum += wt[i];
     }
-    for (let i = 0; i < N; i++) w.seedbank[g][i] += T.handSeed * wt[i] / (sum * w.A);
+    for (let i = 0; i < N; i++) w.seedbank[id][i] += T.handSeed * wt[i] / (sum * w.A);
   }
+  const bvr = T.beavers ? a.bvr : 0;
   for (let i = 0; i < N; i++) {
-    const canopy = clamp(c.P[i] + c.L[i]);
-    const press = grazeOn * clamp(a.grz * 1.5 * (c.G[i] + 0.5 * c.F[i] + 0.3 * c.S[i]) / Math.max(0.05, forage) * (1 - 0.6 * a.prd), 0, 1.5);
+    const press = grazeOn * clamp(a.grz * 1.5 * forageAt[i] / Math.max(0.05, forage) * (1 - 0.6 * a.prd), 0, 1.5);
     w.press[i] = press;
-    for (const g of GROUPS) {
-      const p = GP[g];
-      const cv = c[g][i];
-      const su = suitability(w, g, i);
+    const lg = logged(w, i), lost = isLost(w, i), nit = w.nit[i];
+    let g = gS[i], sh = sS[i], ca = cS[i];
+    for (const p of SP) {
+      const cv = p.id in c ? c[p.id] : null;
+      const v0 = cv[i], sb = w.seedbank[p.id][i];
+      if (v0 === 0 && sb === 0) continue;
+      const su = suitability(w, p, i, ca, sh);
       let m = p.mort;
       if (T.drought && s !== 3) {
-        const fw = clamp((rootWet(w, g, i) - p.wMin) / (p.wOpt - p.wMin));
+        const fw = clamp((rootWet(w, p, i) - p.wMin) / (p.wOpt - p.wMin));
         if (fw < 0.3) m += 0.3 * (1 - fw / 0.3) * p.droughtSens;
       }
-      if (T.shade && p.layer === 'ground') m += 0.1 * Math.max(0, canopy - 0.5);
-      // Fixers lose their edge once the soil is rich: others outgrow them.
-      if (g === 'F' && T.nitrogen) m += 0.15 * Math.max(0, w.nit[i] - 0.4);
-      if (isLost(w, i)) m += 0.3;
-      const graze = { G: 0.12, F: 0.1, S: 0.08, P: 0.04, L: 0 }[g] * press;
-      let nv = cv * (1 - clamp(m + graze));
-      const rich = g === 'F' && T.nitrogen ? clamp(1.4 - w.nit[i]) : 1;
-      nv += p.r * gs * su.grow * rich * nv * layerFree(w, g, i);
-      nv += w.seedbank[g][i] * p.est * es * su.est * layerFree(w, g, i);
-      c[g][i] = clamp(nv);
+      if (T.shade && p.layer !== 'canopy') m += 0.3 * Math.max(0, clamp(ca) - 0.4) * (1 - p.shadeTol);
+      // Nitrogen-fixers lose their edge once the soil is rich: others outgrow them.
+      if (p.fix && T.nitrogen) m += 0.15 * Math.max(0, nit - 0.4) * p.fix;
+      if (lost) m += 0.3;
+      m += 0.35 * lg * (1 - p.wetTol);
+      if (bvr && p.beaver) m += 0.1 * bvr * p.beaver * w.chan[i];
+      const graze = 0.12 * Math.sqrt(p.forage) * press;
+      let nv = v0 * (1 - clamp(m + graze));
+      const free = p.layer === 'ground' ? clamp(1 - g) : p.layer === 'shrub' ? clamp(1 - sh) : clamp(1 - ca);
+      const rich = p.fix && T.nitrogen ? 1 - p.fix + p.fix * clamp(1.4 - nit) : 1;
+      nv += p.r * gs * su.grow * rich * nv * free;
+      nv += sb * p.est * es * su.est * free;
+      nv = clamp(nv);
+      const d = nv - v0;
+      if (p.layer === 'ground') g += d; else if (p.layer === 'shrub') sh += d; else ca += d;
+      cv[i] = nv;
     }
     // Layers cannot hold more than the ground.
-    const gsum = c.G[i] + c.F[i];
-    if (gsum > 1) { c.G[i] /= gsum; c.F[i] /= gsum; }
-    const csum = c.P[i] + c.L[i];
-    if (csum > 1) { c.P[i] /= csum; c.L[i] /= csum; }
+    if (g > 1) for (const p of BY_LAYER.ground) c[p.id][i] /= g;
+    if (sh > 1) for (const p of BY_LAYER.shrub) c[p.id][i] /= sh;
+    if (ca > 1) for (const p of BY_LAYER.canopy) c[p.id][i] /= ca;
   }
+  layerSums(w);
 
-  // 8. Seed: made by what grows, spread by wind and birds, joined by seed from the
-  //    living land beyond the edges. Unused seed fades from the bank.
-  for (const g of GROUPS) {
-    const p = GP[g], sb = w.seedbank[g];
+  // 8. Seed: made by what grows, spread by wind and animals, joined by seed from
+  //    the living land beyond the edges. Unused seed fades from the bank.
+  const perch = new Float64Array(N);
+  for (let i = 0; i < N; i++) perch[i] = T.perch ? clamp(sS[i] + cS[i]) + 0.1 : 1;
+  const pm = mean(perch);
+  for (const p of SP) {
+    const sb = w.seedbank[p.id], cv = c[p.id];
     for (let i = 0; i < N; i++) sb[i] *= s === 3 ? 0.7 : 0.5;
     if (!p.fec[s]) continue;
-    const polF = T.pollination ? (1 - p.polDep) + p.polDep * a.pol : 1;
-    const made = new Float64Array(N);
-    for (let i = 0; i < N; i++) made[i] = c[g][i] * p.fec[s] * polF * clamp(w.wet[i] / p.wOpt, 0.2, 1);
-    let edge = null;
+    let edge = null, anyEdge = false;
     if (T.edgeSeed) {
       edge = {};
-      for (const side of Object.keys(w.sec.edges)) edge[side] = (w.sec.edges[side][g] || 0) * p.fec[s] * 0.7;
+      for (const side of Object.keys(w.sec.edges)) { const v = (w.sec.edges[side][p.id] || 0) * p.fec[s] * 0.7; edge[side] = v; if (v) anyEdge = true; }
     }
+    const polF = T.pollination ? (1 - p.polDep) + p.polDep * a.pol : 1;
+    const made = new Float64Array(N);
+    let tot = 0;
+    for (let i = 0; i < N; i++) { const v = cv[i] * p.fec[s] * polF * clamp(w.wet[i] / p.wOpt, 0.2, 1); made[i] = v; tot += v; }
+    if (tot < 1e-9 && !anyEdge) continue;
     const birdShare = T.birds ? p.bird * a.brd : 0;
     const sigma = p.sigma0 + p.sigmaW * wind.speed;
     const drift = p.drift * wind.speed;
     const local = spread(w, made, sigma, drift * wind.ux, drift * wind.uy, edge);
     for (let i = 0; i < N; i++) sb[i] += local[i] * (1 - birdShare);
-    if (birdShare > 0) {
+    if (birdShare > 0 && tot > 1e-9) {
       const pool = spread(w, made, T.birdSigma, 0, 0, null);
-      const perch = new Float64Array(N);
-      for (let i = 0; i < N; i++) perch[i] = T.perch ? clamp(c.S[i] + c.P[i] + c.L[i]) + 0.1 : 1;
-      const pm = mean(perch);
       for (let i = 0; i < N; i++) sb[i] += pool[i] * birdShare * perch[i] / pm;
     }
   }
@@ -474,30 +570,36 @@ export function step(w, act) {
   // 9. Soil: roots and litter build structure and depth; fixers and dung add
   //    nitrogen; soil life follows shrubs and trees; dry growth becomes fuel.
   const fuelGain = [0.1, 0.4, 0.5, 0][s];
+  const roots = new Float64Array(N), litter = new Float64Array(N), fix = new Float64Array(N), use = new Float64Array(N), fuelM = new Float64Array(N);
+  for (const p of SP) {
+    const cv = c[p.id];
+    for (let i = 0; i < N; i++) {
+      const v = cv[i]; if (!v) continue;
+      roots[i] += v * p.roots; litter[i] += v * p.litter; fix[i] += v * p.fix; use[i] += v * (1 - p.fix); fuelM[i] += v * p.fuel;
+    }
+  }
   for (let i = 0; i < N; i++) {
-    const roots = clamp(0.6 * c.G[i] + 0.4 * c.F[i] + 0.7 * c.S[i] + 0.9 * c.P[i] + 1.0 * c.L[i]);
-    const litter = clamp(0.4 * c.G[i] + 0.3 * c.F[i] + 0.5 * c.S[i] + 0.8 * c.P[i] + 0.8 * c.L[i]);
-    const tot = clamp(c.G[i] + c.F[i] + c.S[i] + c.P[i] + c.L[i]);
+    const tot = clamp(gS[i] + sS[i] + cS[i]);
     if (s !== 3) {
-      w.st[i] = clamp(w.st[i] + 0.03 * roots * (1 - w.st[i]) + (T.fungi ? 0.02 * w.fungi[i] * (1 - w.st[i]) : 0) - 0.01 * (1 - tot) * w.st[i]);
-      if (!isLost(w, i)) w.soil[i] += 0.04 * litter;
-      w.nit[i] = clamp(w.nit[i] + 0.035 * c.F[i] + 0.015 * w.press[i] + 0.005 * litter
-        - 0.006 * (c.G[i] + c.S[i] + c.P[i] + c.L[i]) - 0.01 * (1 - tot) * w.nit[i]);
-      w.fungi[i] = clamp(w.fungi[i] + 0.06 * clamp(c.S[i] + c.P[i] + c.L[i] + 0.3 * c.G[i]) * (w.st[i] > 0.05 ? 1 : 0) * (1 - w.fungi[i])
+      w.st[i] = clamp(w.st[i] + 0.03 * clamp(roots[i]) * (1 - w.st[i]) + (T.fungi ? 0.02 * w.fungi[i] * (1 - w.st[i]) : 0) - 0.01 * (1 - tot) * w.st[i]);
+      if (!isLost(w, i)) w.soil[i] += 0.04 * clamp(litter[i]);
+      w.nit[i] = clamp(w.nit[i] + 0.035 * fix[i] + 0.015 * w.press[i] + 0.005 * clamp(litter[i])
+        - 0.006 * use[i] - 0.01 * (1 - tot) * w.nit[i]);
+      w.fungi[i] = clamp(w.fungi[i] + 0.06 * clamp(sS[i] + cS[i] + 0.3 * gS[i]) * (w.st[i] > 0.05 ? 1 : 0) * (1 - w.fungi[i])
         - 0.03 * (1 - tot) * w.fungi[i]);
     }
     const dryF = 1.5 - clamp(w.wet[i], 0, 1);
-    w.fuel[i] = clamp(w.fuel[i] + fuelGain * (0.12 * c.G[i] + 0.08 * c.F[i] + 0.1 * c.S[i] + 0.03 * c.P[i] + 0.02 * c.L[i]) * dryF
+    w.fuel[i] = clamp(w.fuel[i] + fuelGain * fuelM[i] * dryF
       - 0.3 * w.press[i] * w.fuel[i] - (s === 0 || s === 3 ? 0.15 : 0.05) * w.fuel[i]);
   }
 
   // 10. Fire, in summer and autumn. The Trial's fire comes in its summer.
-  if (T.fire && (s === 1 || s === 2)) fireSeason(w, wind, trialYear && s === 1);
+  if (T.fire && (s === 1 || s === 2)) { fireSeason(w, wind, trialYear && s === 1); layerSums(w); }
 
   // Bedrock: the point of no return.
-  let lost = 0;
-  for (let i = 0; i < N; i++) if (isLost(w, i)) lost++;
-  w.lostShare = lost / N;
+  let lostN = 0;
+  for (let i = 0; i < N; i++) if (isLost(w, i)) lostN++;
+  w.lostShare = lostN / N;
   if (w.lostShare > T.bedrockShare && !w.over) { w.over = true; w.result = judge(w, 'bedrock'); }
 
   // Advance the clock.
@@ -508,31 +610,40 @@ export function step(w, act) {
   return w;
 }
 
-function stepAnimals(w, act) {
-  const c = w.cover, a = w.animals;
-  const forage = mean(c.G) + 0.5 * mean(c.F) + 0.3 * mean(c.S);
-  let flowers = 0, berries = 0, perches = 0;
-  for (let i = 0; i < w.N; i++) {
-    flowers += c.F[i] + 0.6 * c.S[i] + 0.2 * c.G[i];
-    berries += c.S[i] + 0.2 * c.L[i];
-    perches += clamp(c.S[i] + c.P[i] + c.L[i]);
+// Habitat for each animal, from the traits of what grows (0..1).
+export function habitat(w, forage) {
+  const c = w.cover, N = w.N;
+  let flowers = 0, berries = 0, perches = 0, lodge = 0;
+  for (const p of SP) {
+    const cv = c[p.id];
+    if (!p.flower && !p.fruit && !p.beaver) continue;
+    let sum = 0, sumC = 0;
+    for (let i = 0; i < N; i++) { sum += cv[i]; if (p.beaver) sumC += cv[i] * w.chan[i]; }
+    flowers += sum * p.flower; berries += sum * p.fruit; lodge += sumC * p.beaver;
   }
-  flowers /= w.N; berries /= w.N; perches /= w.N;
-  const K = {
+  for (let i = 0; i < N; i++) perches += clamp(w.sS[i] + w.cS[i]);
+  flowers /= N; berries /= N; perches /= N; lodge /= N;
+  return {
     pol: clamp(2.5 * flowers),
     brd: clamp(1.5 * berries + perches),
     grz: clamp(1.0 * forage),
-    prd: a.grz > 0.2 ? clamp(1.2 * a.grz) : 0,
+    prd: w.animals.grz > 0.2 ? clamp(1.2 * w.animals.grz) : 0,
+    bvr: clamp(6 * lodge),
   };
-  const r = { pol: 0.8, brd: 0.5, grz: 0.5, prd: 0.3 };
-  for (const k of ['pol', 'brd', 'grz', 'prd']) {
+}
+
+function stepAnimals(w, act, forage) {
+  const a = w.animals, K = habitat(w, forage);
+  const r = { pol: 0.8, brd: 0.5, grz: 0.5, prd: 0.3, bvr: 0.4 };
+  for (const k of ANIMALS) {
     if (k === 'grz' && !w.T.grazing) { a.grz = 0; continue; }
+    if (k === 'bvr' && !w.T.beavers) { a.bvr = 0; continue; }
     const called = act?.call?.a === k;
     let x = a[k];
     if (K[k] > 0.01) {
       x += r[k] * x * (1 - x / K[k]);
-      // Predators and long-distance seed birds come only when called (round 3).
-      const onlyCalled = w.T.callOnly && (k === 'prd' || k === 'brd');
+      // Predators, long-distance seed birds and beavers come only when called.
+      const onlyCalled = w.T.callOnly && (k === 'prd' || k === 'brd' || k === 'bvr');
       if (K[k] > 0.05 && (!onlyCalled || called)) x += 0.01 * (called ? 4 : 1) * K[k];
     } else x *= 0.5;
     if (k === 'grz') x -= 0.25 * a.prd * x;
@@ -541,13 +652,15 @@ function stepAnimals(w, act) {
 }
 
 function fireSeason(w, wind, forced) {
-  const N = w.N, c = w.cover;
+  const N = w.N, c = w.cover, T = w.T;
   const fr = streamFor(w.seed, w.t, `fire-${w.sectionId}`);
+  const ladder = new Float64Array(N);
+  for (const p of BY_LAYER.shrub) { const cv = c[p.id]; for (let i = 0; i < N; i++) ladder[i] += cv[i] * p.ladder; }
   const flamm = new Float64Array(N);
   let fm = 0, dm = 0;
   for (let i = 0; i < N; i++) {
     const dry = 1 - clamp(w.moist[i] / capacity(w, i));
-    flamm[i] = w.fuel[i] * (0.2 + 0.8 * dry) + 0.15 * c.S[i] * dry;
+    flamm[i] = (w.fuel[i] * (0.2 + 0.8 * dry) + 0.15 * clamp(ladder[i]) * dry) * (1 - logged(w, i));
     fm += w.fuel[i]; dm += dry;
   }
   fm /= N; dm /= N;
@@ -583,13 +696,16 @@ function fireSeason(w, wind, forced) {
   for (let i = 0; i < N; i++) {
     if (!burn[i]) continue;
     n++;
-    const ladder = c.S[i];
-    c.G[i] *= 0.3; c.F[i] *= 0.3; c.S[i] *= 0.2;
-    c.P[i] *= clamp(0.5 - 0.4 * ladder, 0.05, 1);
-    c.L[i] *= clamp(0.85 - 0.6 * ladder, 0.1, 1);
+    const lad = clamp(ladder[i]);
+    for (const p of SP) {
+      const cv = c[p.id];
+      if (!cv[i] && !w.seedbank[p.id][i]) continue;
+      const surv = p.layer === 'canopy' ? Math.max(0.05, p.fireTol * (1 - 0.8 * lad)) : p.fireTol;
+      cv[i] *= surv;
+      w.seedbank[p.id][i] *= T.fireSeed && p.fireSeed ? 2 : 0.3;
+    }
     w.fungi[i] *= 0.6; w.st[i] = clamp(w.st[i] - 0.08); w.nit[i] = clamp(w.nit[i] - 0.05);
     w.fuel[i] = 0;
-    for (const g of GROUPS) w.seedbank[g][i] *= 0.3;
     w.burned[i]++;
   }
   w.fires++;
@@ -597,42 +713,74 @@ function fireSeason(w, wind, forced) {
   w.lastFire = { t: w.t, share: n / N, forced };
 }
 
-// ---- the judgement ----
+// ---- the judgement and the compass: one function for both ----
+
+// Each biome's share of point k, read off the axes (sections.js, BIOME).
+export function membership(w, k) {
+  const B = BIOME, c = w.cover;
+  if (isLost(w, k)) return { prairie: 0, savanna: 0, forest: 0, swamp: 0, shrubland: 0 };
+  let grass = 0, wetv = 0;
+  for (const p of BY_LAYER.ground) { if (p.wetTol < 0.5) grass += c[p.id][k]; }
+  for (const p of SP) if (p.wetTol >= 0.5) wetv += c[p.id][k] * p.wetTol;
+  const pot = w.sec.potential ?? 1;
+  const ca = clamp(w.cS[k]) / pot, sh = clamp(w.sS[k]);
+  grass /= pot;
+  const swamp = ramp(w.satM[k], ...B.swamp.sat) * ramp(wetv, ...B.swamp.wet);
+  const dry = 1 - swamp;
+  return {
+    swamp,
+    forest: ramp(ca, ...B.forest.canopy) * dry,
+    savanna: ramp(ca, ...B.savanna.canopyUp) * (1 - ramp(ca, ...B.savanna.canopyDown)) * ramp(grass, ...B.savanna.grass) * dry,
+    shrubland: ramp(sh, ...B.shrubland.shrub) * (1 - ramp(ca, ...B.shrubland.canopyDown)) * dry,
+    prairie: ramp(grass, ...B.prairie.grass) * (1 - ramp(ca, ...B.prairie.canopyDown)) * (1 - ramp(sh, ...B.prairie.shrubDown)) * dry,
+  };
+}
+
+// The compass: each biome's mean share of the section, and the bare share.
+export function compass(w) {
+  const out = Object.fromEntries(BIOMES.map((b) => [b, 0]));
+  for (let k = 0; k < w.N; k++) { const m = membership(w, k); for (const b of BIOMES) out[b] += m[b]; }
+  let held = 0;
+  for (const b of BIOMES) { out[b] /= w.N; held += out[b]; }
+  out.unheld = Math.max(0, 1 - held);
+  return out;
+}
 
 export function indices(w) {
-  const c = w.cover, N = w.N;
+  const N = w.N;
   let cov = 0, lost = 0, st = 0;
   for (let i = 0; i < N; i++) {
-    cov += clamp(c.G[i] + c.F[i] + 0.6 * c.S[i] + 0.5 * (c.P[i] + c.L[i]));
+    cov += clamp(w.gS[i] + 0.6 * w.sS[i] + 0.5 * w.cS[i]);
     if (isLost(w, i)) lost++;
     st += w.st[i];
   }
-  // Only the groups this section's healthy state has are counted (a prairie has
-  // no forest canopy), and each section needs its own share of them.
-  const healthy = w.sec.healthy;
-  const groups = [];
-  for (const g of GROUPS) if (healthy.includes(g) && mean(c[g]) >= 0.03) groups.push(g);
-  for (const k of ['pol', 'brd', 'grz', 'prd']) if (healthy.includes(k) && w.animals[k] >= 0.1) groups.push(k);
-  if (healthy.includes('fungi') && mean(w.fungi) >= 0.1) groups.push('fungi');
-  return { cover: cov / N, lost: lost / N, structure: st / N, groups: groups.length, groupList: groups,
-    soil: mean(w.soil), nit: mean(w.nit) };
+  const species = SPECIES_IDS.filter((id) => mean(w.cover[id]) >= BIOME.speciesMin);
+  const animals = ANIMALS.filter((k) => w.animals[k] >= BIOME.animalMin);
+  const cp = compass(w);
+  const lead = BIOMES.reduce((b, x) => (cp[x] > cp[b] ? x : b), BIOMES[0]);
+  return { cover: cov / N, lost: lost / N, structure: st / N, species: species.length, speciesList: species,
+    animals: animals.length, animalList: animals, compass: cp, lead, soil: mean(w.soil), nit: mean(w.nit), wt: mean(w.wt) };
 }
 
 export function judge(w, why = 'trial') {
-  const x = indices(w);
+  const x = indices(w), B = BIOME, sc = x.compass[x.lead];
   let grade;
   if (why === 'bedrock') grade = 'failed';
-  else if (x.cover >= JUDGE.cover && x.lost < JUDGE.lostMax && x.groups >= Math.ceil(JUDGE.groups * w.sec.healthy.length)) grade = 'restored';
-  else if (x.cover >= JUDGE.holdCover && x.lost < JUDGE.holdLost && x.groups >= Math.ceil(JUDGE.holdGroups * w.sec.healthy.length)) grade = 'holding';
+  else if (sc >= B.win && x.lost < B.lostMax && x.species >= B.species && x.animals >= B.animals) grade = 'restored';
+  else if (sc >= B.hold && x.lost < B.holdLost) grade = 'holding';
   else grade = 'failed';
-  return { grade, why, year: w.year, ...x };
+  const r4 = (v) => Math.round(v * 1e4) / 1e4;
+  return { grade, biome: grade === 'restored' ? x.lead : null, lead: x.lead, why, year: w.year,
+    cover: x.cover, lost: x.lost, structure: x.structure, species: x.species, speciesList: x.speciesList,
+    animals: x.animals, animalList: x.animalList, soil: x.soil, nit: x.nit, wt: x.wt,
+    compass: Object.fromEntries(Object.entries(x.compass).map(([k, v]) => [k, r4(v)])) };
 }
 
 // A digest of the end state, for the inert check and the determinism check.
 export function digest(w) {
   const parts = [];
-  for (const g of GROUPS) parts.push(Array.from(w.cover[g], (v) => v.toFixed(6)).join(','));
-  for (const f of ['soil', 'st', 'nit', 'fungi', 'fuel']) parts.push(Array.from(w[f], (v) => v.toFixed(6)).join(','));
+  for (const id of SPECIES_IDS) parts.push(Array.from(w.cover[id], (v) => v.toFixed(6)).join(','));
+  for (const f of ['soil', 'st', 'nit', 'fungi', 'fuel', 'wt']) parts.push(Array.from(w[f], (v) => v.toFixed(6)).join(','));
   parts.push(JSON.stringify(w.animals, (k, v) => (typeof v === 'number' ? +v.toFixed(6) : v)));
   return parts.join('|');
 }

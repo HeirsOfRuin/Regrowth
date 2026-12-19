@@ -1,51 +1,75 @@
 // Regrowth kill gate: is anything decoration? node inert.mjs
 // 1. Determinism: the same seed, played twice, ends byte-identical.
-// 2. Every rule switch, turned off, changes the end state of the reasoned policy
-//    on at least one of three seeds of each section.
-// 3. Every power, taken away from the reasoned policy, changes the end state.
-// A switch or power that changes nothing is decoration (game-building rule 2).
+// 2. Every rule switch, turned off, changes the end state of the aimed policies
+//    on at least one run.
+// 3. Every power, taken away, changes the end state.
+// 4. Every species, taken out of the world (no seed from edges, refugia, start
+//    or the player), changes the end state somewhere (round 5).
+// A switch, power or species that changes nothing is decoration (game-building rule 2).
 
 import { play, digest } from './sim.js';
 import { POLICIES } from './policies.js';
-import { DEFAULT_TUNING } from './sections.js';
+import { DEFAULT_TUNING, SECTION_IDS, SPECIES_IDS, SECTIONS } from './sections.js';
 
-const seeds = [1, 2, 3], sections = ['ash', 'dust'];
+const seeds = [1, 2], aims = ['prairie', 'forest', 'shrubland', 'savanna', 'swamp'];
+const runsOf = () => { const r = []; for (const sec of SECTION_IDS) for (const pol of aims) for (const s of seeds) r.push([sec, pol, s]); return r; };
+const RUNS = runsOf();
 let bad = 0;
 const end = (sec, seed, policy, tuning = {}) => digest(play(sec, seed, policy, { tuning }));
 
-for (const sec of sections) for (const s of seeds) {
-  if (end(sec, s, POLICIES.reasoned) !== end(sec, s, POLICIES.reasoned)) { bad++; console.log(`NOT DETERMINISTIC: ${sec} seed ${s}`); }
+for (const sec of SECTION_IDS) {
+  if (end(sec, 1, POLICIES.forest) !== end(sec, 1, POLICIES.forest)) { bad++; console.log(`NOT DETERMINISTIC: ${sec}`); }
 }
-console.log(bad ? 'determinism FAILED' : 'determinism ok (6 runs played twice, byte-identical)');
+// A run must end the same whatever the process played before it (round 5 found
+// a cache that broke this).
+{
+  const first = end('desert', 1, POLICIES.prairie);
+  for (const sec of SECTION_IDS) end(sec, 2, POLICIES.savanna, { climate: 0 });
+  if (end('desert', 1, POLICIES.prairie) !== first) { bad++; console.log('HISTORY LEAKS: a run depends on the runs before it'); }
+}
+console.log(bad ? 'determinism FAILED' : `determinism ok (${SECTION_IDS.length} runs played twice, byte-identical; a run ends the same after others)`);
 
 const base = {};
-for (const sec of sections) for (const s of seeds) base[`${sec}${s}`] = end(sec, s, POLICIES.reasoned);
+for (const [sec, pol, s] of RUNS) base[`${sec}/${pol}/${s}`] = end(sec, s, POLICIES[pol]);
+const report = (name, moved) => {
+  const by = Object.fromEntries(SECTION_IDS.map((s) => [s, moved.filter((m) => m.startsWith(s)).length]));
+  const flag = moved.length === 0 ? '  <- INERT' : '';
+  if (!moved.length) bad++;
+  console.log(`${name.padEnd(26)} moves ${String(moved.length).padStart(2)}/${RUNS.length} runs (${SECTION_IDS.map((s) => `${s} ${by[s]}`).join(', ')})${flag}`);
+};
 
 const switches = Object.keys(DEFAULT_TUNING).filter((k) => DEFAULT_TUNING[k] === 1);
+for (const k of switches) {
+  const moved = [];
+  for (const [sec, pol, s] of RUNS) if (end(sec, s, POLICIES[pol], { [k]: 0 }) !== base[`${sec}/${pol}/${s}`]) moved.push(`${sec}/${pol}/${s}`);
+  report(`rule: ${k}`, moved);
+}
 const powers = {
   rain: (a) => a && { ...a, rain: null },
   wind: (a) => a && { ...a, wind: null },
   seed: (a) => a && { ...a, seed: null },
   call: (a) => a && { ...a, call: null },
   hold: (a) => a && { ...a, rain: a.rain && { ...a.rain, hold: 0 } },
-  calm: (a) => a && { ...a, wind: a.wind && { ...a.wind, calm: null } },
 };
-const rows = [];
-for (const k of switches) {
-  const moved = [];
-  for (const sec of sections) for (const s of seeds) if (end(sec, s, POLICIES.reasoned, { [k]: 0 }) !== base[`${sec}${s}`]) moved.push(`${sec}${s}`);
-  rows.push([`rule: ${k}`, moved]);
-}
 for (const [k, strip] of Object.entries(powers)) {
   const moved = [];
-  const pol = (w) => strip(POLICIES.reasoned(w));
-  for (const sec of sections) for (const s of seeds) if (end(sec, s, pol) !== base[`${sec}${s}`]) moved.push(`${sec}${s}`);
-  rows.push([`power: ${k}`, moved]);
+  for (const [sec, pol, s] of RUNS) if (end(sec, s, (w) => strip(POLICIES[pol](w))) !== base[`${sec}/${pol}/${s}`]) moved.push(`${sec}/${pol}/${s}`);
+  report(`power: ${k}`, moved);
 }
-for (const [name, moved] of rows) {
-  const ash = moved.filter((m) => m.startsWith('ash')).length, dust = moved.filter((m) => m.startsWith('dust')).length;
-  const flag = moved.length === 0 ? '  <- INERT' : ash === 0 || dust === 0 ? `  <- inert on ${ash ? 'dust' : 'ash'}` : '';
-  if (!moved.length) bad++;
-  console.log(`${name.padEnd(22)} moves the end state on ${moved.length}/6 runs (ash ${ash}/3, dust ${dust}/3)${flag}`);
+// A species taken out of the world: zero its start, refugia and edge cover, and
+// strip it from the player's seed.
+for (const id of SPECIES_IDS) {
+  const saved = SECTION_IDS.map((s) => JSON.stringify([SECTIONS[s].start.cover, SECTIONS[s].refugia.cover, SECTIONS[s].edges]));
+  for (const s of SECTION_IDS) {
+    delete SECTIONS[s].start.cover[id]; delete SECTIONS[s].refugia.cover[id];
+    for (const side of Object.keys(SECTIONS[s].edges)) delete SECTIONS[s].edges[side][id];
+  }
+  const moved = [];
+  for (const [sec, pol, s] of RUNS) {
+    const p = (w) => { const a = POLICIES[pol](w); return a?.seed?.sp === id ? { ...a, seed: null } : a; };
+    if (end(sec, s, p) !== base[`${sec}/${pol}/${s}`]) moved.push(`${sec}/${pol}/${s}`);
+  }
+  SECTION_IDS.forEach((s, i) => { const [a, b, c] = JSON.parse(saved[i]); SECTIONS[s].start.cover = a; SECTIONS[s].refugia.cover = b; SECTIONS[s].edges = c; });
+  report(`species: ${id}`, moved);
 }
 process.exit(bad ? 1 : 0);

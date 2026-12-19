@@ -4,27 +4,37 @@ Updated 2026-12-19.
 
 ## Stage
 
-Stage 2, the kill gate (`docs/KILLGATE.md`), round 5 under way. Rounds 1 to 4
-measured two sections (Ash, Dust) with five plant groups and one victory; round
-4 passed on the author's 50-year, two-turns-a-year timeline.
+Stage 2, the kill gate (`docs/KILLGATE.md`). Round 5 is measured: the biome
+frame (`docs/FRAME-biomes.md`) is built, with 24 species, a water table, a
+desert section and five biomes won by emergence. It passes the core gate and
+fails four tests: every biome reachable, not a checklist, nothing decoration,
+and grid resolution (one cause fixed, one open).
+Round 6 is recommended before the Phase 0 design.
 
-Round 5 builds and measures the approved biome frame (`docs/FRAME-biomes.md`):
-victory is any biome the land holds through the Trial (prairie, savanna, forest,
-swamp, shrubland), about 24 species as trait profiles, a water table, a desert
-section, and calming the wind given a fire use. Phase 0 (the design document)
-waits on round 5.
+## Waits on the author (KILLGATE, "Open, for your decision")
 
-## Waits on the author
+1. Swamp is reached nowhere. Add a drained-marsh section, or make swamp a pocket.
+2. Savanna is reached nowhere. Give trees two sizes (fire kills the young).
+3. Replace the four-species count with a diversity score.
+4. Turning the wind is used by no policy. Measure a seed-steering use in round 6,
+   or cut it.
+5. A win target per biome per section, after round 6.
 
-- A win target per section, after round 5 (round 4: Ash's plan 96%, Dust's 33.5%).
+## Open faults (from round 5)
 
-## Open faults (from round 4)
-
-- Ash is too easy once the plan is found (96.0% ±1.4, 200 seeds).
-- Dust's plan leads the best simple policy by only 7.0 ±2.8 points (paired, 200 seeds).
-- Calming the wind has earned nothing in four rounds.
-- Long-lived trees do not establish: they are sown in 18 patches in 50 years
-  and spread about 28 m on their own; where sown, establishment is 0.9 or
-  better. The Trial fire burns about 97% of Ash's plan through its shrubs.
-- Dust plays in a narrow band of wind erosion (0.2 works; 0.1 nature wins; 0.35
-  nothing wins).
+- Not a checklist: chokecherry is required for Ash shrubland (42.0% to 0.0%,
+  100 seeds), big bluestem for Dust prairie (86.0% to 1.0%), ponderosa for Dust
+  forest (15.0% to 0.0%). All traced: the Trial fire leaves one shrub alive in
+  Ash's climate; the four-species rule makes the fourth species a box; bur oak
+  is too slow to close a canopy in 50 years.
+- Decoration: turning the wind, cattail and quaking aspen change no end state
+  under any aim; beavers move 1 run in 30.
+- No winning aim lays seed in lines; the line power measured nothing (round 4:
+  worth 11.5 points on Dust). A bot gap.
+- Ash's forest loses 0.09 of its ground against a bar of 0.10: a knife edge.
+- Grid: stream channels are one grid point wide, so at 50 m Ash's shrubland aim
+  falls from 42% to 25% and its swamp aim's forest rises from 12% to 38% (100
+  seeds). Located; the fix (a channel width in metres) waits for round 6.
+- Dust's prairie aim restores 81.5% ±2.7 (200 seeds): too easy, pending a target.
+- Cattail, red alder and plains cottonwood are in no winning plan (no wet
+  ground).
