@@ -1,0 +1,211 @@
+# Regrowth: one-page spec
+
+Stage 1 of the game-building workflow. Written and approved 2026-12-19; the kill
+gate is Stage 2 (`killgate/`). Both were written in Game-Workshop and moved
+into this repo on 2026-12-19, when the author made it.
+
+The author, on the map: "it's not a pixel tile map. It should be sections of the
+larger [map] that shows a gradient of land ... Trees can add shade and soil
+structure, plants can add water retention and top soil retention, etc."
+
+---
+
+## Setting
+
+You are nature, after people have gone or stepped back. One large world map is
+divided into **sections**, each ruined in a different real way. You restore one
+section at a time, and a restored section feeds seed and animals into the ones
+beside it. Real recoveries take decades; a section here runs 50 years, two turns a year.
+
+| Section | Modelled on | What must be answered first |
+|---|---|---|
+| **Ash** | Mount St. Helens, 1980 | No soil and no nitrogen. Nitrogen-fixers before anything else. |
+| **Dust** | The prairies, 1930s | Wind. Stop it, or the topsoil leaves. |
+| Barrens | Sudbury smelter country | Acid and metals. Only tolerant pioneers hold on. |
+| Zone | Chernobyl exclusion zone | Soil is fine; animals boom and have to be kept in balance. |
+| Pit | A strip mine | Water: no drainage, no infiltration. |
+
+Ash and Dust are the two sections used for the kill gate.
+
+## The land is a gradient, not tiles
+
+- **What the player sees:** continuous ground. Colour and texture blend as soil,
+  water and plant cover change. Growth moves forward as soft fronts and drifts,
+  thin at the edges and dense where conditions suit it. No cell edges at any zoom.
+- **What the engine holds:** a set of fields (below), each a continuous quantity.
+  Every simulation stores its fields at points somewhere; the rule is that the
+  player never sees a point and never acts on one.
+- **How the player acts:** soft brushes with a centre, a radius and a falloff.
+  Never a tap on a cell.
+- **How life spreads:** by its own rules. Seed blows downwind and thins with
+  distance, roots creep outward, and water runs downhill. Life the player plants
+  and life nature plants follow the same rules (game-building rule 7).
+- **Proof:** the kill gate runs every section at two grid resolutions. If the
+  results differ by more than the noise floor, the simulation is a tile game in
+  disguise and is fixed before any screen is built.
+
+## The fields and what life gives them
+
+| Field | Raised by | Lowered by |
+|---|---|---|
+| Topsoil depth | Organic matter, slowly (millimetres a year) | Water erosion on slopes, wind on bare flats (one storm) |
+| Soil structure | Roots, litter, soil fungi | Fire, bare exposure |
+| Moisture | Rain, infiltration, shade | Heat, wind, runoff, plants drinking |
+| Nitrogen | Nitrogen-fixers, dung | Growth using it |
+| Shade | Shrubs and trees | Fire, die-off |
+| Fuel | Dead growth | Grazers, fire |
+| Slope | Fixed per section | — |
+
+Topsoil goes up slowly and comes down fast. That difference drives the whole game.
+
+| Life | Gives the land | Needs | The catch |
+|---|---|---|---|
+| Ground cover (grasses, forbs) | Water retention, surface topsoil held, fast organic matter | Moisture, a little soil, sun | Shaded out under canopy; dries into fuel |
+| Nitrogen-fixers (lupine, clover, alder) | Nitrogen; first life on bare ash | Almost nothing | Thin cover, short-lived, crowded out once the soil is rich |
+| Shrubs | Windbreak, snow held, perches (birds drop seed under them) | Some soil | Carry fire up into trees |
+| Pioneer trees (birch, aspen, poplar, pine) | Shade, deep soil structure (roots hold slopes), litter | Soil depth, moisture | Seedlings die on bare ground; shade starves the cover below |
+| Long-lived trees (spruce, oak, maple, by section) | The stable state; resistance to drought and fire | Pioneer shade, deep soil, soil fungi | Very slow; cannot be rushed |
+| Pollinators | Seed set of flowering plants | Flowers | Leave when flowers fail |
+| Seed-carrying birds | Seed carried across bare gaps wind cannot cross | Perches, berries | None alone |
+| Grazers (elk, bison, deer) | Lower fuel, add dung | Cover | Strip young growth without predators |
+| Predators (wolves) | Keep grazers moving off streams and young stands | Grazers | Come only once grazers are there |
+| Soil life (fungi, worms) | Soil structure; trees need it | Organic matter | Slow to arrive, quick to die in fire |
+
+## Core loop (one turn is half a year)
+
+Two turns a year: the **growing half** (spring and summer) and the **resting
+half** (autumn and winter). The rules still run season by season underneath; a
+turn's orders stand for both of its seasons. 100 turns a section.
+
+1. **The half-year arrives with its weather:** a fixed amount of rain and wind
+   for this section, drawn from its climate. You see it before you act.
+2. **You steer it.** Brush where the rain falls (it is moved, not made: all of it
+   lands somewhere), and hold part of the first season's rain back to fall in the
+   second (spring's for summer, autumn's for winter). Turn the wind,
+   or calm it in one place (it is steered, not made: the rest of the section gets
+   it stronger). Spend the turn's seed in a patch or along a line. Call animals
+   toward habitat that can hold them; predators and long-distance seed birds come
+   only when called.
+3. **The two seasons run.** Water soaks in or runs off, soil builds or washes away,
+   seed spreads, plants grow or die, animals move, fire may start.
+4. **The land reports.** What spread, what died and why, soil gained and lost.
+   Every loss names its cause and the lever that would have changed it
+   (game-building rule 6).
+
+Each season is different: spring for germination and meltwater, summer for
+drought and fire, autumn for seed fall and wind. Winter is where snow drifts,
+and where snow lies decides where spring water goes (prairie shelterbelts trapped
+snow for exactly this reason).
+
+## The scarce resource
+
+**Water where it is needed, and soil that cannot be bought back.** All nine
+existing games limit money or people; this one limits neither. Rain is fixed each
+season, so watering one slope dries another. Topsoil builds by millimetres and can
+go in one storm.
+
+Seed is the second limit. Early on you get a handful a season. Later the land
+makes its own seed, and your power shifts from placing life to steering the wind
+that carries it. That shift is the arc of a section.
+
+## Per-turn decision
+
+Every season the choice is between protecting what grows and reaching for the bare
+ground before it erodes:
+- **Rain on the established front compounds:** more cover now, more seed next year.
+- **Rain on a bare slope is a gamble:** without cover it causes the erosion you
+  meant to stop, but left dry, the wind takes the soil anyway.
+- **Wind spreads seed from the front,** but it also dries the front and carries fire.
+- **Grazers** lower fuel and add nitrogen, but strip young cover unless predators
+  follow.
+
+Each section changes which move is right first: Ash needs nitrogen before
+anything, Dust needs the wind stopped before anything.
+
+## Ways to lose
+
+1. **Bedrock.** Topsoil gone across more than a set share of the section. That is
+   the point of no return, and the section fails. The share is set at the kill gate.
+2. **The cause is still running.** Each ruin keeps working: wind keeps lifting
+   dust, acid keeps falling in the Barrens' first years. Ignore it and nothing holds.
+3. **A cascade you invited.** Grazers with no predators, or one dense even-aged
+   stand that burns all at once, takes the section back to bare in a season or two.
+
+## The one way to win: you can leave
+
+Each section ends with **the Trial**: a drought year and a fire, falling inside a
+known window of years (the exact year is drawn). Your powers are withdrawn. The
+section passes if, a set number of seasons later, its cover, topsoil and the count
+of living groups recover above its thresholds on their own.
+
+Every section gets the same test, with thresholds measured from that section's own
+starting state, so Ash and Dust are judged fairly. A passed section becomes a
+source of seed and animals for its neighbours. The campaign is the large map
+greening section by section. Grades: restored, holding, failed.
+
+**No section may be winnable by one recipe.** If grass, then shrubs, then trees
+wins both kill-gate sections, the design is wrong.
+
+## Kill gate (measured before any screen exists)
+
+A numbers-only simulation of Ash and Dust, 50 years at two turns a year, with
+fixed policies over 200 seeds each:
+
+| Policy | What it does |
+|---|---|
+| Nature alone | Nothing |
+| The recipe | Ground cover, then shrubs, then trees, everywhere |
+| Hold the front | All rain on established growth |
+| Reach the frontier | All rain on bare ground |
+| Trees first | Seed spent on trees from the first turn |
+| Animals first | Call animals as early as habitat allows |
+| Reasoned | A sensible mixed policy written for each section |
+
+It passes if:
+- Nature alone fails the Trial on most seeds.
+- The best policy on Ash is not the best on Dust, and no policy is best on most
+  seeds of both.
+- A win is reachable but not trivial (the target rate is the author's call).
+- Results hold, within the noise floor, at double the grid resolution.
+- Every field and every power changes the end state (the inert check).
+
+## What carries over and what does not
+
+- **Carries over from the workshop kit:** the seeded RNG, batch runner, inert
+  check, stats, phone smoke test, PWA and itch packaging, versioned saves.
+  Centennial Farm's weather and seasons are the nearest earlier code; check the
+  copy map.
+- **New, and the technical risk:** a field simulation and a smoothly drawn map.
+  None of the nine games has drawn a continuous landscape. Phase 0 proves it
+  renders and stays responsive on a phone at 390 px before anything else is built.
+- **Does not carry over:** money, rivals, written events. The content is the
+  simulation and how the land looks.
+
+## Not Terra Nil
+
+Terra Nil (2023) restores wastelands by building machines in a set order, and it
+cannot really be failed. Here there are no machines, only weather and life: a
+succession simulation, sections modelled on real ruins, soil that can be lost for
+good, and a Trial that can be failed.
+
+## Decisions
+
+| Date | Decision |
+|---|---|
+| 2026-12-19 | **Approved; turns are seasons; no human fixes; the name is Regrowth.** The author: "Season turns, no liming, then run the kill gate. I like the name." So the Barrens are answered by tolerant pioneers and slow leaching only. |
+| 2026-12-19 | **Kill gate round 3 takes every recommendation** (`docs/KILLGATE.md`). The author: "Go with recommendations and continue." Wind is steered, not made (calming one place strengthens another); seed can be laid along a line; prairie shrubs hardier and faster, shelter reaching 10 to 20 heights downwind; rain can also be held back one season; predators and long-distance seed birds come only when called; Ash's erosion grid bias fixed. What a restored prairie must hold is unchanged (no recommendation was made). |
+| 2026-12-19 | **Two turns a year, over 50 years** (was one turn a season, about 15 years). The author: "Let's change the timeline to 2 turns a year, over 50 years." A turn is the growing half or the resting half; 100 turns a section; the Trial falls in years 46 to 48. Seed spread per season is cut by 1.8 (the square root of the longer run) so it covers the same ground over a section; per-season rates are unchanged. Re-measured as kill-gate round 4. |
+| 2026-12-19 | **Biome victories, as framed, with a fifth biome** (`docs/FRAME-biomes.md`). The author: "Go with recommendations. Add one more biome type." Victory is emergent: any biome the land holds through the Trial wins, shown on a compass. The biomes are prairie, savanna, forest, swamp and **shrubland** (the fifth, chosen here: sagebrush, chaparral and heath, dry ground held by shrubs and renewed by fire; it is the corner of the axes the other four leave empty, and the one shrubs already hold in the model). A desert section joins Ash and Dust. About 24 real species as trait profiles. Calming the wind gets a fire use (it slows a fire's spread) and is cut if it still earns nothing. All of it is measured in kill-gate round 5 before the Phase 0 design. |
+
+## Still open
+
+- **Win target** for a reasonable player on a section. Not given yet; the kill gate
+  reports rates without judging them against a target.
+
+## Sources
+
+Every ecological claim here is from memory and **unchecked**: the lupine pioneers
+at Mount St. Helens, Sudbury's liming and replanting, prairie shelterbelts and
+snow trapping, wildlife numbers in the Chernobyl zone, the wolves and willows of
+Yellowstone, and birds dropping seed under perches. They are checked, with
+sources, before they set any number.

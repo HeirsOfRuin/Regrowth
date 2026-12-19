@@ -1,0 +1,173 @@
+# Regrowth frame: many victories, many plants
+
+Feature frame (game-building workflow, Stage 7 form, raised during the kill gate).
+Written 2026-12-19. **Approved 2026-12-19** with every recommendation and a fifth
+biome. The author: "Go with recommendations. Add one more biome type." Built and
+measured as kill-gate round 5 (`docs/KILLGATE.md`).
+
+The author: "I think there should also be different win states, depending on what
+the player is aiming to do. Turning a desert into a prairie, Savanah, massive
+forest, or swamp should all be examples of victories, but each one takes
+different plants and different forces to achieve their end goals. A wide
+selection of plants would be good for this. And combining plants should lead to
+different subclimates. Like using desert hard grasses to stabilize topsoil, then
+introducing bushes for wind breakage, then a few trees that produce fruit for
+birds should all add to a certain direction, not like the early dinosaur game
+where you had to check each box to fit a specific trait list, but rather every
+choice, every additional plant or animal, all push various aspects of the
+landscape to evolve and grow."
+
+---
+
+## The problem with the model as it stands
+
+- **One victory.** A section is "restored" or not: enough cover, little lost
+  ground, enough kinds of life. Every section has one right shape of answer.
+- **Five fixed plant groups.** Ground cover, fixers, shrubs, pioneer trees,
+  long-lived trees. A plan is a sequence of groups, which is one step from the
+  checklist the author does not want.
+
+## The design rule
+
+**Every plant and animal pushes the land along the same few continuous axes.
+A biome is a region of that space, not a list of required species.** No species
+is required for any biome. Each one is a push; enough pushes in one direction
+settle the land there, and the land's own feedbacks then hold it.
+
+This is real ecology, not a game convenience. At the same rainfall, grassland,
+savanna and forest are alternative stable states: fire keeps trees out of grass,
+and a closed canopy shades out the grass that carries fire. Which one a place
+becomes depends on its history (from memory; to be checked and sourced).
+
+## The axes
+
+Each is a continuous field already in the model, or one new one.
+
+| Axis | From ... to ... | Pushed up by | Pushed down by |
+|---|---|---|---|
+| **Water** (new: water table) | Dry to waterlogged | Held rain, sedges and rushes, beavers, litter, shade | Deep-rooted trees drinking, wind, bare crust, drainage |
+| **Canopy** | Open to closed | Trees | Fire, browsers, drought |
+| **Fire** | Rare to frequent | Grass fuel, dry seasons, wind | Green and wet plants, grazers, firebreaks, closed canopy |
+| **Soil** | Thin and poor to deep and rich | Litter, roots, fixers, fungi | Erosion, fire |
+| **Shelter** | Exposed to sheltered | Windbreaks, canopy | Open ground, fire |
+| **Grazing** | Light to heavy | Grazers, open forage | Predators, closed canopy |
+
+Sub-climates are where these differ locally: a shelterbelt's lee is sheltered
+and holds snow; a valley under sedges is waterlogged; a shaded stand is cool and
+damp. Most of these feedbacks already run in the kill-gate model (shade, shelter,
+snow, litter). The water table is the main new field.
+
+## Biomes as regions of the axes
+
+| Biome | Where it sits | What tends to get there (none required) | What holds it |
+|---|---|---|---|
+| **Prairie** | Open canopy, middling water, frequent fire or grazing, deep soil | Hardy grasses, forbs, fixers; bison; fire | Fire and grazing keep trees out |
+| **Savanna** | Scattered canopy (about 10 to 40%), dry season, frequent fire | Grasses, fire-tolerant trees (thick bark, resprouting), fruiting trees for birds, grazers and browsers | Fire thins trees but cannot kill the tolerant ones |
+| **Forest** | Closed canopy, wet enough, fire rare | Windbreaks, pioneers, then long-lived trees; soil fungi | Shade starves the grass that would carry fire |
+| **Swamp** | Waterlogged, low ground | Sedges, rushes, willow and alder, beavers | Standing water keeps fire and dry-land plants out; peat builds |
+| **Shrubland** (added at approval) | Shrub-held, canopy open, dry, fire now and then | Sagebrush, chaparral and heath shrubs, resprouters, browsers | Too dry for trees to close over; fire clears and the shrubs resprout or reseed |
+
+Real land is a mosaic. A section is judged by the biome that holds most of it;
+a named mosaic (parkland: forest and prairie together) can come later.
+
+## Victory: options
+
+| Option | How it works | For | Against |
+|---|---|---|---|
+| A. Declared aim | The player picks a biome when a section starts | A clear goal from turn one | Invites the checklist: "what does forest need?" |
+| **B. Emergent, with a compass** (recommended) | Any biome the land holds through the Trial is a victory. A compass shows where the land is drifting on the axes, and the player may pin a target on it (no penalty for changing) | Every push shows its effect on the compass; aims form in play; one section can be won several ways | The first section needs a nudge; the tutorial pins one for you |
+| C. Fixed per section | Each section has one target biome | Simplest to balance | Loses the author's point |
+
+**The climate still limits.** Each section offers the biomes its climate can
+hold, and says up front which are hard. Forest on dry prairie is possible only
+with water steered and held for decades. Swamp needs low ground. Every section
+should allow at least three.
+
+Each biome won is a separate victory on the campaign map: a section restored as
+savanna and later replayed as forest counts twice.
+
+## Plants: a wide selection, as trait profiles
+
+A species is a life form (grass, forb, fixer, shrub, pioneer tree, long-lived
+tree, wetland plant) plus traits. **Each trait pushes the axes.** Nothing is
+checked against a list.
+
+| Trait | Pushes |
+|---|---|
+| Root depth | Water (drinks deep), soil (holds slopes), drought survival |
+| Height | Canopy, shelter |
+| Litter | Soil, fire fuel |
+| Nitrogen fixing | Soil |
+| Flammability, bark, resprouting | Fire, and surviving it |
+| Shade tolerance | Whether it holds under canopy |
+| Fruit | Birds, and so long seed jumps |
+| Palatability | Grazing |
+| Water love | Water table (wetland plants raise it) |
+| Spread (wind, birds, runners) | How fast and far it moves |
+
+Start with about 24 real species from the sections' regions. Examples, from
+memory and to be checked: buffalo grass, big bluestem, purple prairie clover,
+chokecherry, caragana, bur oak and plains cottonwood for the prairie; lupine,
+fireweed, red alder, willow and Douglas fir for the ash; sedges, cattail and
+tamarack for wet ground; mesquite and desert grasses for a desert section.
+
+Animals are forces too: beavers raise the water table and kill streamside trees;
+bison graze and wallow; wolves move grazers; fruit birds carry seed.
+
+## Worked example: one dry section, three victories
+
+- **Prairie.** Hardy grasses hold the topsoil; fixers and forbs build it; bison
+  and fire keep trees from closing in. The compass slides toward open, burnt,
+  deep-soiled.
+- **Savanna.** The same grasses, then shrub lines across the wind, then a few bur
+  oak (thick bark) and fruiting trees for birds. Fire keeps coming; the oaks
+  outlast it. The compass holds at a scattered canopy with frequent fire.
+- **Forest** (hard). Windbreaks trap snow; held rain goes to the lee; pioneers
+  shade out the grass; with less fuel, fire stops coming; long-lived trees close
+  the canopy. Decades of steering water. **Not reachable in the model yet:**
+  in kill-gate round 4, long-lived trees were present at the end of 3 runs in
+  200 of Ash's plan and none on Dust, even over 50 years. Why seedlings die
+  (shade, water or fire) is measured before any rule changes.
+- **Swamp** only in the low swales, so here it is a pocket, not a victory.
+
+## A desert section
+
+The author's first example turns a desert into a prairie. That is a third
+section type (desertified grassland). It is not in the kill gate yet.
+
+## What the kill gate will measure (round 5)
+
+1. **Each allowed biome is reachable** in each section by some plan.
+2. **Different biomes need different plans:** a plan aimed at one biome fails at
+   the others in the same section (the same cross test as Ash against Dust).
+3. **Not a checklist:** removing any one species from a winning plan lowers its
+   win rate but does not zero it; another species can stand in. A species whose
+   removal zeroes a plan is a required box, and is a fault.
+4. **Nothing is decoration:** every species is in the best plan for at least one
+   biome in one section, or it is cut (the inert check, per species).
+5. **Biomes hold:** a held biome survives the Trial; the compass is computed by the
+   same function the judgement uses (game-building rule 1).
+6. Determinism and grid resolution, as before.
+
+## Costs and risks
+
+- **Model size.** 24 species instead of 5 groups is about five times the work a
+  season. Species that spread the same way can share one spread calculation.
+- **Art.** 24 species in a continuous painted landscape is the real budget.
+  Recommendation: one visual language per life form, tinted and textured by traits.
+- **Measurement.** Four biomes, two or three sections and many species is a wide
+  space; the kill gate needs a plan per biome per section.
+- **Forest needs trees that establish.** Round 4 says they do not (above). If the
+  fix is a longer section, the 50-year timeline is your call to reopen.
+- **Biome boundaries** are judgement, and every number on the compass must come
+  from the judgement's own function.
+
+## Decisions for the author
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Victory: declared aim, emergent with a compass, or fixed per section | Emergent with a compass |
+| 2 | First biomes | Prairie, savanna, forest, swamp |
+| 3 | Add a desert section | Yes, as the third section, measured in round 5 |
+| 4 | Species to start | About 24, real species from the sections' regions |
+| 5 | Order of work | Round 5 kill gate on this before the Phase 0 design |
