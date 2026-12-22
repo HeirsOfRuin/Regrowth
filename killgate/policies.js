@@ -1,6 +1,5 @@
 // Regrowth kill gate: fixed policies. Each answers every power every turn: where
-// the rain goes, how the wind is steered, what seed goes where, which animal is
-// called. They read the same suitability and membership functions the rules use.
+// the rain goes, what seed goes where, which animal is called. They read the same suitability and membership functions the rules use.
 //
 // Round 5: the policies that matter are aimed, one per biome, and generic over
 // sections. None holds a species list. Each has a target mix of layers (how much
@@ -10,13 +9,17 @@
 // leaves the others to fill the gap (the author's "not a checklist").
 //
 // Round 6: swamp is no longer an aim. Every aim builds wetland pockets where the
-// land gathers water (a policy part, `pockets`), turns the wind to carry its
-// wind-borne seed onto bare ground and to keep fire off its growth (`wind`), lays
-// ground cover in lines across the wind on windy land, and favours species that
-// come through fire.
+// land gathers water (a policy part, `pockets`), lays ground cover in lines
+// across the wind on windy land, and favours species that come through fire.
+// (Round 6 also turned the wind; the power was cut after round 7.)
+//
+// Round 7: the bot reads the canopy already on its way (saplings grow to several
+// times their size), weighs a tree by its saplings' chance through the fires the
+// land has had, fills a forest with shade-tolerant trees once it has a canopy,
+// and the savanna aim calls no predators. The simple gardener joins the plans.
 
 import { SPECIES, SPECIES_IDS, BIOMES } from './sections.js';
-import { spread, suitability, isLost, membership, speciesOf, mean, wetlandCover } from './sim.js';
+import { spread, suitability, isLost, membership, speciesOf, mean, wetlandCover, canopyAhead } from './sim.js';
 
 const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
 const growHalf = (w) => w.season === 0;
@@ -109,7 +112,12 @@ function gaps(w, aim) {
     const m = mean(w.cover[id]);
     if (p.wetTol >= 0.5) wet += m * p.wetTol; else grass += m;
   }
-  const have = { grass, shrub: mean(w.sS), canopy: mean(w.cS), wet };
+  // Canopy counts the crowns already on their way (round 7: crowns stop at a
+  // tree's own size, so a stand fills years after it is planted; a bot reading
+  // only today's canopy planted a savanna into closed forest).
+  let ahead = 0;
+  for (let i = 0; i < w.N; i++) ahead += canopyAhead(w, i);
+  const have = { grass, shrub: mean(w.sS), canopy: ahead / w.N, wet };
   const gap = {};
   for (const L of Object.keys(T)) gap[L] = T[L] - have[L];
   return { gap, have };
@@ -125,7 +133,8 @@ function aimPoint(w, aim, id) {
   const lay = L === 'canopy' ? w.cS : L === 'shrub' ? w.sS : w.gS;
   for (let i = 0; i < w.N; i++) {
     if (isLost(w, i)) continue;
-    s[i] = (1 - membership(w, i)[aim]) * clamp((tgt - lay[i]) / tgt) * suitability(w, p, i).est;
+    const have = L === 'canopy' ? canopyAhead(w, i) : lay[i];
+    s[i] = (1 - membership(w, i)[aim]) * clamp((tgt - have) / tgt) * suitability(w, p, i).est;
   }
   return argmax(w, spread(w, s, 250));
 }
@@ -148,68 +157,10 @@ function pocketPlan(w, banned) {
   return id ? { sp: id, x: pt.x, y: pt.y } : null;
 }
 
-// Wind (round 6, the author: wind control is kept and made worth using).
-// In the resting half, when seed falls, turn the wind so the aim's wind-borne seed
-// drifts from where it grows toward the bare ground the aim needs. In the growing
-// half, the fire season, turn it so the least fuel lies upwind of the aim's growth.
-const TURNS = [-1, -0.5, 0, 0.5, 1];
-function steerWind(w, aim) {
-  const dir0 = w.sec.climate.windDir;
-  const target = AIM[aim];
-  if (!growHalf(w)) {
-    // Seed: sources weighted by drift and by how much the aim still wants each layer.
-    const { gap } = gaps(w, aim);
-    let sx = 0, sy = 0, sw = 0;
-    for (const id of SPECIES_IDS) {
-      const p = SPECIES[id], L = fills(p);
-      if (!L || !p.drift || gap[L] <= 0.02) continue;
-      const cv = w.cover[id];
-      for (let i = 0; i < w.N; i += 2) { const v = cv[i] * p.drift; sx += v * w.X[i]; sy += v * w.Y[i]; sw += v; }
-    }
-    if (sw <= 0) return null;
-    sx /= sw; sy /= sw;
-    const bare = new Float64Array(w.N);
-    for (let i = 0; i < w.N; i++) bare[i] = isLost(w, i) ? 0 : 1 - membership(w, i)[aim];
-    const t = argmax(w, spread(w, bare, 400));
-    let ang = Math.atan2(t.y - sy, t.x - sx) - dir0;
-    ang = Math.atan2(Math.sin(ang), Math.cos(ang));
-    if (Math.abs(ang) > Math.PI / 2 || Math.hypot(t.x - sx, t.y - sy) < 200) return null; // upwind: turning cannot help
-    return { turn: clamp(ang / (Math.PI / 4), -1, 1) };
-  }
-  // Fire: what the aim would lose, against the fuel 300 m upwind of it.
-  if (aim === 'prairie') return null; // a prairie is held by fire, not kept from it
-  // A savanna, once it has trees enough, wants fire through its thickets and
-  // young stands (fire kills the young and spares the old), and away from its
-  // open old trees. Until then it shields its young like any other aim: on Dust a
-  // fire comes about every five years and kills most young trees, so a savanna
-  // that burns its young never gets trees at all (the savanna fire trap).
-  const val = new Float64Array(w.N);
-  if (aim === 'savanna' && gaps(w, aim).gap.canopy <= 0.02) {
-    const yS = youngSum(w), hi = 0.3;
-    for (let i = 0; i < w.N; i++) {
-      const keep = Math.min(w.cS[i], hi) - yS[i];
-      val[i] = keep - Math.max(0, w.cS[i] - hi) - yS[i] - Math.max(0, w.sS[i] - target.shrub);
-    }
-  } else for (let i = 0; i < w.N; i++) val[i] = target.canopy * w.cS[i] + target.shrub * w.sS[i];
-  let best = null, bs = Infinity;
-  for (const turn of TURNS) {
-    const d = dir0 + (Math.PI / 4) * turn, ux = Math.cos(d), uy = Math.sin(d);
-    let sc = 0;
-    for (let k = 0; k < w.N; k++) {
-      if (Math.abs(val[k]) < 0.05) continue;
-      const i = Math.round((w.X[k] - 300 * ux) / w.dx - 0.5), j = Math.round((w.Y[k] - 300 * uy) / w.dx - 0.5);
-      if (i < 0 || j < 0 || i >= w.nx || j >= w.ny) continue;
-      sc += val[k] * w.fuel[j * w.nx + i];
-    }
-    if (sc < bs - 1e-9) { bs = sc; best = turn; }
-  }
-  return best ? { turn: best } : null;
-}
-
 // The species to plant now for an aim: biggest gap filled, times fit, times how
 // well it would take where it is needed. A layer over its target scores nothing.
 function chooseSpecies(w, aim, banned) {
-  const { gap } = gaps(w, aim);
+  const { gap, have } = gaps(w, aim);
   // How well it would take at its best place (sampled every third point).
   // Slow growers come first: a tree planted late never fills its gap.
   let best = null, bv = 0;
@@ -226,14 +177,25 @@ function chooseSpecies(w, aim, banned) {
     // (12 of 20 seeds to 7).
     const lay = L === 'shrub' ? w.sS : null;
     const share = lay ? mean(w.cover[id]) / Math.max(0.02, mean(lay)) : 0;
-    const v = gap[L] * fit(p, aim) * e * clamp(0.5 / p.r, 1, 4) * (1 - 0.7 * clamp(share));
+    // A tree counts by the chance its saplings live to be trees through the fires
+    // this land has had (round 7: on Dust, which burns about every eight years,
+    // the savanna aim sowed ponderosa 64 times to bur oak's twice, and fire took
+    // nearly every sapling).
+    const fireYr = (w.fires + 0.5) / (w.year + 5);
+    const lives = L === 'canopy' && w.T.youngTrees ? (1 - fireYr * (1 - p.youngFire * p.fireTol)) ** p.mature : 1;
+    // Once a forest has a canopy coming, it fills in with trees whose saplings
+    // grow in shade (round 7: saplings are shaded like the understory, and the
+    // forest aim's ponderosa stands, shade-intolerant, stayed open as savanna on
+    // 25 of 30 seeds).
+    const under = L === 'canopy' && aim === 'forest' && w.T.youngShade && have.canopy > 0.15 ? 0.25 + p.shadeTol : 1;
+    const v = gap[L] * fit(p, aim) * e * clamp(0.5 / p.r, 1, 4) * (1 - 0.7 * clamp(share)) * lives * under;
     if (v > bv) { bv = v; best = id; }
   }
   return best;
 }
 
 function aimed(aim, banned = null, opts = {}) {
-  const { pockets = true, wind: steer = true, lines = true, spark: strike = true } = opts;
+  const { pockets = true, lines = true } = opts;
   const ok = (id) => !(banned && banned.has(id));
   const fixers = SPECIES_IDS.filter((id) => SPECIES[id].fix >= 0.5 && SPECIES[id].layer !== 'canopy' && ok(id));
   return (w) => {
@@ -273,17 +235,18 @@ function aimed(aim, banned = null, opts = {}) {
     // A savanna stops watering its trees once it has trees enough.
     const treesWanted = aim === 'savanna' ? gaps(w, aim).gap.canopy > 0.02 : aim === 'forest';
     if ((steep || treesWanted) && !growHalf(w)) rain = { x: front.x, y: front.y, r: 500, k: 0.5 };
-    const wind = steer ? steerWind(w, aim) : null;
     // Animals: pollinators first; grazers where open ground is the aim (on a
     // savanna they browse the young trees); predators to keep grazers from
     // stripping a prairie. Round 6: a forest calls no predators and a shrubland
     // no birds. Predators thinned the grazers, the willow they eat spread (0.18
     // to 0.29 cover by year 40 on Ash, seed 1) and carried fire into the young
     // forest; birds carried berry trees into the shrubland. Calling them cost
-    // Ash forest 25 points and Ash shrubland 15 (100 seeds, paired).
+    // Ash forest 25 points and Ash shrubland 15 (100 seeds, paired). Round 7: a
+    // savanna calls no predators either, for the same reason: the willow took its
+    // open ground (Ash savanna 5 of 30 seeds with them, 27 of 30 without).
     let call = null;
     const want = {
-      prairie: ['pol', 'grz', 'prd'], savanna: ['pol', 'brd', 'grz', 'prd'], forest: ['pol'],
+      prairie: ['pol', 'grz', 'prd'], savanna: ['pol', 'brd', 'grz'], forest: ['pol'],
       shrubland: ['pol', 'grz'],
     }[aim];
     for (const k of want) {
@@ -293,28 +256,8 @@ function aimed(aim, banned = null, opts = {}) {
       if (k === 'prd' && a.grz < 0.2) continue;
       if (a[k] < 0.3) { call = { a: k }; break; }
     }
-    // Lightning (an option measured in round 6, used only where the rules allow
-    // it): a savanna with trees enough, or a prairie, strikes where woody growth
-    // has gone past what the aim wants, in the fire season.
-    const spark = strike && w.T.spark && growHalf(w) ? sparkPoint(w, aim) : null;
-    return { rain, wind, seed, call, spark };
+    return { rain, seed, call };
   };
-}
-
-function sparkPoint(w, aim) {
-  if (aim !== 'savanna' && aim !== 'prairie') return null;
-  const T = AIM[aim];
-  if (aim === 'savanna' && gaps(w, aim).gap.canopy > 0.02) return null;
-  const yS = youngSum(w), over = new Float64Array(w.N);
-  let any = 0;
-  for (let i = 0; i < w.N; i++) {
-    if (isLost(w, i)) continue;
-    over[i] = (yS[i] + Math.max(0, w.cS[i] - (aim === 'savanna' ? 0.3 : 0.05)) + Math.max(0, w.sS[i] - T.shrub - 0.05)) * clamp(w.fuel[i] / 0.3);
-    any = Math.max(any, over[i]);
-  }
-  if (any < 0.05) return null;
-  const pt = argmax(w, spread(w, over, 200));
-  return { x: pt.x, y: pt.y };
 }
 
 // Young trees per point, over every canopy species.
@@ -355,7 +298,29 @@ export const POLICIES = {
     const p = barePoint(w);
     const layer = w.year <= 10 ? 'ground' : w.year <= 23 ? 'shrub' : 'canopy';
     const id = bestAt(w, p.k, ofLayer(layer, (s) => s.wetTol < 0.5));
-    return { rain: { x: p.x, y: p.y, r: 600, k: 0.3 }, wind: { turn: 0 }, seed: id ? { sp: id, ...p } : null, call: null };
+    return { rain: { x: p.x, y: p.y, r: 600, k: 0.3 }, seed: id ? { sp: id, ...p } : null, call: null };
+  },
+
+  // The simple gardener (round 7, the author's direction of 2026-12-22: a game
+  // most people can play without being a biologist). Each turn it sows the plant
+  // that would take best anywhere, where it would take best, and nothing else: no
+  // rain, wind or animals, no aim. A plant already common counts for less (a
+  // gardener plants a variety). The gate requires it to win something on every
+  // section: if only expert plans win, the game is for scientists.
+  gardener(w) {
+    let best = null, bv = 0;
+    for (const id of SPECIES_IDS) {
+      const p = SPECIES[id], cv = w.cover[id];
+      let e = 0, k = -1;
+      for (let i = 0; i < w.N; i++) {
+        const free = p.layer === 'ground' ? 1 - w.gS[i] : p.layer === 'shrub' ? 1 - w.sS[i] : 1 - w.cS[i];
+        const v = suitability(w, p, i).est * clamp(free);
+        if (v > e) { e = v; k = i; }
+      }
+      const v = e / (1 + 10 * mean(cv));
+      if (v > bv) { bv = v; best = { sp: id, x: w.X[k], y: w.Y[k] }; }
+    }
+    return { rain: null, seed: best, call: null };
   },
 
   prairie: aimed('prairie'),
@@ -366,14 +331,14 @@ export const POLICIES = {
 
 // An aim with some species taken away, for the not-a-checklist test.
 export function aimedWithout(aim, ids) { return aimed(aim, new Set(ids)); }
-// An aim with a policy part switched off, for the ablation: pockets, wind, lines.
+// An aim with a policy part switched off, for the ablation: pockets, lines.
 export function aimedWith(aim, opts) { return aimed(aim, null, opts); }
 
 export const POLICY_NOTES = {
   nature: 'Nothing',
   recipe: 'Ground cover, then shrubs, then trees, everywhere',
   prairie: 'Aimed at prairie', savanna: 'Aimed at savanna', forest: 'Aimed at forest',
-  shrubland: 'Aimed at shrubland',
+  shrubland: 'Aimed at shrubland', gardener: 'Sows what takes best, nothing else',
 };
 
 export { BIOMES };

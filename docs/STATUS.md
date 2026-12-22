@@ -1,50 +1,50 @@
 # Regrowth: status
 
-Updated 2026-12-22.
+Updated 2026-12-23.
 
 ## Stage
 
-Stage 2, the kill gate (`docs/KILLGATE.md`). Round 6 is measured and written
-up. It passes the core gate. Savanna still needs the author's decision, and one
-short round 7 is recommended before the Phase 0 design.
+Stage 2, the kill gate (`docs/KILLGATE.md`). Round 7 is measured and written
+up. It builds the author's answers of 2026-12-22 ("Go with recommendations"):
+- old crowns stop at their own size; saplings are shaded like the understory
+- wind turning cut (drifting snow earned nothing); wind is weather
+- lost ground counts only ground lost in play (none is lost at the start, so
+  nothing changed; the round-6 recommendation rested on a wrong reading)
+- the diversity bar scales with the climate (desert 1.8)
+- a simple gardener plan in the gate
 
-Round 6 built the author's answers of 2026-12-20:
-- wetland pockets instead of a swamp victory
-- young and mature trees
-- a diversity score (3.0 effective species)
-- wind steering for seed and fire
+Round 8 is recommended before the Phase 0 design. The author's direction of
+2026-12-22 (SPEC: deep underneath, simple on top, a map you paint) binds Phase 0
+and every screen.
 
-The author's direction of 2026-12-22 (SPEC): deep and realistic underneath,
-simple to play, a map you paint. It binds the Phase 0 design and every screen.
-
-## Round 6 in one table (200 seeds; best aim, restored as its own biome)
+## Round 7 in one table (200 seeds; best aim, restored as its own biome)
 
 | Section | Prairie | Savanna | Forest | Shrubland |
 |---|---|---|---|---|
-| Ash | · | · | 85.0% ±2.5 | 70.0% ±3.2 |
-| Dust | 77.0% ±3.0 | · | 2.5% ±1.1 | 35.0% ±3.4 |
-| Desert | 19.5% ±2.8 | · | · | · |
+| Ash | · | 87.5% ±2.3 | · | 19.0% ±2.8 |
+| Dust | 77.5% ±3.0 | · | · | 35.5% ±3.4 |
+| Desert | 28.0% ±3.2 | · | · | · |
 
-Nature alone restores nothing. Wetland pockets carry the wet plans: without
-them, Ash forest falls 69 points (100 seeds, paired).
+Savanna is reached for the first time; forest now nowhere. The simple gardener
+wins at most 10.5% anywhere (Ash 0.5%). Results hold at 50 m (0 of 21 beyond
+noise).
 
-## Waits on the author (KILLGATE, round 6, "Open, for your decision")
+## Waits on the author (KILLGATE, round 7, "Open, for your decision")
 
-1. **Savanna**: old crowns close every stand. Recommended: crowns slow as trees
-   spread apart. Lightning is not recommended.
-2. **Wind**: still earns nothing. Recommended: one more use (drifting snow),
-   then cut it if it fails.
-3. **Ash's lost-ground bar**: count only ground lost during play.
-4. **Desert diversity**: scale the 3.0 bar with the species a climate allows.
-5. **A "simple gardener" plan** in the gate, to test the 2026-12-22 direction.
-6. **Win targets**: hold until savanna is settled.
+1. **Forest**: recommended, add lodgepole pine to Ash and let aspen grow there,
+   the trees that close burnt slopes fast, so Ash offers savanna or forest by
+   what the player plants.
+2. **The gardener fails**: recommended, test a gardener who reads the compass;
+   if it wins, Phase 0 shows the compass and a palette per biome.
+3. **Win targets**: hold one more round.
+4. **Lost-ground bar**: no change recommended (0.10).
 
-## Open faults (round 7, no decision needed)
+## Open faults (round 8, no decision needed)
 
-- Required species: lupine and chokecherry (Ash shrubland), chokecherry (Dust
-  shrubland). Ponderosa carries Ash forest (80% to 12%).
-- Inert: beavers (never called), cattail, quaking aspen, tamarack.
-- Grid: at 50 m Ash's forest grows denser and fails the diversity bar (80% to
-  58%, 100 seeds). Located, not traced. Round 6's channel width in metres was
-  reverted because it made this far worse.
-- The prairie aim burns its own grass when it has lightning.
+- Ash shrubland's diversity (77% of runs under the bar): fireweed holds the
+  ground, and Ash has four shrubs.
+- Chokecherry is required for Ash shrubland (16% to 0%).
+- Nature restores 3 desert runs in 200 under the 1.8 bar.
+- Inert: beavers (never called), cattail, tamarack.
+- Dust savanna: bur oak grows too slowly on Dust.
+- Rerun the 50 m check once forest is back.

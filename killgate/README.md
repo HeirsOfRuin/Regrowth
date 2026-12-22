@@ -22,8 +22,8 @@ Node 18 or later, no dependencies. Times are round 6's, on one core (about 2 s a
 | `node resolution.mjs` | Whether halving the grid spacing moves any result beyond noise | seconds (reads `out/`) |
 | `node checklist.mjs [runs]` | Not a checklist: each winning aim with each species it sowed taken away | ~2 min a species |
 | `node inert.mjs` | Determinism, and whether every rule, power and species changes the end state | ~25 min |
-| `node ablate.mjs [runs] [section:aim,...]` | What each power is worth to an aim, wind steering and wetland pockets included | ~7 min a variant |
-| `node options.mjs [runs] [section:aim,...]` | Round 6's two rule options for the author (slower crowns, a lightning power), against the base | ~3 min a cell an option |
+| `node ablate.mjs [runs] [section:aim,...]` | What each power is worth to an aim, wetland pockets included | ~7 min a variant |
+| `node options.mjs [runs] [section:aim,...] [options JSON]` | Rule settings side by side on the same seeds (round 7: crown size, sapling shade, where snow drifts), against the base | ~3 min a cell an option |
 | `node trace.mjs <section> <policy> <seed> [every] [dx]` | One run as a chronicle. A policy like `shrubland-chokecherry` plays the aim with that species taken away | instant |
 | `node species.mjs` | Which species each winning plan sowed, and which arrived on their own | seconds (reads `out/`) |
 
@@ -36,22 +36,22 @@ Options for `gate.mjs`: `--sections ash,dust,desert`, `--policies a,b`,
 |---|---|
 | `sections.js` | All data: 24 species as trait profiles, three sections (with Dust's potholes and the desert's playa), five animals, the four biome ramps and the wetland ramp, every tuned number. All judgement, unsourced. |
 | `sim.js` | The rules: one season a step (two to a turn); `membership` (each point's share of each biome), which the compass and the judgement share. |
-| `policies.js` | The fixed policies: nature, the recipe, and one aimed policy per biome (four). They read the same suitability and membership functions the rules use, and hold no species list. Each also sows wetland pockets and steers the wind. |
+| `policies.js` | The fixed policies: nature, the recipe, the simple gardener (round 7) and one aimed policy per biome (four). They read the same suitability and membership functions the rules use, and hold no species list. Each also sows wetland pockets. |
 | `rng.js`, `stats.js` | Copied unchanged from the workshop kit (`skills/game-scaffold`, `skills/game-measure`). |
 
-## The powers (as of round 6)
+## The powers (as of round 7)
 
 A section runs 50 years at two turns a year: a growing half (spring and summer)
 and a resting half (autumn and winter). Each turn a policy may: pull a share of
 the rain to a brush, and hold up to 30% of the first season's rain for the
-second; turn the wind up to 45° (it carries wind-borne seed and fire; calming
-it at a brush was cut after round 5, having earned nothing in five rounds; from
-round 6 the aims steer seed with it in the resting half and fire in the growing
-half); lay
-the turn's seed of one species in a patch or along a line; call one animal (predators, long-distance seed birds and beavers come only
-when called).
+second; lay the turn's seed of one species in a patch or along a line; call one
+animal (predators, long-distance seed birds and beavers come only when called).
+The wind is weather, not a power: calming it was cut after round 5, and turning
+it after round 7, having earned nothing in seven rounds and three uses (seed,
+fire, drifting snow). It still carries seed, spreads fire, strips bare soil and
+drifts snow into the lee of shelter.
 
-## Victory (round 6)
+## Victory (round 7)
 
 Any biome the land holds through the Trial wins: prairie, savanna, forest or
 shrubland. Each point of dry land belongs to each biome by a share read off its
@@ -59,10 +59,15 @@ layers (grass, shrub, canopy), and a biome's score is its mean share over the dr
 land. Wetland pockets (wetland plants on wet ground: Dust's potholes, stream
 sides, the desert's playa) are shown beside the compass and win nothing; they
 hold runoff, recharge the water table and feed birds. Restored: the leading
-biome scores 0.5 or more, under 10% of the ground is lost, the land's diversity
-(the effective number of species, exp of Shannon over mean covers) is 3.0 or
-more, and at least two animals hold. Trees are young or mature; fire kills the
-young.
+biome scores 0.5 or more, under 10% of the ground is lost in play (ground lost
+at the start does not count; no section starts with any), the land's diversity
+(the effective number of species, exp of Shannon over mean covers) reaches the
+section's bar (3.0, scaled down where the climate allows fewer than Ash's 15
+species: the desert's is 1.8), and at least two animals hold. Trees are young or
+mature; fire kills the young. A sapling's crown grows to four times its size once
+it is a tree, then stops, so a stand closes only as young trees grow in; and
+saplings are shaded like the understory, so shade-intolerant trees (ponderosa)
+keep their stands open.
 
 ## How the land stays continuous
 

@@ -2,7 +2,7 @@
 // An aimed policy with one power taken away, same seeds. Shows how often it still
 // wins its biome and the paired change. An ablation locates; it does not
 // attribute: a power can be worth little alone and much with another.
-// Round 6 adds wind steering and wetland pockets.
+// Round 6 added wetland pockets; wind steering was cut after round 7.
 
 import { play } from './sim.js';
 import { aimedWith } from './policies.js';
@@ -20,7 +20,6 @@ const variants = {
   'no seed': [{}, (a) => a && { ...a, seed: null }],
   'seed in patches, not lines': [{ lines: false }, id],
   'no wetland pockets sown': [{ pockets: false }, id],
-  'no wind steering': [{ wind: false }, id],
   'no call': [{}, (a) => a && { ...a, call: null }],
   'no powers': [{}, () => null],
 };

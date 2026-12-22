@@ -180,13 +180,13 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
     sectionId, sec, seed, dx, nx, ny, N, A: dx * dx, T,
     X, Y, elev, slope, order, flowTo, flowW, sink, acc, chan, trialYear, basin, basinN,
     soil: f(), st: f(), nit: f(), fungi: f(), fuel: f(), moist: f(), snow: f(), wt: f(), satM: f(),
-    cover: {}, seedbank: {}, young: {}, gS: f(), sS: f(), cS: f(),
+    cover: {}, seedbank: {}, young: {}, room: {}, gS: f(), sS: f(), cS: f(),
     eroded: f(), erodedSum: f(), burned: f(), shelter: f(), wet: f(), press: f(), windLoss: f(),
     animals: { ...st.animals },
     year: 1, season: 0, t: 0, held: 0,
     over: false, result: null, fires: 0, burnedTotal: 0,
   };
-  for (const id of SPECIES_IDS) { w.cover[id] = f(); w.seedbank[id] = f(); if (SPECIES[id].layer === 'canopy') w.young[id] = f(); }
+  for (const id of SPECIES_IDS) { w.cover[id] = f(); w.seedbank[id] = f(); if (SPECIES[id].layer === 'canopy') { w.young[id] = f(); w.room[id] = f().fill(1); } }
   for (let k = 0; k < N; k++) {
     const x = X[k], y = Y[k];
     const sv = st.soilVar ? 1 + st.soilVar * 0.5 * (Math.sin(x / 520 + soilPhase[0]) * Math.cos(y / 410 + soilPhase[1])) : 1;
@@ -204,6 +204,9 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
     w.satM[k] = w.wt[k] / T.wtMax;
   }
   layerSums(w);
+  // Ground already lost at the start (round 7: only ground lost in play counts).
+  w.lost0 = new Uint8Array(N);
+  for (let k = 0; k < N; k++) w.lost0[k] = isLost(w, k) ? 1 : 0;
   return w;
 }
 
@@ -212,6 +215,15 @@ export function capacity(w, k) { // mm of water the soil can hold
   return s * 10 * (0.15 + 0.25 * w.st[k] * w.T.structure) + 40; // + the subsoil roots reach
 }
 
+// The canopy a point will carry once its trees have filled their crowns and its
+// young have grown up (round 7). What a player reads off the saplings.
+export function canopyAhead(w, k) {
+  const T = w.T;
+  if (!T.youngTrees || !T.crownRoom) return w.cS[k];
+  let v = 0;
+  for (const id in w.young) { const y = w.young[id][k]; v += (w.cover[id][k] - y) * w.room[id][k] + y * T.crownRoom; }
+  return clamp(v);
+}
 export function isLost(w, k) { return w.soil[k] < w.T.lostAt; }
 export const sat = (w, k) => (w.T.waterTable ? w.wt[k] / w.T.wtMax : 0);
 // How waterlogged the root zone is, 0..1: from a water table above half full.
@@ -292,18 +304,17 @@ export function suitability(w, id, k, canopy = w.cS[k], shrub = w.sS[k]) {
 const SPI = Object.fromEntries(SP.map((p) => [p.id, p]));
 export const speciesOf = (id) => SPI[id];
 
-// Wind for this season, after the player's steering.
+// Wind for this season: weather, not a power. Calming the wind at a brush
+// (rounds 3 to 5) was cut after round 5, and turning it after round 7 (the
+// author: "if it earns nothing, wind turning is cut and wind stays as weather").
+// Turning it to steer seed, fire (round 6) and drifting snow (round 7) never
+// moved a win rate beyond noise (100 seeds a plan, paired). The wind still
+// carries seed, spreads fire, drifts snow behind shelter and strips bare soil.
 function seasonWind(w, act, yearW) {
   const cl = w.sec.climate;
-  const speed = cl.wind[w.season] * yearW.windMult;
-  let dir = cl.windDir;
-  if (act?.wind) dir += (Math.PI / 4) * clamp(act.wind.turn ?? 0, -1, 1);
+  const speed = cl.wind[w.season] * yearW.windMult, dir = cl.windDir;
   return { speed, ux: Math.cos(dir), uy: Math.sin(dir) };
 }
-
-// Calming the wind at a brush (rounds 3 to 5) was cut after round 5: in five
-// rounds it never moved a win rate beyond noise, even with a fire use. The wind
-// can still be turned (above).
 
 function yearWeather(w) {
   const r = streamFor(w.seed, w.year, `weather-${w.sectionId}`);
@@ -379,9 +390,14 @@ export function step(w, act) {
   // 3. Water. Winter falls partly as snow, which drifts into shelter and melts in spring.
   const input = new Float64Array(N);
   if (s === 3) {
+    // Round 7 (the author: wind gets one more use, drifting snow): snow drifts
+    // into the lee of shelter, snowLee metres downwind of it, so turning the
+    // winter wind chooses which ground gets the meltwater. Round 6 drifted it
+    // into the shelter itself, whatever the wind.
+    const lee = T.snow && T.snowLee ? spread(w, w.shelter, T.snowLee * 0.75, T.snowLee * wind.ux, T.snowLee * wind.uy) : w.shelter;
     const snowTot = new Float64Array(N);
     let sm = 0;
-    for (let i = 0; i < N; i++) { snowTot[i] = 1 + (T.snow ? 1.5 * w.shelter[i] : 0); sm += snowTot[i]; }
+    for (let i = 0; i < N; i++) { snowTot[i] = 1 + (T.snow ? 1.5 * lee[i] : 0); sm += snowTot[i]; }
     sm /= N;
     for (let i = 0; i < N; i++) {
       const sn = rain[i] * cl.snowFrac;
@@ -571,15 +587,31 @@ export function step(w, act) {
         // Round 6: trees are young or mature. Seedlings join the young; the young
         // grow up over `mature` years; grazers browse them.
         const y0 = Math.min(yv[i], v0);
-        let yN = y0 * (1 - clamp(m + graze + T.browse * press)), mN = (v0 - y0) * (1 - clamp(m + graze));
-        // A mature crown spreads `crown` as fast as the young grow (round 6: 1, as
-        // round 5; under 1 a stand thickens mostly by its young growing up, which
-        // the gate measures as a choice for the author: it buys savanna with forest).
-        const k0 = p.r * gs * su.grow * rich * free, cw = T.youngTrees ? T.crown : 1;
-        yN += k0 * yN; mN += k0 * cw * mN;
+        // Saplings grow in the shade of the trees over them, as the understory does
+        // (round 7): a shade-intolerant tree (ponderosa) cannot fill in under its
+        // own canopy, so its stands stay open; a shade-tolerant one (fir) closes.
+        const shadeY = T.youngShade ? 0.3 * Math.max(0, clamp(ca) - 0.2) * (1 - p.shadeTol) : 0;
+        let yN = y0 * (1 - clamp(m + graze + T.browse * press + shadeY)), mN = (v0 - y0) * (1 - clamp(m + graze));
+        // Round 7 (the author, 2026-12-22): an old tree's crown stops at its own
+        // size. room[i] is the crown the mature trees at a point will fill, as a
+        // multiple of the cover they hold now; a tree that grows up brings
+        // crownRoom times its sapling cover. Death and fire take trees and their
+        // room together, so the multiple holds. A stand closes only as young trees
+        // grow in. Round 6 let old crowns spread without end (crownRoom 0): a few
+        // old trees closed every point, and savanna was reached nowhere.
+        const k0 = p.r * gs * su.grow * rich * free, rm = w.room[p.id];
+        yN += k0 * yN;
+        if (T.youngTrees && T.crownRoom) {
+          const roomA = mN * rm[i], grown = Math.min(mN * (1 + k0), roomA);
+          rm[i] = grown > 0 ? roomA / grown : 1; mN = grown;
+        } else mN += k0 * mN;
         yN += arrive;
         const up = T.youngTrees ? yN / (4 * p.mature) : yN;
-        yN -= up; mN += up;
+        if (T.youngTrees && T.crownRoom && up > 0) {
+          const roomA = mN * rm[i] + up * T.crownRoom;
+          mN += up; rm[i] = roomA / mN;
+        } else mN += up;
+        yN -= up;
         nv = clamp(yN + mN);
         yv[i] = yN + mN > 0 ? yN * nv / (yN + mN) : 0;
       } else {
@@ -661,13 +693,6 @@ export function step(w, act) {
 
   // 10. Fire, in summer and autumn. The Trial's fire comes in its summer.
   if (T.fire && (s === 1 || s === 2)) { fireSeason(w, wind, trialYear && s === 1); layerSums(w); }
-  // A lightning strike the player calls (round 6, an option measured for the
-  // author, off unless T.spark): it lands where asked, once in the order's fire
-  // season, and burns only if the ground there would carry fire.
-  if (T.fire && T.spark && act?.spark && (s === 1 || s === 2) && !w.sparked) {
-    w.sparked = true; fireSeason(w, wind, true, act.spark); layerSums(w);
-  }
-  if (s === 0 || s === 3) w.sparked = false;
 
   // Bedrock: the point of no return.
   let lostN = 0;
@@ -726,7 +751,7 @@ function stepAnimals(w, act, forage) {
   }
 }
 
-function fireSeason(w, wind, forced, at = null) {
+function fireSeason(w, wind, forced) {
   const N = w.N, c = w.cover, T = w.T;
   const fr = streamFor(w.seed, w.t, `fire-${w.sectionId}`);
   const ladder = new Float64Array(N);
@@ -743,7 +768,6 @@ function fireSeason(w, wind, forced, at = null) {
   if (!forced && !fr.chance(p)) return;
   // The spark lands at a point in metres, drawn by rejection on flammability.
   let start = -1;
-  if (at) start = Math.min(w.ny - 1, Math.max(0, Math.floor(at.y / w.dx))) * w.nx + Math.min(w.nx - 1, Math.max(0, Math.floor(at.x / w.dx)));
   for (let t = 0; t < 60 && start < 0; t++) {
     const x = fr.float(0, w.sec.W), y = fr.float(0, w.sec.H);
     const i = Math.min(w.nx - 1, Math.floor(x / w.dx)), j = Math.min(w.ny - 1, Math.floor(y / w.dx));
@@ -847,19 +871,27 @@ export function diversity(w) {
   return Math.exp(h);
 }
 
+// The diversity bar for this climate (round 7): scaled by the species the
+// climate allows, against the 15 Ash allows, never above BIOME.diversity.
+export function diversityBar(w) {
+  const allowed = SP.filter((p) => climateFit(w, p) > 0.5).length;
+  return BIOME.diversity * Math.min(1, allowed / BIOME.divRef);
+}
+
 export function indices(w) {
   const N = w.N;
-  let cov = 0, lost = 0, st = 0;
+  let cov = 0, lost = 0, lostAll = 0, st = 0;
   for (let i = 0; i < N; i++) {
     cov += clamp(w.gS[i] + 0.6 * w.sS[i] + 0.5 * w.cS[i]);
-    if (isLost(w, i)) lost++;
+    if (isLost(w, i)) { lostAll++; if (!w.lost0[i]) lost++; }
     st += w.st[i];
   }
   const species = SPECIES_IDS.filter((id) => mean(w.cover[id]) >= BIOME.speciesMin);
   const animals = ANIMALS.filter((k) => w.animals[k] >= BIOME.animalMin);
   const cp = compass(w);
   const lead = BIOMES.reduce((b, x) => (cp[x] > cp[b] ? x : b), BIOMES[0]);
-  return { cover: cov / N, lost: lost / N, structure: st / N, species: species.length, speciesList: species,
+  const divBar = diversityBar(w);
+  return { cover: cov / N, lost: lost / N, lostAll: lostAll / N, divBar, structure: st / N, species: species.length, speciesList: species,
     diversity: diversity(w), animals: animals.length, animalList: animals, compass: cp, lead,
     soil: mean(w.soil), nit: mean(w.nit), wt: mean(w.wt) };
 }
@@ -868,12 +900,12 @@ export function judge(w, why = 'trial') {
   const x = indices(w), B = BIOME, sc = x.compass[x.lead];
   let grade;
   if (why === 'bedrock') grade = 'failed';
-  else if (sc >= B.win && x.lost < B.lostMax && x.diversity >= B.diversity && x.animals >= B.animals) grade = 'restored';
+  else if (sc >= B.win && x.lost < B.lostMax && x.diversity >= x.divBar && x.animals >= B.animals) grade = 'restored';
   else if (sc >= B.hold && x.lost < B.holdLost) grade = 'holding';
   else grade = 'failed';
   const r4 = (v) => Math.round(v * 1e4) / 1e4;
   return { grade, biome: grade === 'restored' ? x.lead : null, lead: x.lead, why, year: w.year,
-    cover: x.cover, lost: x.lost, structure: x.structure, species: x.species, speciesList: x.speciesList, diversity: Math.round(x.diversity * 1000) / 1000,
+    cover: x.cover, lost: x.lost, lostAll: x.lostAll, divBar: x.divBar, structure: x.structure, species: x.species, speciesList: x.speciesList, diversity: Math.round(x.diversity * 1000) / 1000,
     animals: x.animals, animalList: x.animalList, soil: x.soil, nit: x.nit, wt: x.wt,
     compass: Object.fromEntries(Object.entries(x.compass).map(([k, v]) => [k, r4(v)])) };
 }

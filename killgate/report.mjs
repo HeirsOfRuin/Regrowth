@@ -16,7 +16,7 @@ export function printTables(results, runs, dx, sections = Object.keys(results), 
   for (const sec of sections) {
     console.log(`## ${sec.toUpperCase()}\n`);
     console.log('Restored as each biome, then holding and failed (share of runs, ± one standard error).\n');
-    console.log(`| Policy | ${BIOMES.map((b) => b[0].toUpperCase() + b.slice(1)).join(' | ')} | Holding | Failed | of which bedrock | Lost ground | Diversity | Under 3.0 |`);
+    console.log(`| Policy | ${BIOMES.map((b) => b[0].toUpperCase() + b.slice(1)).join(' | ')} | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |`);
     console.log(`|---|${BIOMES.map(() => '---|').join('')}---|---|---|---|---|---|`);
     for (const pol of policies) {
       const r = results[sec][pol]; if (!r) continue;
@@ -25,7 +25,7 @@ export function printTables(results, runs, dx, sections = Object.keys(results), 
       const k = (g) => r.filter((x) => x.grade === g).length;
       const bed = r.filter((x) => x.why === 'bedrock').length;
       const lost = summarize(r.map((x) => x.lost)), dv = summarize(r.map((x) => x.diversity ?? 0));
-      const low = r.filter((x) => (x.diversity ?? 0) < BIOME.diversity).length;
+      const low = r.filter((x) => (x.diversity ?? 0) < (x.divBar ?? BIOME.diversity)).length;
       console.log(`| ${pol} | ${cells.join(' | ')} | ${pct(k('holding'), n)} | ${pct(k('failed'), n)} | ${pct(bed, n)} | ${f2(lost.mean)} | ${f2(dv.mean)} | ${pct(low, n)} |`);
     }
     console.log('\nMean compass at the end (each biome\'s share of the dry land; wetland pockets beside it, as a share of the section):\n');

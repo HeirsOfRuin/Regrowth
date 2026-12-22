@@ -114,7 +114,7 @@ export const SPECIES = {
   cottonwood: sp('plains cottonwood', 'pioneer', ['dust', 'desert'], { warm: [0.3, 0.95], r: 0.45, wMin: 0.5, wOpt: 1.2, reach: 1, drink: 0.8, wetTol: 0.5, beaver: 0.8, sigma0: 140, sigmaW: 16, drift: 26, height: 20 }),
   // Canopy: long-lived trees
   ponderosa: sp('ponderosa pine', 'tree', ['ash', 'dust'], { warm: [0.2, 0.75], r: 0.12, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, fireTol: 0.95, nurse: 0.2, shadeTol: 0.2, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.2, fuel: 0.06, stNeed: 0.15, fungiNeed: 0.2, nitNeed: 0.15, soilNeed: 8, height: 25, fruit: 0.1 }),
-  buroak: sp('bur oak', 'tree', ['dust'], { warm: [0.35, 0.75], r: 0.1, wMin: 0.22, wOpt: 0.65, droughtSens: 0.4, root: 2.2, fireTol: 0.95, nurse: 0.2, shadeTol: 0.4, sigma0: 25, bird: 0.7, fruit: 0.5, nitNeed: 0.25, soilNeed: 10, stNeed: 0.15, fungiNeed: 0.2, height: 18 }),
+  buroak: sp('bur oak', 'tree', ['dust'], { warm: [0.35, 0.75], r: 0.1, wMin: 0.22, wOpt: 0.65, droughtSens: 0.4, root: 2.2, fireTol: 0.95, youngFire: 0.6, nurse: 0.2, shadeTol: 0.4, sigma0: 25, bird: 0.7, fruit: 0.5, nitNeed: 0.25, soilNeed: 10, stNeed: 0.15, fungiNeed: 0.2, height: 18 }),
   dfir: sp('Douglas fir', 'tree', ['ash'], { warm: [0.05, 0.45], r: 0.12, sigma0: 60, sigmaW: 6, drift: 8, bird: 0.15, fireTol: 0.75, shadeTol: 0.5, nurse: 0.3, height: 40, fuel: 0.03 }),
   tamarack: sp('tamarack', 'tree', ['ash', 'dust'], { warm: [0.0, 0.55], r: 0.14, wetTol: 0.95, wMin: 0.6, wOpt: 1.4, reach: 0.8, shadeTol: 0.1, nurse: 0, fireTol: 0.3, sigma0: 50, sigmaW: 6, drift: 8, bird: 0.05, stNeed: 0.05, fungiNeed: 0.1, nitNeed: 0.1, soilNeed: 6, height: 18 }),
 };
@@ -237,7 +237,17 @@ export const DEFAULT_TUNING = {
   // should help "with other problems on the land, such as water drainage").
   pocketHold: 0.5, basinLeak: 0.3,
   // Saplings browsed by grazers, per season at full grazing pressure.
-  browse: 0.02, crown: 1, spark: 0,
+  browse: 0.02,
+  // Snow drifts this many metres downwind of shelter (round 7; 0: into the
+  // shelter itself, round 6).
+  snowLee: 80,
+  // Saplings are shaded like the understory (round 7).
+  youngShade: 1,
+  // A sapling's crown grows to crownRoom times its size once it is a tree; an
+  // old crown then stops (round 7). 0 is round 6's rule: old crowns spread
+  // without end. Judgement: a 15-year sapling's crown against the same tree's
+  // at 50 to 60 years is roughly three to six times the area (from memory).
+  crownRoom: 4,
 };
 
 // The Trial and the judgement.
@@ -259,8 +269,16 @@ export const TRIAL = { yearMin: 46, yearMax: 48, recoveryYears: 2, rainMult: 0.3
 // Every added species raises it a little; no one species is the box.
 // Biome scores are over dry land: a wetland pocket neither counts for nor
 // against the biome around it.
+// Round 7 (the author, 2026-12-22):
+// - Lost ground counts only ground lost during play: land already lost at the
+//   start and still lost does not count against the player. (Ash decided on the
+//   bar: forest 62.5% at 0.08, 85.0% at 0.10, mostly ground lost before play.)
+// - The diversity bar scales with the species the section's climate allows
+//   (climate fit over 0.5), against divRef, the 15 Ash allows; never above
+//   `diversity`. The desert allows 9, so its bar is 1.8: in round 6, 17 desert
+//   prairie runs in 200 reached the score and failed only the 3.0 bar.
 export const BIOME = {
-  win: 0.5, hold: 0.3, lostMax: 0.1, holdLost: 0.25, diversity: 3.0, animals: 2,
+  win: 0.5, hold: 0.3, lostMax: 0.1, holdLost: 0.25, diversity: 3.0, divRef: 15, animals: 2,
   speciesMin: 0.02, animalMin: 0.1,
   forest: { canopy: [0.45, 0.7] },
   savanna: { canopyUp: [0.08, 0.18], canopyDown: [0.35, 0.5], grass: [0.3, 0.55] },

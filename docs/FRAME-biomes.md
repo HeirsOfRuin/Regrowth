@@ -228,3 +228,22 @@ Found:
 - **Required species:** lupine and chokecherry (Ash shrubland), chokecherry
   (Dust shrubland); ponderosa carries Ash forest (80% to 12%). Bluestem on Dust
   prairie is no longer one.
+
+## What round 7 changed, and what it found
+
+Round 7 (`docs/KILLGATE.md`, 200 seeds a cell) builds the author's answers of
+2026-12-22: an old tree's crown stops at its own size, and saplings are shaded
+like the understory. This frame's own line (savanna and forest as alternative
+states, fire keeping trees out of grass) is what the model now does on Ash,
+but the rules, not the player, choose which state a section reaches.
+
+- **Reached:** prairie (Dust 77.5%, desert 28.0%), savanna (Ash 87.5%: the
+  first time), shrubland (Ash 19.0%, Dust 35.5%).
+- **Never reached: forest.** A fir forest from bare burnt ground does not close
+  in 50 years, and ponderosa, shade-intolerant, keeps its stands open. Round 8
+  is recommended to add the trees that close burnt cold slopes fast (lodgepole
+  pine; aspen on Ash too), so a section offers both savanna and forest by what
+  the player plants.
+- **Three a section** is met nowhere: Ash two, Dust two, desert one.
+- **Diversity bar by climate:** 3.0 on Ash and Dust, 1.8 on the desert.
+- **Required species:** chokecherry (Ash shrubland) only.

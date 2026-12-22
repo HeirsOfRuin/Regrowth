@@ -38,8 +38,8 @@ const report = (name, moved) => {
   console.log(`${name.padEnd(26)} moves ${String(moved.length).padStart(2)}/${RUNS.length} runs (${SECTION_IDS.map((s) => `${s} ${by[s]}`).join(', ')})${flag}`);
 };
 
-// crown is a rate that happens to stand at 1 (options.mjs measures it), not a switch.
-const switches = Object.keys(DEFAULT_TUNING).filter((k) => DEFAULT_TUNING[k] === 1 && k !== 'crown');
+// Settings that are amounts (crownRoom, snowLee) are measured in options.mjs.
+const switches = Object.keys(DEFAULT_TUNING).filter((k) => DEFAULT_TUNING[k] === 1);
 for (const k of switches) {
   const moved = [];
   for (const [sec, pol, s] of RUNS) if (end(sec, s, POLICIES[pol], { [k]: 0 }) !== base[`${sec}/${pol}/${s}`]) moved.push(`${sec}/${pol}/${s}`);
@@ -47,7 +47,6 @@ for (const k of switches) {
 }
 const powers = {
   rain: (a) => a && { ...a, rain: null },
-  wind: (a) => a && { ...a, wind: null },
   seed: (a) => a && { ...a, seed: null },
   call: (a) => a && { ...a, call: null },
   hold: (a) => a && { ...a, rain: a.rain && { ...a.rain, hold: 0 } },
