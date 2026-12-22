@@ -247,3 +247,25 @@ but the rules, not the player, choose which state a section reaches.
 - **Three a section** is met nowhere: Ash two, Dust two, desert one.
 - **Diversity bar by climate:** 3.0 on Ash and Dust, 1.8 on the desert.
 - **Required species:** chokecherry (Ash shrubland) only.
+
+## What round 8 changed, and what it found
+
+Round 8 (`docs/KILLGATE.md`, 200 seeds a cell) builds the author's answers of
+2026-12-23: lodgepole pine on Ash, and aspen on Ash as well as Dust, the trees
+that close burnt cold slopes fast. This frame's worked example (one section,
+three victories by what the player does) now holds on Ash.
+
+- **Reached:** prairie (Dust 77.5%, desert 28.0%), savanna (Ash 86.5%), forest
+  (Ash 82.5%, back from 0%), shrubland (Ash 69.0%, Dust 35.5%).
+- **Three a section:** met on Ash for the first time. Dust two, the desert one.
+- **Savanna and forest are a choice on Ash, not a rule's outcome:** open
+  ponderosa stays open; lodgepole and aspen close.
+- **Required species:** ponderosa (Ash savanna: the bot sows aspen instead,
+  which closes) and chokecherry (Ash shrubland: the only long-lived
+  bird-spread shrub). Each is a role one species fills on its section; a
+  second species in the role fixes it (saskatoon, tested at 30 seeds).
+- **The compass:** the biome the land leans toward early is not the biome it
+  can reach. Ash leans prairie for ten years and never holds it. The compass
+  this frame puts on screen should show the biomes in reach and what each
+  needs.
+

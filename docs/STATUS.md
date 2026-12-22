@@ -4,47 +4,42 @@ Updated 2026-12-23.
 
 ## Stage
 
-Stage 2, the kill gate (`docs/KILLGATE.md`). Round 7 is measured and written
-up. It builds the author's answers of 2026-12-22 ("Go with recommendations"):
-- old crowns stop at their own size; saplings are shaded like the understory
-- wind turning cut (drifting snow earned nothing); wind is weather
-- lost ground counts only ground lost in play (none is lost at the start, so
-  nothing changed; the round-6 recommendation rested on a wrong reading)
-- the diversity bar scales with the climate (desert 1.8)
-- a simple gardener plan in the gate
+Stage 2, the kill gate (`docs/KILLGATE.md`). Round 8 is measured and written
+up. It builds the author's answers of 2026-12-23 ("Go with recommendations"):
+- lodgepole pine on Ash; aspen on Ash as well as Dust (forest is back)
+- a compass gardener tested (it fails; the powers carry every win)
+- win targets held; the lost-ground bar stays 0.10
 
-Round 8 is recommended before the Phase 0 design. The author's direction of
-2026-12-22 (SPEC: deep underneath, simple on top, a map you paint) binds Phase 0
-and every screen.
+The Phase 0 design is recommended next, with a compass that shows the biomes
+in reach and what each needs. The author's direction of 2026-12-22 (SPEC: deep
+underneath, simple on top, a map you paint) binds Phase 0 and every screen.
 
-## Round 7 in one table (200 seeds; best aim, restored as its own biome)
+## Round 8 in one table (200 seeds; best aim, restored as its own biome)
 
 | Section | Prairie | Savanna | Forest | Shrubland |
 |---|---|---|---|---|
-| Ash | · | 87.5% ±2.3 | · | 19.0% ±2.8 |
-| Dust | 77.5% ±3.0 | · | · | 35.5% ±3.4 |
+| Ash | · | 86.5% ±2.4 | 82.5% ±2.7 | 69.0% ±3.3 |
+| Dust | 77.5% ±3.0 | · | 1.5% ±0.9 | 35.5% ±3.4 |
 | Desert | 28.0% ±3.2 | · | · | · |
 
-Savanna is reached for the first time; forest now nowhere. The simple gardener
-wins at most 10.5% anywhere (Ash 0.5%). Results hold at 50 m (0 of 21 beyond
-noise).
+Ash offers three biomes by plan. The gardeners win at most 9.0% anywhere (Ash
+0%). 2 of 27 rates move beyond noise at 50 m (one a rules fault).
 
-## Waits on the author (KILLGATE, round 7, "Open, for your decision")
+## Waits on the author (KILLGATE, round 8, "Open, for your decision")
 
-1. **Forest**: recommended, add lodgepole pine to Ash and let aspen grow there,
-   the trees that close burnt slopes fast, so Ash offers savanna or forest by
-   what the player plants.
-2. **The gardener fails**: recommended, test a gardener who reads the compass;
-   if it wins, Phase 0 shows the compass and a palette per biome.
-3. **Win targets**: hold one more round.
-4. **Lost-ground bar**: no change recommended (0.10).
+1. **The compass gardener fails**: recommended, go to the Phase 0 design with a
+   compass of the biomes in reach and what each needs.
+2. **Win targets**: recommended, a good aimed plan wins about 30 to 40% on its
+   home section; tuned by section damage in round 9.
+3. **Beavers, cattail, tamarack do nothing**: recommended, out of the palette
+   until a wetland-led section exists.
 
-## Open faults (round 8, no decision needed)
+## Open faults (round 9, no decision needed)
 
-- Ash shrubland's diversity (77% of runs under the bar): fireweed holds the
-  ground, and Ash has four shrubs.
-- Chokecherry is required for Ash shrubland (16% to 0%).
-- Nature restores 3 desert runs in 200 under the 1.8 bar.
-- Inert: beavers (never called), cattail, tamarack.
-- Dust savanna: bur oak grows too slowly on Dust.
-- Rerun the 50 m check once forest is back.
+- Chokecherry required for Ash shrubland (66% to 0%): add saskatoon.
+- Ponderosa required for Ash savanna (86% to 0%): the bot sows aspen, which
+  closes; give root suckers a trait the bot reads.
+- 50 m fault: Ash shrubland 66% to 48%; lodgepole grows more on the finer
+  grid; the gap is in the water rules (water table off widens it).
+- Nature restores 3 desert runs in 200.
+- Dust savanna 0% (bur oak too slow on Dust).

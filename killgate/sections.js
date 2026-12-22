@@ -1,4 +1,4 @@
-// Regrowth kill gate: the data. Three sections (Ash, Dust, Desert), 24 species as
+// Regrowth kill gate: the data. Three sections (Ash, Dust, Desert), 25 species as
 // trait profiles, five animals, four biomes and wetland pockets. Every number here is judgement, not
 // sourced (see docs/SPEC.md). Species and their habits are real but from memory,
 // unchecked.
@@ -80,7 +80,7 @@ const FORM = {
 
 const sp = (name, form, home, o = {}) => ({ name, home, ...FORM[form], ...o });
 
-// 24 species: 10 ground, 7 shrub, 7 canopy. home: the sections whose land holds
+// 25 species: 10 ground, 7 shrub, 8 canopy (lodgepole pine joins in round 8). home: the sections whose land holds
 // it (its edges and refugia). Caragana is not native; it is the classic
 // prairie shelterbelt shrub.
 export const SPECIES = {
@@ -110,7 +110,22 @@ export const SPECIES = {
   // Round 6: aspen holds the moist swales of the prairie parkland and suckers back
   // after fire from its roots (from memory, unchecked). Round 5's aspen could not
   // live on Dust at all, so ponderosa alone could close a canopy there.
-  aspen: sp('quaking aspen', 'pioneer', ['dust'], { warm: [0.0, 0.6], r: 0.35, wMin: 0.22, wOpt: 0.6, droughtSens: 0.45, reach: 0.6, fireTol: 0.8, youngFire: 0.6, mature: 6, fuel: 0.01, forage: 0.4, beaver: 1, wetTol: 0.3 }),
+  // Round 8 (the author: aspen grows on Ash too): a stand lives long (mort 0.01 a
+  // season, against the pioneers' 0.04), and its root suckers come up in partial
+  // shade (shadeTol 0.5), so it renews itself and closes. It is not in Ash's
+  // refugia or edges: there it spread over every plan's land, and the savanna and
+  // shrubland aims both ended as forest (19 and 22 of 30 seeds).
+  aspen: sp('quaking aspen', 'pioneer', ['dust', 'ash'], { warm: [0.0, 0.6], r: 0.35, mort: 0.01, shadeTol: 0.5, wMin: 0.22, wOpt: 0.6, droughtSens: 0.45, reach: 0.6, fireTol: 0.8, youngFire: 0.6, mature: 6, fuel: 0.01, forage: 0.4, beaver: 1, wetTol: 0.3 }),
+  // Round 8 (the author, 2026-12-23): lodgepole pine, the tree that closes a
+  // burnt cold slope fastest. Its cones open in fire (fireSeed), so a burn
+  // reseeds it thickly; its thin bark dies in fire (fireTol 0.15); its saplings
+  // will not grow in shade (shadeTol 0.1), so a stand comes up even-aged and
+  // closes together; a stand lives long (mort 0.008 a season); it bears cones
+  // young, and is a tree at 7 years (at 10, its stands reached 0.48 canopy by
+  // year 50 and Ash's forest aim won nothing without aspen: 0 of 30 seeds; at 7,
+  // 23 of 30). All from memory, unchecked. The living forest beyond Ash's south
+  // edge holds it.
+  lodgepole: sp('lodgepole pine', 'pioneer', ['ash'], { warm: [0.0, 0.45], r: 0.25, mort: 0.008, fireTol: 0.15, fireSeed: 1, mature: 7, shadeTol: 0.1, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, sigma0: 60, sigmaW: 6, drift: 8, soilNeed: 5, nitNeed: 0.1, stNeed: 0.05, bird: 0.05, fuel: 0.05, height: 25 }),
   cottonwood: sp('plains cottonwood', 'pioneer', ['dust', 'desert'], { warm: [0.3, 0.95], r: 0.45, wMin: 0.5, wOpt: 1.2, reach: 1, drink: 0.8, wetTol: 0.5, beaver: 0.8, sigma0: 140, sigmaW: 16, drift: 26, height: 20 }),
   // Canopy: long-lived trees
   ponderosa: sp('ponderosa pine', 'tree', ['ash', 'dust'], { warm: [0.2, 0.75], r: 0.12, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, fireTol: 0.95, nurse: 0.2, shadeTol: 0.2, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.2, fuel: 0.06, stNeed: 0.15, fungiNeed: 0.2, nitNeed: 0.15, soilNeed: 8, height: 25, fruit: 0.1 }),
@@ -156,7 +171,7 @@ export const SECTIONS = {
     // Refugia: survivors under snowbanks and in gullies (judgement).
     refugia: { n: 4, yMin: 700, rMin: 120, rMax: 250, cover: { lupine: 0.3, fireweed: 0.2, willow: 0.1 }, st: 0.2, nit: 0.15 },
     // Living land beyond the section's edges, as seed sources.
-    edges: { S: { dfir: 0.5, alder: 0.3, fireweed: 0.3, wildrye: 0.3, ceanothus: 0.2, lupine: 0.05, willow: 0.1 } },
+    edges: { S: { dfir: 0.5, alder: 0.3, lodgepole: 0.3, fireweed: 0.3, wildrye: 0.3, ceanothus: 0.2, lupine: 0.05, willow: 0.1 } },
   },
   dust: {
     warmth: 0.5,
@@ -277,6 +292,8 @@ export const TRIAL = { yearMin: 46, yearMax: 48, recoveryYears: 2, rainMult: 0.3
 //   (climate fit over 0.5), against divRef, the 15 Ash allows; never above
 //   `diversity`. The desert allows 9, so its bar is 1.8: in round 6, 17 desert
 //   prairie runs in 200 reached the score and failed only the 3.0 bar.
+//   Round 8: Ash allows 16 with lodgepole pine; divRef stays at 15 so the
+//   desert's bar does not fall (to 1.7) by a tree added to another section.
 export const BIOME = {
   win: 0.5, hold: 0.3, lostMax: 0.1, holdLost: 0.25, diversity: 3.0, divRef: 15, animals: 2,
   speciesMin: 0.02, animalMin: 0.1,

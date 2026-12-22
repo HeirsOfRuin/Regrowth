@@ -34,12 +34,12 @@ Options for `gate.mjs`: `--sections ash,dust,desert`, `--policies a,b`,
 
 | File | What |
 |---|---|
-| `sections.js` | All data: 24 species as trait profiles, three sections (with Dust's potholes and the desert's playa), five animals, the four biome ramps and the wetland ramp, every tuned number. All judgement, unsourced. |
+| `sections.js` | All data: 25 species as trait profiles, three sections (with Dust's potholes and the desert's playa), five animals, the four biome ramps and the wetland ramp, every tuned number. All judgement, unsourced. |
 | `sim.js` | The rules: one season a step (two to a turn); `membership` (each point's share of each biome), which the compass and the judgement share. |
-| `policies.js` | The fixed policies: nature, the recipe, the simple gardener (round 7) and one aimed policy per biome (four). They read the same suitability and membership functions the rules use, and hold no species list. Each also sows wetland pockets. |
+| `policies.js` | The fixed policies: nature, the recipe, three gardeners (round 7's simple gardener; round 8's compass gardener, which sows only for the biome its land leans toward, and the same sowing where that biome is weakest) and one aimed policy per biome (four). They read the same suitability and membership functions the rules use, and hold no species list. Each also sows wetland pockets. |
 | `rng.js`, `stats.js` | Copied unchanged from the workshop kit (`skills/game-scaffold`, `skills/game-measure`). |
 
-## The powers (as of round 7)
+## The powers (as of round 8)
 
 A section runs 50 years at two turns a year: a growing half (spring and summer)
 and a resting half (autumn and winter). Each turn a policy may: pull a share of
@@ -51,7 +51,7 @@ it after round 7, having earned nothing in seven rounds and three uses (seed,
 fire, drifting snow). It still carries seed, spreads fire, strips bare soil and
 drifts snow into the lee of shelter.
 
-## Victory (round 7)
+## Victory (round 8)
 
 Any biome the land holds through the Trial wins: prairie, savanna, forest or
 shrubland. Each point of dry land belongs to each biome by a share read off its
@@ -66,8 +66,9 @@ section's bar (3.0, scaled down where the climate allows fewer than Ash's 15
 species: the desert's is 1.8), and at least two animals hold. Trees are young or
 mature; fire kills the young. A sapling's crown grows to four times its size once
 it is a tree, then stops, so a stand closes only as young trees grow in; and
-saplings are shaded like the understory, so shade-intolerant trees (ponderosa)
-keep their stands open.
+saplings are shaded by the grown trees over them, so shade-intolerant trees
+(ponderosa) keep their stands open while an even-aged crop (lodgepole, aspen
+suckers) grows up and closes together. Grazers eat saplings, not grown crowns.
 
 ## How the land stays continuous
 

@@ -15,11 +15,11 @@
 //
 // Round 7: the bot reads the canopy already on its way (saplings grow to several
 // times their size), weighs a tree by its saplings' chance through the fires the
-// land has had, fills a forest with shade-tolerant trees once it has a canopy,
-// and the savanna aim calls no predators. The simple gardener joins the plans.
+// land has had, and the savanna aim calls no predators. Round 8: the forest aim
+// judges trees by how fast they close a stand. The simple gardener joins the plans.
 
 import { SPECIES, SPECIES_IDS, BIOMES } from './sections.js';
-import { spread, suitability, isLost, membership, speciesOf, mean, wetlandCover, canopyAhead } from './sim.js';
+import { spread, suitability, isLost, membership, speciesOf, mean, wetlandCover, canopyAhead, compass } from './sim.js';
 
 const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
 const growHalf = (w) => w.season === 0;
@@ -160,7 +160,7 @@ function pocketPlan(w, banned) {
 // The species to plant now for an aim: biggest gap filled, times fit, times how
 // well it would take where it is needed. A layer over its target scores nothing.
 function chooseSpecies(w, aim, banned) {
-  const { gap, have } = gaps(w, aim);
+  const { gap } = gaps(w, aim);
   // How well it would take at its best place (sampled every third point).
   // Slow growers come first: a tree planted late never fills its gap.
   let best = null, bv = 0;
@@ -183,12 +183,14 @@ function chooseSpecies(w, aim, banned) {
     // nearly every sapling).
     const fireYr = (w.fires + 0.5) / (w.year + 5);
     const lives = L === 'canopy' && w.T.youngTrees ? (1 - fireYr * (1 - p.youngFire * p.fireTol)) ** p.mature : 1;
-    // Once a forest has a canopy coming, it fills in with trees whose saplings
-    // grow in shade (round 7: saplings are shaded like the understory, and the
-    // forest aim's ponderosa stands, shade-intolerant, stayed open as savanna on
-    // 25 of 30 seeds).
-    const under = L === 'canopy' && aim === 'forest' && w.T.youngShade && have.canopy > 0.15 ? 0.25 + p.shadeTol : 1;
-    const v = gap[L] * fit(p, aim) * e * clamp(0.5 / p.r, 1, 4) * (1 - 0.7 * clamp(share)) * lives * under;
+    // A forest closes by many young trees growing up together (round 8: crowns
+    // stop at their own size), so the forest aim neither favours slow trees nor
+    // rates pioneers below long-lived trees. Round 7 favoured slow ponderosa and
+    // then filled in with fir; neither closed a stand in 50 years, and the
+    // forest aim ended as savanna on 28 of 30 seeds.
+    const closes = aim === 'forest' && L === 'canopy';
+    const slow = closes ? 1 : clamp(0.5 / p.r, 1, 4);
+    const v = gap[L] * (closes ? 1 : fit(p, aim)) * e * slow * (1 - 0.7 * clamp(share)) * lives;
     if (v > bv) { bv = v; best = id; }
   }
   return best;
@@ -307,27 +309,50 @@ export const POLICIES = {
   // rain, wind or animals, no aim. A plant already common counts for less (a
   // gardener plants a variety). The gate requires it to win something on every
   // section: if only expert plans win, the game is for scientists.
-  gardener(w) {
-    let best = null, bv = 0;
-    for (const id of SPECIES_IDS) {
-      const p = SPECIES[id], cv = w.cover[id];
-      let e = 0, k = -1;
-      for (let i = 0; i < w.N; i++) {
-        const free = p.layer === 'ground' ? 1 - w.gS[i] : p.layer === 'shrub' ? 1 - w.sS[i] : 1 - w.cS[i];
-        const v = suitability(w, p, i).est * clamp(free);
-        if (v > e) { e = v; k = i; }
-      }
-      const v = e / (1 + 10 * mean(cv));
-      if (v > bv) { bv = v; best = { sp: id, x: w.X[k], y: w.Y[k] }; }
-    }
-    return { rain: null, seed: best, call: null };
-  },
+  gardener(w) { return garden(w, false); },
+
+  // The compass gardener (round 8, the author: test a gardener who reads the
+  // compass). The same, but once the land leans toward a biome it sows only
+  // plants that fill a layer that biome still wants: the one number Phase 0
+  // would put on screen, and a palette per biome.
+  compass(w) { return garden(w, true); },
+  // The compass gardener with a map (round 8, measured beside it): the same
+  // plants, sown where the leaning biome is weakest rather than where the plant
+  // takes best. In the game: the compass, and a map of where the land falls short.
+  'compass+map'(w) { return garden(w, true, true); },
 
   prairie: aimed('prairie'),
   savanna: aimed('savanna'),
   forest: aimed('forest'),
   shrubland: aimed('shrubland'),
 };
+
+// The gardeners: each turn, the plant that would take best anywhere, where
+// it would take best. With `lean`, only plants that fill a layer the leading
+// biome still wants; with `map`, sown where that biome is weakest.
+function garden(w, lean, map = false) {
+  let gap = null, b = null;
+  if (lean) {
+    const cp = compass(w);
+    b = BIOMES.reduce((x, y) => (cp[y] > cp[x] ? y : x), BIOMES[0]);
+    gap = gaps(w, b).gap;
+  }
+  let best = null, bv = 0;
+  for (const id of SPECIES_IDS) {
+    const p = SPECIES[id], cv = w.cover[id];
+    if (gap) { const L = fills(p); if (!L || !(gap[L] > 0.02)) continue; }
+    let e = 0, k = -1;
+    for (let i = 0; i < w.N; i++) {
+      const free = p.layer === 'ground' ? 1 - w.gS[i] : p.layer === 'shrub' ? 1 - w.sS[i] : 1 - w.cS[i];
+      const v = suitability(w, p, i).est * clamp(free);
+      if (v > e) { e = v; k = i; }
+    }
+    const v = e / (1 + 10 * mean(cv));
+    if (v > bv) { bv = v; best = { sp: id, x: w.X[k], y: w.Y[k] }; }
+  }
+  if (map && best) { const pt = aimPoint(w, b, best.sp); best = { sp: best.sp, x: pt.x, y: pt.y }; }
+  return { rain: null, seed: best, call: null };
+}
 
 // An aim with some species taken away, for the not-a-checklist test.
 export function aimedWithout(aim, ids) { return aimed(aim, new Set(ids)); }
@@ -338,7 +363,7 @@ export const POLICY_NOTES = {
   nature: 'Nothing',
   recipe: 'Ground cover, then shrubs, then trees, everywhere',
   prairie: 'Aimed at prairie', savanna: 'Aimed at savanna', forest: 'Aimed at forest',
-  shrubland: 'Aimed at shrubland', gardener: 'Sows what takes best, nothing else',
+  shrubland: 'Aimed at shrubland', gardener: 'Sows what takes best, nothing else', compass: 'The gardener, sowing only for the biome the land leans toward', 'compass+map': 'The compass gardener, sowing where its biome is weakest',
 };
 
 export { BIOMES };

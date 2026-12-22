@@ -560,7 +560,8 @@ export function step(w, act) {
     const press = grazeOn * clamp(a.grz * 1.5 * forageAt[i] / Math.max(0.05, forage) * (1 - 0.6 * a.prd), 0, 1.5);
     w.press[i] = press;
     const lg = logged(w, i), lost = isLost(w, i), nit = w.nit[i];
-    let g = gS[i], sh = sS[i], ca = cS[i];
+    let g = gS[i], sh = sS[i], ca = cS[i], grownCa = 0;
+    for (const p of BY_LAYER.canopy) grownCa += c[p.id][i] - w.young[p.id][i];
     for (const p of SP) {
       const cv = p.id in c ? c[p.id] : null;
       const v0 = cv[i], sb = w.seedbank[p.id][i];
@@ -590,8 +591,14 @@ export function step(w, act) {
         // Saplings grow in the shade of the trees over them, as the understory does
         // (round 7): a shade-intolerant tree (ponderosa) cannot fill in under its
         // own canopy, so its stands stay open; a shade-tolerant one (fir) closes.
-        const shadeY = T.youngShade ? 0.3 * Math.max(0, clamp(ca) - 0.2) * (1 - p.shadeTol) : 0;
-        let yN = y0 * (1 - clamp(m + graze + T.browse * press + shadeY)), mN = (v0 - y0) * (1 - clamp(m + graze));
+        // Grazers eat saplings, not grown crowns (round 8: round 6 and 7 grazed
+        // grown trees like saplings, and aspen, a forage tree, lost up to 8% of
+        // its crowns a season, holding every aspen stand under 0.35 canopy).
+        // Only grown trees shade saplings (round 8: round 7 counted the saplings
+        // themselves, so a thick even-aged crop shaded itself out and no pioneer
+        // stand could close).
+        const shadeY = T.youngShade ? 0.3 * Math.max(0, clamp(grownCa) - 0.2) * (1 - p.shadeTol) : 0;
+        let yN = y0 * (1 - clamp(m + graze + T.browse * press + shadeY)), mN = (v0 - y0) * (1 - clamp(m + (T.youngTrees ? 0 : graze)));
         // Round 7 (the author, 2026-12-22): an old tree's crown stops at its own
         // size. room[i] is the crown the mature trees at a point will fill, as a
         // multiple of the cover they hold now; a tree that grows up brings
