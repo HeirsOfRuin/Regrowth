@@ -64,7 +64,7 @@ snow, litter). The water table is the main new field.
 | **Prairie** | Open canopy, middling water, frequent fire or grazing, deep soil | Hardy grasses, forbs, fixers; bison; fire | Fire and grazing keep trees out |
 | **Savanna** | Scattered canopy (about 10 to 40%), dry season, frequent fire | Grasses, fire-tolerant trees (thick bark, resprouting), fruiting trees for birds, grazers and browsers | Fire thins trees but cannot kill the tolerant ones |
 | **Forest** | Closed canopy, wet enough, fire rare | Windbreaks, pioneers, then long-lived trees; soil fungi | Shade starves the grass that would carry fire |
-| **Swamp** | Waterlogged, low ground | Sedges, rushes, willow and alder, beavers | Standing water keeps fire and dry-land plants out; peat builds |
+| ~~Swamp~~ **Wetland pockets** (round 6, the author: not a victory) | Waterlogged low ground inside any section: potholes, sloughs, stream sides, a playa | Sedges, rushes, cattail, willow and alder, beavers | Standing water keeps fire and dry-land plants out. A pocket holds runoff and recharges the water table; it is shown beside the compass and wins nothing |
 | **Shrubland** (added at approval) | Shrub-held, canopy open, dry, fire now and then | Sagebrush, chaparral and heath shrubs, resprouters, browsers | Too dry for trees to close over; fire clears and the shrubs resprout or reseed |
 
 Real land is a mosaic. A section is judged by the biome that holds most of it;
@@ -80,8 +80,9 @@ a named mosaic (parkland: forest and prairie together) can come later.
 
 **The climate still limits.** Each section offers the biomes its climate can
 hold, and says up front which are hard. Forest on dry prairie is possible only
-with water steered and held for decades. Swamp needs low ground. Every section
-should allow at least three.
+with water steered and held for decades. Every section should allow at least
+three. (Round 6: swamp is no longer a victory but a wetland pocket inside a
+section, so four biomes count.)
 
 Each biome won is a separate victory on the campaign map: a section restored as
 savanna and later replayed as forest counts twice.

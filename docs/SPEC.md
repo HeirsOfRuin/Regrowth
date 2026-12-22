@@ -8,6 +8,12 @@ The author, on the map: "it's not a pixel tile map. It should be sections of the
 larger [map] that shows a gradient of land ... Trees can add shade and soil
 structure, plants can add water retention and top soil retention, etc."
 
+The author, on the feel (2026-12-22): "very intricate and complex in a realistic
+way, but simplistic in a way that most people could play it, learn it, and enjoy
+it without feeling like a scientist or a biologist. And it should feel polished,
+smooth, gradient, and pleasantly coloured. A satisfying game that you can sit
+back and paint your map with nature that interacts and lives."
+
 ---
 
 ## Setting
@@ -200,6 +206,8 @@ good, and a Trial that can be failed.
 | 2026-12-19 | **Biome victories, as framed, with a fifth biome** (`docs/FRAME-biomes.md`). The author: "Go with recommendations. Add one more biome type." Victory is emergent: any biome the land holds through the Trial wins, shown on a compass. The biomes are prairie, savanna, forest, swamp and **shrubland** (the fifth, chosen here: sagebrush, chaparral and heath, dry ground held by shrubs and renewed by fire; it is the corner of the axes the other four leave empty, and the one shrubs already hold in the model). A desert section joins Ash and Dust. About 24 real species as trait profiles. Calming the wind gets a fire use (it slows a fire's spread) and is cut if it still earns nothing. All of it is measured in kill-gate round 5 before the Phase 0 design. |
 
 | 2026-12-19 | **Calming the wind is cut** (kill-gate round 5). Under the approved round-5 recommendation ("Go with recommendations": give calm a fire use, and cut it if it still earns nothing), it got the fire use and still moved no win rate beyond noise (Ash forest −2.5 ±1.5 points, paired, 200 seeds). Turning the wind stays; round 6 measures whether it earns its place. |
+| 2026-12-20 | **Round 5's decisions** (`docs/KILLGATE.md`, round 5), the author's answers as relayed from another of his sessions: (1) **Swamp is not a victory and not a section.** It is a pocket inside a section: "the wetlands, sloughs and small swamps that real prairies are full of", and building them should "help with other problems on the land, such as water drainage". (2) **Trees have two sizes**, young and mature; fire kills the young. (3) **A diversity score replaces the four-species count.** "If nature then wins Dust, raise Dust's starting damage rather than bringing the count back." (4) **Wind control is kept, not cut.** Make it worth using, "starting with steering wind-blown seed, and keep giving it real uses until it earns its place". Win targets wait for round 6. Round 6 goes ahead, with the items that need no decision. |
+| 2026-12-22 | **Deep underneath, simple on top; a game you paint.** The author: "very intricate and complex in a realistic way, but simplistic in a way that most people could play it, learn it, and enjoy it without feeling like a scientist or a biologist. And it should feel polished, smooth, gradient, and pleasantly coloured. A satisfying game that you can sit back and paint your map with nature that interacts and lives." What this binds: the model's realism (water table, fire trap, nitrogen, young and mature trees) stays in the rules and is shown as land changing colour, never as numbers the player must manage; the powers are brushes (sow, rain, wind, call) used by painting on the map; a player who sows what suits the ground and watches what spreads should win without knowing why it works. The Phase 0 design and every screen are judged against it. The kill gate keeps measuring the depth; the screens hide it. |
 
 ## Still open
 

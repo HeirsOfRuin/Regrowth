@@ -2,7 +2,7 @@
 // out/<prefix>*.json (later files override earlier ones, policy by policy):
 //   node report.mjs [prefix=base-]
 import { POLICY_NOTES } from './policies.js';
-import { BIOMES } from './sections.js';
+import { BIOMES, BIOME } from './sections.js';
 import { pct, summarize, noiseFloor } from './stats.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -16,24 +16,25 @@ export function printTables(results, runs, dx, sections = Object.keys(results), 
   for (const sec of sections) {
     console.log(`## ${sec.toUpperCase()}\n`);
     console.log('Restored as each biome, then holding and failed (share of runs, ± one standard error).\n');
-    console.log(`| Policy | ${BIOMES.map((b) => b[0].toUpperCase() + b.slice(1)).join(' | ')} | Holding | Failed | of which bedrock | Lost ground | Species |`);
-    console.log(`|---|${BIOMES.map(() => '---|').join('')}---|---|---|---|---|`);
+    console.log(`| Policy | ${BIOMES.map((b) => b[0].toUpperCase() + b.slice(1)).join(' | ')} | Holding | Failed | of which bedrock | Lost ground | Diversity | Under 3.0 |`);
+    console.log(`|---|${BIOMES.map(() => '---|').join('')}---|---|---|---|---|---|`);
     for (const pol of policies) {
       const r = results[sec][pol]; if (!r) continue;
       const n = r.length;
       const cells = BIOMES.map((b) => { const k = r.filter((x) => won(x, b)).length; return k ? (pol === b ? `**${pct(k, n)}**` : pct(k, n)) : '·'; });
       const k = (g) => r.filter((x) => x.grade === g).length;
       const bed = r.filter((x) => x.why === 'bedrock').length;
-      const lost = summarize(r.map((x) => x.lost)), sp = summarize(r.map((x) => x.species));
-      console.log(`| ${pol} | ${cells.join(' | ')} | ${pct(k('holding'), n)} | ${pct(k('failed'), n)} | ${pct(bed, n)} | ${f2(lost.mean)} | ${sp.mean.toFixed(1)} |`);
+      const lost = summarize(r.map((x) => x.lost)), dv = summarize(r.map((x) => x.diversity ?? 0));
+      const low = r.filter((x) => (x.diversity ?? 0) < BIOME.diversity).length;
+      console.log(`| ${pol} | ${cells.join(' | ')} | ${pct(k('holding'), n)} | ${pct(k('failed'), n)} | ${pct(bed, n)} | ${f2(lost.mean)} | ${f2(dv.mean)} | ${pct(low, n)} |`);
     }
-    console.log('\nMean compass at the end (each biome\'s share of the section):\n');
-    console.log(`| Policy | ${BIOMES.join(' | ')} | unheld |`);
-    console.log(`|---|${BIOMES.map(() => '---|').join('')}---|`);
+    console.log('\nMean compass at the end (each biome\'s share of the dry land; wetland pockets beside it, as a share of the section):\n');
+    console.log(`| Policy | ${BIOMES.join(' | ')} | unheld | wetland pockets |`);
+    console.log(`|---|${BIOMES.map(() => '---|').join('')}---|---|`);
     for (const pol of policies) {
       const r = results[sec][pol]; if (!r) continue;
       const m = (b) => f2(r.reduce((s, x) => s + x.compass[b], 0) / r.length);
-      console.log(`| ${pol} | ${BIOMES.map(m).join(' | ')} | ${m('unheld')} |`);
+      console.log(`| ${pol} | ${BIOMES.map(m).join(' | ')} | ${m('unheld')} | ${m('wetland')} |`);
     }
     // The best aim for each biome on this section, against the next policy.
     console.log('');

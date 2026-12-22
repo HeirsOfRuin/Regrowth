@@ -1,5 +1,5 @@
 // Regrowth kill gate: the data. Three sections (Ash, Dust, Desert), 24 species as
-// trait profiles, five animals, five biomes. Every number here is judgement, not
+// trait profiles, five animals, four biomes and wetland pockets. Every number here is judgement, not
 // sourced (see docs/SPEC.md). Species and their habits are real but from memory,
 // unchecked.
 // Units: distances in metres, rain and moisture in mm, soil depth in cm, the
@@ -8,7 +8,9 @@
 export const LAYERS = ['ground', 'shrub', 'canopy'];
 export const ANIMALS = ['pol', 'brd', 'grz', 'prd', 'bvr'];
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-export const BIOMES = ['prairie', 'savanna', 'forest', 'swamp', 'shrubland'];
+// Round 6 (the author, 2026-12-20): swamp is not a victory. Wetlands are pockets
+// inside a section, scored on their own (WETLAND below), never as a biome.
+export const BIOMES = ['prairie', 'savanna', 'forest', 'shrubland'];
 
 // ---- species: a life form plus traits (round 5) ----
 //
@@ -37,6 +39,10 @@ export const BIOMES = ['prairie', 'savanna', 'forest', 'swamp', 'shrubland'];
 //   (feeds birds), flower (feeds pollinators), forage (grazers eat it), beaver
 //   (beavers eat it), height (m, for shelter), bind/wbind (holds soil against
 //   water/wind), roots (soil structure), litter (soil depth, infiltration).
+// Trees (round 6, the author: "split trees into young and mature, with fire
+//   killing the young"): mature, years from seedling to a tree that seeds and
+//   stands fire; youngFire, the share of a mature tree's fire survival a young one
+//   has. Young trees are browsed by grazers and make little seed or shelter.
 const FORM = {
   grass: { form: 'grass', layer: 'ground', r: 0.8, mort: 0.03, est: 0.6, fec: [0, 1.0, 0.3, 0],
     sigma0: 55, sigmaW: 5.5, drift: 6.5, bird: 0.05, polDep: 0.2,
@@ -62,12 +68,14 @@ const FORM = {
     sigma0: 110, sigmaW: 14, drift: 22, bird: 0.1, polDep: 0,
     soilNeed: 10, nitNeed: 0.2, wMin: 0.35, wOpt: 1.0, droughtSens: 1.0, stNeed: 0.15, fungiNeed: 0, nurse: 0, shadeTol: 0,
     root: 1.8, reach: 0.3, drink: 0.2, fix: 0, fireTol: 0.5, fireSeed: 0, fuel: 0.03, ladder: 0, wetTol: 0.2,
-    fruit: 0, flower: 0, forage: 0.13, beaver: 0, height: 12, bind: 0.3, wbind: 0, roots: 0.9, litter: 0.8 },
+    fruit: 0, flower: 0, forage: 0.13, beaver: 0, height: 12, bind: 0.3, wbind: 0, roots: 0.9, litter: 0.8,
+    mature: 8, youngFire: 0.15 },
   tree: { form: 'long-lived tree', layer: 'canopy', r: 0.1, mort: 0.01, est: 0.15, fec: [0, 0, 0.25, 0],
     sigma0: 28, sigmaW: 0, drift: 0, bird: 0.5, polDep: 0.4,
     soilNeed: 20, nitNeed: 0.35, wMin: 0.3, wOpt: 0.9, droughtSens: 0.7, stNeed: 0.3, fungiNeed: 0.3, nurse: 0.6, shadeTol: 0.75,
     root: 1.8, reach: 0.3, drink: 0.2, fix: 0, fireTol: 0.85, fireSeed: 0, fuel: 0.02, ladder: 0, wetTol: 0.2,
-    fruit: 0.2, flower: 0, forage: 0, beaver: 0, height: 20, bind: 0.3, wbind: 0, roots: 1.0, litter: 0.8 },
+    fruit: 0.2, flower: 0, forage: 0, beaver: 0, height: 20, bind: 0.3, wbind: 0, roots: 1.0, litter: 0.8,
+    mature: 15, youngFire: 0.15 },
 };
 
 const sp = (name, form, home, o = {}) => ({ name, home, ...FORM[form], ...o });
@@ -99,7 +107,10 @@ export const SPECIES = {
   willow: sp('willow', 'shrub', ['ash', 'desert'], { warm: [0.0, 1.0], r: 0.8, mort: 0.04, est: 0.5, wetTol: 0.9, wMin: 0.8, wOpt: 1.8, droughtSens: 0.5, sigma0: 80, sigmaW: 10, drift: 14, bird: 0, fireTol: 0.6, forage: 0.7, beaver: 1, reach: 0.6, drink: 0.4, height: 4, fruit: 0, flower: 0.5 }),
   // Canopy: pioneer trees
   alder: sp('red alder', 'pioneer', ['ash'], { warm: [0.05, 0.45], fix: 0.8, r: 0.35, mort: 0.05, nitNeed: 0, soilNeed: 5, stNeed: 0.05, wMin: 0.4, wOpt: 1.0, wetTol: 0.6, beaver: 0.6, fireTol: 0.3 }),
-  aspen: sp('quaking aspen', 'pioneer', ['dust'], { warm: [0.0, 0.6], r: 0.35, wMin: 0.3, wOpt: 0.8, droughtSens: 0.7, fireTol: 0.8, fuel: 0.01, forage: 0.4, beaver: 1, wetTol: 0.3 }),
+  // Round 6: aspen holds the moist swales of the prairie parkland and suckers back
+  // after fire from its roots (from memory, unchecked). Round 5's aspen could not
+  // live on Dust at all, so ponderosa alone could close a canopy there.
+  aspen: sp('quaking aspen', 'pioneer', ['dust'], { warm: [0.0, 0.6], r: 0.35, wMin: 0.22, wOpt: 0.6, droughtSens: 0.45, reach: 0.6, fireTol: 0.8, youngFire: 0.6, mature: 6, fuel: 0.01, forage: 0.4, beaver: 1, wetTol: 0.3 }),
   cottonwood: sp('plains cottonwood', 'pioneer', ['dust', 'desert'], { warm: [0.3, 0.95], r: 0.45, wMin: 0.5, wOpt: 1.2, reach: 1, drink: 0.8, wetTol: 0.5, beaver: 0.8, sigma0: 140, sigmaW: 16, drift: 26, height: 20 }),
   // Canopy: long-lived trees
   ponderosa: sp('ponderosa pine', 'tree', ['ash', 'dust'], { warm: [0.2, 0.75], r: 0.12, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, fireTol: 0.95, nurse: 0.2, shadeTol: 0.2, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.2, fuel: 0.06, stNeed: 0.15, fungiNeed: 0.2, nitNeed: 0.15, soilNeed: 8, height: 25, fruit: 0.1 }),
@@ -114,6 +125,8 @@ export const SPECIES_IDS = Object.keys(SPECIES);
 const bumpSum = (x, y, wv) => {
   let e = 0;
   for (const b of wv.bumps) e += b.h * Math.exp(-((x - b.x) ** 2 + (y - b.y) ** 2) / (2 * b.r * b.r));
+  // Basins (round 6) are depressions as well as places that keep water.
+  for (const b of wv.basins ?? []) if (b.depth) e -= b.depth * Math.exp(-((x - b.x) ** 2 + (y - b.y) ** 2) / (2 * b.r * b.r));
   return e;
 };
 
@@ -153,6 +166,9 @@ export const SECTIONS = {
     // Rolling prairie: a gentle fall to the east, low swells and shallow potholes.
     elev(x, y, wv) { return 20 * (1 - x / 4000) + bumpSum(x, y, wv); },
     bumps: { n: 8, yMin: 0, rMin: 300, rMax: 700, hMin: -5, hMax: 6 },
+    // Round 6: prairie potholes, the sloughs that hold the spring melt (from
+    // memory, unchecked). Each is a basin in metres: water reaching it stays.
+    basins: { n: 12, rMin: 60, rMax: 150, depth: 3 },
     climate: {
       rain: [110, 170, 70, 80], snowFrac: 1.0,
       pet: [220, 450, 200, 10],
@@ -182,6 +198,9 @@ export const SECTIONS = {
       return e + bumpSum(x, y, wv);
     },
     bumps: { n: 8, yMin: 0, rMin: 200, rMax: 500, hMin: -3, hMax: 4 },
+    // The playa, as a basin in metres (round 6; round 5 held water only at the
+    // one lowest grid point, which shrank fourfold at 50 m).
+    fixedBasins: [{ x: 3300, y: 1400, r: 300, depth: 0 }],
     climate: {
       rain: [25, 120, 50, 25], snowFrac: 0,
       pet: [300, 550, 250, 60],
@@ -204,6 +223,7 @@ export const DEFAULT_TUNING = {
   grazing: 1, perch: 1, pollination: 1, birds: 1, edgeSeed: 1, windErosion: 1,
   waterErosion: 1, drought: 1, lineSeed: 1, callOnly: 1,
   waterTable: 1, beavers: 1, fireSeed: 1, waterlog: 1, climate: 1, sod: 1,
+  pockets: 1, youngTrees: 1, basins: 1,
   // Power sizes. handSeed is per turn.
   rainPullMax: 0.5, handSeed: 90000, birdSigma: 220, handSigma: 200, holdMax: 0.3,
   // Calibration.
@@ -211,7 +231,15 @@ export const DEFAULT_TUNING = {
   // The water table (round 5): storage in mm, and what drains it each season.
   wtMax: 400, wtRecharge: 0.3, wtSeepSlope: 0.04, wtLeak: 0.15, wtEvap: 0.3, wtDrink: 0.4, damShare: 0.5,
   // Ground counts as a stream channel once this much land drains through it (m2).
-  channelArea: 200000,
+  // A channel is chanWidth metres wide (round 6: round 5's were one grid point
+  // wide, so at 50 m they covered a third of the ground they did at 100 m).
+  channelArea: 200000, chanWidth: 40,
+  // Wetland pockets (round 6): a full stand of wetland plants holds this share of
+  // the runoff passing through it, and it soaks in (the author: building them
+  // should help "with other problems on the land, such as water drainage").
+  pocketHold: 0.5, basinLeak: 0.3,
+  // Saplings browsed by grazers, per season at full grazing pressure.
+  browse: 0.02, crown: 1, spark: 0,
 };
 
 // The Trial and the judgement.
@@ -224,14 +252,23 @@ export const TRIAL = { yearMin: 46, yearMax: 48, recoveryYears: 2, rainMult: 0.3
 // creosote flat is not a shrubland. A biome's
 // score is the mean over the section; the compass shows all five.
 // Restored: the leading biome scores at least `win`, under `lostMax` of the
-// ground is lost, and the land holds at least `species` species and `animals`
-// animals. Holding: the leader scores at least `hold` and under `holdLost` lost.
+// ground is lost, the land's diversity is at least `diversity`, and at least
+// `animals` animals hold. Holding: the leader scores at least `hold` and under
+// `holdLost` lost.
+// Diversity (round 6, the author: a diversity score replaces the four-species
+// count) is the effective number of species: exp of the Shannon index of the
+// species' mean covers, the number of equally common species the cover is worth.
+// Every added species raises it a little; no one species is the box.
+// Biome scores are over dry land: a wetland pocket neither counts for nor
+// against the biome around it.
 export const BIOME = {
-  win: 0.5, hold: 0.3, lostMax: 0.1, holdLost: 0.25, species: 4, animals: 2,
+  win: 0.5, hold: 0.3, lostMax: 0.1, holdLost: 0.25, diversity: 3.0, animals: 2,
   speciesMin: 0.02, animalMin: 0.1,
-  swamp: { sat: [0.45, 0.7], wet: [0.25, 0.55] },
   forest: { canopy: [0.45, 0.7] },
   savanna: { canopyUp: [0.08, 0.18], canopyDown: [0.35, 0.5], grass: [0.3, 0.55] },
   shrubland: { shrub: [0.25, 0.5], canopyDown: [0.15, 0.35] },
   prairie: { grass: [0.4, 0.65], canopyDown: [0.05, 0.12], shrubDown: [0.2, 0.4] },
 };
+// Wetland pockets (round 6): a point is wetland by its water table and its
+// wetland plants (round 5's swamp ramps). Shown beside the compass, not on it.
+export const WETLAND = { sat: [0.45, 0.7], wet: [0.25, 0.55] };

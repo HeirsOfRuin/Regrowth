@@ -11,7 +11,7 @@ import { play, digest } from './sim.js';
 import { POLICIES } from './policies.js';
 import { DEFAULT_TUNING, SECTION_IDS, SPECIES_IDS, SECTIONS } from './sections.js';
 
-const seeds = [1, 2], aims = ['prairie', 'forest', 'shrubland', 'savanna', 'swamp'];
+const seeds = [1, 2], aims = ['prairie', 'forest', 'shrubland', 'savanna'];
 const runsOf = () => { const r = []; for (const sec of SECTION_IDS) for (const pol of aims) for (const s of seeds) r.push([sec, pol, s]); return r; };
 const RUNS = runsOf();
 let bad = 0;
@@ -38,7 +38,8 @@ const report = (name, moved) => {
   console.log(`${name.padEnd(26)} moves ${String(moved.length).padStart(2)}/${RUNS.length} runs (${SECTION_IDS.map((s) => `${s} ${by[s]}`).join(', ')})${flag}`);
 };
 
-const switches = Object.keys(DEFAULT_TUNING).filter((k) => DEFAULT_TUNING[k] === 1);
+// crown is a rate that happens to stand at 1 (options.mjs measures it), not a switch.
+const switches = Object.keys(DEFAULT_TUNING).filter((k) => DEFAULT_TUNING[k] === 1 && k !== 'crown');
 for (const k of switches) {
   const moved = [];
   for (const [sec, pol, s] of RUNS) if (end(sec, s, POLICIES[pol], { [k]: 0 }) !== base[`${sec}/${pol}/${s}`]) moved.push(`${sec}/${pol}/${s}`);

@@ -1,40 +1,55 @@
 # Regrowth: status
 
-Updated 2026-12-19.
+Updated 2026-12-22.
 
 ## Stage
 
-Stage 2, the kill gate (`docs/KILLGATE.md`). Round 5 is measured: the biome
-frame (`docs/FRAME-biomes.md`) is built, with 24 species, a water table, a
-desert section and five biomes won by emergence. It passes the core gate and
-fails four tests: every biome reachable, not a checklist, nothing decoration,
-and grid resolution (one cause fixed, one open).
-Round 6 is recommended before the Phase 0 design.
+Stage 2, the kill gate (`docs/KILLGATE.md`). Round 6 is built and its base gate
+is measured (200 seeds a policy, 100 m). Still being measured: the inert check,
+the ablation, the checklist, the two rule options and the 50 m resolution run.
+The round-6 write-up in KILLGATE follows them.
 
-## Waits on the author (KILLGATE, "Open, for your decision")
+Round 6 builds the author's answers of 2026-12-20 (SPEC, Decisions):
+- Swamp became wetland pockets, no longer a victory.
+- Trees are young or mature, and fire kills the young.
+- A diversity score (3.0 effective species) replaces the four-species count.
+- The aims steer the wind: seed in the resting half, fire in the growing half.
 
-1. Swamp is reached nowhere. Add a drained-marsh section, or make swamp a pocket.
-2. Savanna is reached nowhere. Give trees two sizes (fire kills the young).
-3. Replace the four-species count with a diversity score.
-4. Turning the wind is used by no policy. Measure a seed-steering use in round 6,
-   or cut it.
-5. A win target per biome per section, after round 6.
+It also adds:
+- channels 40 m wide, set in metres
+- Dust's potholes and the desert's playa
+- aspen retuned for parkland
+- aims that sow a mix of shrubs
 
-## Open faults (from round 5)
+The author's direction of 2026-12-22 (SPEC): deep and realistic underneath,
+simple to play, a map you paint. It binds the Phase 0 design and every screen.
 
-- Not a checklist: chokecherry is required for Ash shrubland (42.0% to 0.0%,
-  100 seeds), big bluestem for Dust prairie (86.0% to 1.0%), ponderosa for Dust
-  forest (15.0% to 0.0%). All traced: the Trial fire leaves one shrub alive in
-  Ash's climate; the four-species rule makes the fourth species a box; bur oak
-  is too slow to close a canopy in 50 years.
-- Decoration: turning the wind, cattail and quaking aspen change no end state
-  under any aim; beavers move 1 run in 30.
-- No winning aim lays seed in lines; the line power measured nothing (round 4:
-  worth 11.5 points on Dust). A bot gap.
-- Ash's forest loses 0.09 of its ground against a bar of 0.10: a knife edge.
-- Grid: stream channels are one grid point wide, so at 50 m Ash's shrubland aim
-  falls from 42% to 25% and its swamp aim's forest rises from 12% to 38% (100
-  seeds). Located; the fix (a channel width in metres) waits for round 6.
-- Dust's prairie aim restores 81.5% ±2.7 (200 seeds): too easy, pending a target.
-- Cattail, red alder and plains cottonwood are in no winning plan (no wet
-  ground).
+## Round 6 base gate (200 seeds a cell; the best aim, restored as its own biome)
+
+| Section | Prairie | Savanna | Forest | Shrubland |
+|---|---|---|---|---|
+| Ash | · | · | 58.5% ±3.5 (savanna aim 86.5% ±2.4) | 59.0% ±3.5 |
+| Dust | 77.0% ±3.0 | · | · (round 5: 13.5%) | 33.0% ±3.3 |
+| Desert | 19.5% ±2.8 (round 5: 30.5%) | · | · | · |
+
+Nature alone restores nothing anywhere. On Dust it holds a prairie on 93.5% of
+seeds but fails the diversity score on every one (mean 2.22). The author's rule
+(raise Dust's damage if nature wins) is therefore not triggered.
+
+## Waits on the author (after the round-6 write-up)
+
+1. Savanna is still reached nowhere. Young trees alone did not do it. The
+   traces show the canopy closes because old crowns spread, not because new
+   trees grow in. Two options are measured in KILLGATE round 6:
+   - slower crowns, which buy Ash savanna at the cost of Ash forest
+   - a lightning power, which buys nothing
+2. A win target per biome per section.
+
+## Open faults
+
+- Every section reaches two biomes or fewer (the frame asks for three).
+- Dust forest is lost. Fire comes about every eight years and kills the young
+  trees, which need about fifteen years to mature.
+- Ash forest is won more often by the savanna aim than by the forest aim. This
+  is a bot gap, as in round 5.
+- Desert prairie fell from 30.5% to 19.5% (200 seeds each). Not yet traced.
