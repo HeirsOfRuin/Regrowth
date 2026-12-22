@@ -274,13 +274,17 @@ function aimed(aim, banned = null, opts = {}) {
     const treesWanted = aim === 'savanna' ? gaps(w, aim).gap.canopy > 0.02 : aim === 'forest';
     if ((steep || treesWanted) && !growHalf(w)) rain = { x: front.x, y: front.y, r: 500, k: 0.5 };
     const wind = steer ? steerWind(w, aim) : null;
-    // Animals: pollinators first; birds where fruit and perches help the aim;
-    // grazers where open ground is the aim (on a savanna they browse the young
-    // trees); predators to keep grazers off young trees.
+    // Animals: pollinators first; grazers where open ground is the aim (on a
+    // savanna they browse the young trees); predators to keep grazers from
+    // stripping a prairie. Round 6: a forest calls no predators and a shrubland
+    // no birds. Predators thinned the grazers, the willow they eat spread (0.18
+    // to 0.29 cover by year 40 on Ash, seed 1) and carried fire into the young
+    // forest; birds carried berry trees into the shrubland. Calling them cost
+    // Ash forest 25 points and Ash shrubland 15 (100 seeds, paired).
     let call = null;
     const want = {
-      prairie: ['pol', 'grz', 'prd'], savanna: ['pol', 'brd', 'grz', 'prd'], forest: ['pol', 'brd', 'prd'],
-      shrubland: ['pol', 'brd', 'grz'],
+      prairie: ['pol', 'grz', 'prd'], savanna: ['pol', 'brd', 'grz', 'prd'], forest: ['pol'],
+      shrubland: ['pol', 'grz'],
     }[aim];
     for (const k of want) {
       // Grazers only once there is grass to bear them (overgrazing thin grass is

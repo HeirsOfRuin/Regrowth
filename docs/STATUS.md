@@ -4,52 +4,47 @@ Updated 2026-12-22.
 
 ## Stage
 
-Stage 2, the kill gate (`docs/KILLGATE.md`). Round 6 is built and its base gate
-is measured (200 seeds a policy, 100 m). Still being measured: the inert check,
-the ablation, the checklist, the two rule options and the 50 m resolution run.
-The round-6 write-up in KILLGATE follows them.
+Stage 2, the kill gate (`docs/KILLGATE.md`). Round 6 is measured and written
+up. It passes the core gate. Savanna still needs the author's decision, and one
+short round 7 is recommended before the Phase 0 design.
 
-Round 6 builds the author's answers of 2026-12-20 (SPEC, Decisions):
-- Swamp became wetland pockets, no longer a victory.
-- Trees are young or mature, and fire kills the young.
-- A diversity score (3.0 effective species) replaces the four-species count.
-- The aims steer the wind: seed in the resting half, fire in the growing half.
-
-It also adds:
-- channels 40 m wide, set in metres
-- Dust's potholes and the desert's playa
-- aspen retuned for parkland
-- aims that sow a mix of shrubs
+Round 6 built the author's answers of 2026-12-20:
+- wetland pockets instead of a swamp victory
+- young and mature trees
+- a diversity score (3.0 effective species)
+- wind steering for seed and fire
 
 The author's direction of 2026-12-22 (SPEC): deep and realistic underneath,
 simple to play, a map you paint. It binds the Phase 0 design and every screen.
 
-## Round 6 base gate (200 seeds a cell; the best aim, restored as its own biome)
+## Round 6 in one table (200 seeds; best aim, restored as its own biome)
 
 | Section | Prairie | Savanna | Forest | Shrubland |
 |---|---|---|---|---|
-| Ash | · | · | 58.5% ±3.5 (savanna aim 86.5% ±2.4) | 59.0% ±3.5 |
-| Dust | 77.0% ±3.0 | · | · (round 5: 13.5%) | 33.0% ±3.3 |
-| Desert | 19.5% ±2.8 (round 5: 30.5%) | · | · | · |
+| Ash | · | · | 85.0% ±2.5 | 70.0% ±3.2 |
+| Dust | 77.0% ±3.0 | · | 2.5% ±1.1 | 35.0% ±3.4 |
+| Desert | 19.5% ±2.8 | · | · | · |
 
-Nature alone restores nothing anywhere. On Dust it holds a prairie on 93.5% of
-seeds but fails the diversity score on every one (mean 2.22). The author's rule
-(raise Dust's damage if nature wins) is therefore not triggered.
+Nature alone restores nothing. Wetland pockets carry the wet plans: without
+them, Ash forest falls 69 points (100 seeds, paired).
 
-## Waits on the author (after the round-6 write-up)
+## Waits on the author (KILLGATE, round 6, "Open, for your decision")
 
-1. Savanna is still reached nowhere. Young trees alone did not do it. The
-   traces show the canopy closes because old crowns spread, not because new
-   trees grow in. Two options are measured in KILLGATE round 6:
-   - slower crowns, which buy Ash savanna at the cost of Ash forest
-   - a lightning power, which buys nothing
-2. A win target per biome per section.
+1. **Savanna**: old crowns close every stand. Recommended: crowns slow as trees
+   spread apart. Lightning is not recommended.
+2. **Wind**: still earns nothing. Recommended: one more use (drifting snow),
+   then cut it if it fails.
+3. **Ash's lost-ground bar**: count only ground lost during play.
+4. **Desert diversity**: scale the 3.0 bar with the species a climate allows.
+5. **A "simple gardener" plan** in the gate, to test the 2026-12-22 direction.
+6. **Win targets**: hold until savanna is settled.
 
-## Open faults
+## Open faults (round 7, no decision needed)
 
-- Every section reaches two biomes or fewer (the frame asks for three).
-- Dust forest is lost. Fire comes about every eight years and kills the young
-  trees, which need about fifteen years to mature.
-- Ash forest is won more often by the savanna aim than by the forest aim. This
-  is a bot gap, as in round 5.
-- Desert prairie fell from 30.5% to 19.5% (200 seeds each). Not yet traced.
+- Required species: lupine and chokecherry (Ash shrubland), chokecherry (Dust
+  shrubland). Ponderosa carries Ash forest (80% to 12%).
+- Inert: beavers (never called), cattail, quaking aspen, tamarack.
+- Grid: at 50 m Ash's forest grows denser and fails the diversity bar (80% to
+  58%, 100 seeds). Located, not traced. Round 6's channel width in metres was
+  reverted because it made this far worse.
+- The prairie aim burns its own grass when it has lightning.

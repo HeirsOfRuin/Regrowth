@@ -231,9 +231,7 @@ export const DEFAULT_TUNING = {
   // The water table (round 5): storage in mm, and what drains it each season.
   wtMax: 400, wtRecharge: 0.3, wtSeepSlope: 0.04, wtLeak: 0.15, wtEvap: 0.3, wtDrink: 0.4, damShare: 0.5,
   // Ground counts as a stream channel once this much land drains through it (m2).
-  // A channel is chanWidth metres wide (round 6: round 5's were one grid point
-  // wide, so at 50 m they covered a third of the ground they did at 100 m).
-  channelArea: 200000, chanWidth: 40,
+  channelArea: 200000,
   // Wetland pockets (round 6): a full stand of wetland plants holds this share of
   // the runoff passing through it, and it soaks in (the author: building them
   // should help "with other problems on the land, such as water drainage").

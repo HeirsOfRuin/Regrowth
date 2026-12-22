@@ -161,15 +161,15 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
   // stream is the same stream at any spacing. Beavers dam channels.
   const acc = new Float64Array(N).fill(dx * dx);
   for (const k of order) { const to = flowTo[k], fw = flowW[k]; for (let n = 0; n < to.length; n++) acc[to[n]] += acc[k] * fw[n]; }
-  // Round 6: a channel is a strip about chanWidth metres wide, whatever the
-  // spacing. A line one point wide covers dx/100 of the ground per metre of stream
-  // that it covers at 100 m, so it is weighted by 100/dx, then spread (spreading
-  // keeps the total), so its area per metre of stream is fixed.
-  const raw = new Float64Array(N);
-  for (let k = 0; k < N; k++) raw[k] = ramp(acc[k], T.channelArea, 5 * T.channelArea) * 100 / dx;
-  const chanS = spread({ nx, ny, dx }, raw, T.chanWidth);
+  // A channel is where this much land drains through a point (round 5's rule).
+  // Round 6 tried a channel width in metres (the line weighted by 100/dx, then
+  // spread 40 m): at 50 m it raised Ash's lost ground by 0.044 (the channel's
+  // groundwater waterlogged and cut the points beside it) and took Ash's forest
+  // from 82% to 16% (100 seeds), against round 5's rule here, which keeps Ash's
+  // lost ground within 0.01 at 50 m. Reverted; round 5's channel fault (Ash
+  // shrubland at 50 m) is re-measured with it.
   const chan = new Float64Array(N);
-  for (let k = 0; k < N; k++) chan[k] = clamp(chanS[k]);
+  for (let k = 0; k < N; k++) chan[k] = ramp(acc[k], T.channelArea, 5 * T.channelArea);
   // Which basin each point lies in (-1: none), by distance in metres.
   const basin = new Int16Array(N).fill(-1), basinN = new Int32Array(wv.basins.length);
   wv.basins.forEach((b, n) => { for (let k = 0; k < N; k++) if ((X[k] - b.x) ** 2 + (Y[k] - b.y) ** 2 <= b.r * b.r && basin[k] < 0) { basin[k] = n; basinN[n]++; } });
@@ -404,6 +404,7 @@ export function step(w, act) {
   // ground below it, and feeds the water table around it.
   const wetV = wetlandCover(w);
   const pool = new Float64Array(w.basinN.length);
+  const hop = w.dx / 100, perHop = (f) => (hop === 1 ? f : 1 - (1 - clamp(f)) ** hop);
   for (const i of w.order) {
     const ground = clamp(gS[i]);
     const litter = clamp(0.5 * sS[i] + 0.8 * cS[i]);
@@ -421,8 +422,11 @@ export function step(w, act) {
     if (wtOn && m1 > cap) w.wt[i] += (m1 - cap) * T.wtRecharge;
     let out = vol[i] - infV;
     // A beaver dam holds part of a stream's flow, and it soaks in (round 5).
-    if (wtOn && dam > 0 && w.chan[i] > 0 && out > 0) { const held = out * dam * w.chan[i]; out -= held; w.wt[i] += held * toMm; }
-    if (wtOn && T.pockets && wetV[i] > 0 && out > 0) { const held = out * T.pocketHold * wetV[i]; out -= held; w.wt[i] += held * toMm; }
+    // Both hold their share per 100 m of travel, raised to dx/100 as the seep is
+    // (round 6: a share a point held twice as much at 50 m, and Ash's lost ground
+    // rose 0.044, enough to take its forest from 82% to 16%).
+    if (wtOn && dam > 0 && w.chan[i] > 0 && out > 0) { const held = out * perHop(dam * w.chan[i]); out -= held; w.wt[i] += held * toMm; }
+    if (wtOn && T.pockets && wetV[i] > 0 && out > 0) { const held = out * perHop(T.pocketHold * wetV[i]); out -= held; w.wt[i] += held * toMm; }
     q[i] = out / w.dx;
     const to = w.flowTo[i], fw = w.flowW[i];
     if (wtOn && w.basin[i] >= 0) pool[w.basin[i]] += out; // a pothole or playa keeps it, across its whole basin

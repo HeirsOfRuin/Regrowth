@@ -202,3 +202,29 @@ Found (detail in `docs/KILLGATE.md`, round 5):
   On Dust only ponderosa closes a canopy in 50 years (bur oak is slower).
 - **The rule "at least three biomes a section" is not met:** Ash two, Dust
   three, Desert one.
+
+## What round 6 changed, and what it found
+
+Your answers of 2026-12-20 (SPEC, Decisions), built and measured in
+`docs/KILLGATE.md`, round 6:
+- **Swamp is a wetland pocket, not a victory.** Four biomes count: prairie,
+  savanna, forest and shrubland. Pockets (wetland plants on wet ground: Dust's
+  potholes, stream sides, the desert's playa) are shown beside the compass. They
+  hold runoff and recharge the water table, and they carry the wet plans: Ash
+  forest falls from 80.0% to 11.0% without them (100 seeds).
+- **Trees are young or mature**, and fire kills the young.
+- **A diversity score** (3.0 effective species) replaces the species count.
+  Nature fails it on Dust 200 times in 200.
+- **The wind is steered** for seed and for fire. It still earns nothing.
+
+Found:
+- **Reached:** prairie (Dust 77.0%, desert 19.5%), forest (Ash 85.0%, Dust
+  2.5%), shrubland (Ash 70.0%, Dust 35.0%). 200 seeds each.
+- **Never reached: savanna.** In the model, old crowns spread until a point
+  closes, so no partial canopy lasts. Slowing them gives Ash savanna but no
+  forest. Waits on your decision.
+- **Sections reach:** Ash two biomes, Dust three (forest barely), desert one.
+  The frame's three a section is still not met.
+- **Required species:** lupine and chokecherry (Ash shrubland), chokecherry
+  (Dust shrubland); ponderosa carries Ash forest (80% to 12%). Bluestem on Dust
+  prairie is no longer one.
