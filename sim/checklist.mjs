@@ -1,16 +1,15 @@
-// Regrowth kill gate: not a checklist (round 5). node checklist.mjs [runs=100] [minWin=0.1]
+// Not a checklist (round 5). node sim/checklist.mjs [runs=100] [minWin=0.1] [ash:forest,...]
 // The author: "not like the early dinosaur game where you had to check each box".
 // For every section and aim that wins its own biome at least minWin of the time
-// in the base gate (out/base-*.json), take away, one at a time, each species the
+// in the base gate (out/gate/base-*.json), take away, one at a time, each species the
 // aim sowed in its winning runs, and play the same seeds. The aim then chooses
 // among what is left by the same traits. A removal that drops the win rate to
 // under a tenth of what it was means that species was a required box: a fault
 // (round 5 first counted only an exact zero, and so passed Dust's prairie at
 // 86% to 1% without big bluestem). One that halves it carries the plan.
 
-import { play } from './sim.js';
-import { aimedWithout, POLICIES } from './policies.js';
-import { BIOMES } from './sections.js';
+import { BIOMES } from '../src/data/tuning.js';
+import { playAll } from './pool.mjs';
 import { loadResults, won } from './report.mjs';
 import { paired, pct } from './stats.js';
 
@@ -31,9 +30,8 @@ for (const sec of Object.keys(res)) for (const aim of BIOMES) {
   const used = Object.entries(tally).filter(([, n]) => n / tot >= 0.03).sort((a, b) => b[1] - a[1]).map(([id]) => id);
   const baseWin = rows.slice(0, runs).map((r) => (won(r, aim) ? 1 : 0));
   for (const id of used) {
-    const pol = aimedWithout(aim, [id]);
-    const wins = [];
-    for (let s = 1; s <= runs; s++) wins.push(won(play(sec, s, pol).result, aim) ? 1 : 0);
+    const without = await playAll(Array.from({ length: runs }, (_, s) => ({ sec, plan: `${aim}-${id}`, seed: s + 1 })));
+    const wins = without.map((r) => (won(r, aim) ? 1 : 0));
     const d = paired(baseWin, wins), k = wins.reduce((a, b) => a + b, 0), k0 = baseWin.reduce((a, b) => a + b, 0);
     const req = k0 > 0 && k < 0.1 * k0;
     const verdict = req ? '**required: fault**' : d.real && k < 0.5 * k0 ? 'carries it' : d.real && d.diff < 0 ? 'lowers it' : d.real && d.diff > 0 ? 'raises it' : 'within noise';

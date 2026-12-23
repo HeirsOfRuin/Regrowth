@@ -268,6 +268,18 @@ gardener measures that.
    depends on cell size is a tile-map rule; Phase 1 fixes it before Ash is
    tuned for the calibration round.
 
+## 9b. Phase 1 as built (kept as it goes)
+
+**The engine move (2026-12-23).** `killgate/` is gone; the model is
+`src/engine/`, `src/data/` and `sim/` as §4 lists them, with these differences:
+`num.js`, `spread.js`, `traits.js` and `land.js` hold what several subjects
+share (arithmetic, the Gaussian spread, the species table by layer, what the
+land is at a point); `weather.js` holds the year's weather and the Trial's;
+shelter is in `soil.js`; `index.js` is the front door. `turn.js` is the written
+order of a season. `view.js`, the worker and the page are not built yet. The
+move is neutral: 122 runs (every plan on every section, three seeds; 50 m; each
+rule switched off) ended with every field bit-identical before and after.
+
 ## 11. Questions for the author (answered 2026-12-23: every default)
 
 | # | Question | Default |

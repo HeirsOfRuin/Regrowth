@@ -13,11 +13,19 @@
 - **Not a tile map** (the author). The land is continuous fields on a hidden
   grid whose spacing is a setting. Terrain, refugia, fire starts and every
   distance are in metres; nothing random is drawn per grid point. A result that
-  moves beyond noise when the spacing halves (`killgate/resolution.mjs`) is a
+  moves beyond noise when the spacing halves (`sim/resolution.mjs`) is a
   fault in the rules, not in the grid.
-- **The kill-gate model is the only model** until Phase 1 moves it into the
-  engine by subject and retires `killgate/`. Every tuned number is in
-  `killgate/sections.js` and is judgement, unsourced, until checked.
+- **The engine is the only model.** The kill gate's model was moved into
+  `src/engine/` by subject and `killgate/` retired on 2026-12-23, after 122 runs
+  ended bit-identical. The rules are `src/engine/` (one subject a file, front
+  door `index.js`); species, sections and every tuned number `src/data/`; the
+  bots `sim/policies.js`. All of it is judgement, unsourced, until checked.
+- **The golden set.** `test/golden.test.js` hashes twelve fixed runs. A neutral
+  refactor leaves them unchanged. A change meant to move the numbers runs
+  `npm run golden`, and its commit says so and carries the re-measured gate.
+- **Measuring** goes through `sim/pool.mjs` (every core; about 1.6 runs a
+  second on four). `npm run gate` and the other tools are listed in
+  `sim/README.md`. Every commit runs `npm run check` first.
 - **One rule for the player and nature.** Seed the player lays and seed nature
   spreads go through the same functions; the policies read the same
   suitability function the rules use.
@@ -25,9 +33,9 @@
   continuous axes of the land; a biome is a region of them, not a list. A
   species whose removal zeroes a plan is a required box, and is a fault.
 - Numbers in a commit message carry their run counts and ± error. When a number
-  surprises, read a trace (`killgate/trace.mjs`) before changing a rule: check
+  surprises, read a trace (`sim/trace.mjs`) before changing a rule: check
   the bot before the design.
-- Kit copies are not edited here: `killgate/rng.js`, `killgate/stats.js`. A
+- Kit copies are not edited here: `src/engine/rng.js`, `sim/stats.js`. A
   fault found in one is fixed in Game-Workshop.
 - History and ecology are from memory until checked. Claims about real species
   and places say so until a source is recorded.

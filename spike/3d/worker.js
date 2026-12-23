@@ -11,9 +11,9 @@
 // each species' cover there. So cover 0.4 shows on 40% of the points, a stand
 // fills in as it grows, and nothing flickers from turn to turn.
 
-import { createWorld, step, wetlandCover } from '../../killgate/sim.js';
-import { POLICIES } from '../../killgate/policies.js';
-import { SPECIES } from '../../killgate/sections.js';
+import { createWorld, step, wetlandCover } from '../../src/engine/index.js';
+import { POLICIES } from '../../sim/policies.js';
+import { SPECIES } from '../../src/data/species.js';
 import { pointFields, renderImage, trackFire, LOOK } from '../render/land.js';
 import { FORM, SIZE, SPACING } from './forms.js';
 

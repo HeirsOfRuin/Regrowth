@@ -14,8 +14,8 @@
 // points), given a grain in metres so canopy reads as crowns, and scaled up by
 // the browser. Nothing here decides anything: it reads the world.
 
-import { SPECIES } from '../../killgate/sections.js';
-import { wetlandCover, logged } from '../../killgate/sim.js';
+import { SPECIES } from '../../src/data/species.js';
+import { wetlandCover, logged } from '../../src/engine/index.js';
 
 // ---- colour: hex -> OKLab and back ----
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

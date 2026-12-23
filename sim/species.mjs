@@ -1,9 +1,10 @@
-// Regrowth kill gate: is every species in a winning plan somewhere? (round 5)
-// node species.mjs  (reads out/base-*.json)
+// Is every species in a winning plan somewhere? (round 5)
+// node sim/species.mjs  (reads out/gate/base-*.json)
 // For every section and biome a policy wins, the species the winning runs sowed
 // (share of sowings) and the species standing at the end (share of runs).
 import { loadResults, won } from './report.mjs';
-import { SPECIES_IDS, SPECIES, BIOMES } from './sections.js';
+import { SPECIES_IDS, SPECIES } from '../src/data/species.js';
+import { BIOMES } from '../src/data/tuning.js';
 const { res } = loadResults('base-');
 const used = Object.fromEntries(SPECIES_IDS.map((id) => [id, []]));
 for (const sec of Object.keys(res)) for (const pol of Object.keys(res[sec])) for (const b of BIOMES) {

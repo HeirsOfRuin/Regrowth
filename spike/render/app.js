@@ -2,8 +2,8 @@
 // Runs the kill-gate model in the browser (the same modules the gate runs) to
 // each year asked, and draws the land at that moment. Writes timings to
 // window.__metrics for tools/spike-shoot.mjs.
-import { createWorld, step } from '../../killgate/sim.js';
-import { POLICIES } from '../../killgate/policies.js';
+import { createWorld, step } from '../../src/engine/index.js';
+import { POLICIES } from '../../sim/policies.js';
 import { drawLand, trackFire } from './land.js';
 
 const q = new URLSearchParams(location.search);

@@ -1,6 +1,6 @@
 // Phase 0 rendering spike: load spike/render on a 390 px phone and photograph it.
 //   node tools/spike-shoot.mjs [query ...]     e.g.  sec=ash&plan=forest&at=1,10,25,50
-// Serves the repository on a local port (the page imports killgate/ as ES
+// Serves the repository on a local port (the page imports src/ and sim/ as ES
 // modules), opens each query in headless Chromium as an iPhone-sized page,
 // saves a full-page screenshot to out/spike/, and prints the page's timings:
 // the model's season step and the land's draw, both measured in the browser.

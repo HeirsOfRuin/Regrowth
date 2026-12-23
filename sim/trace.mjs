@@ -1,14 +1,13 @@
-// One run as a chronicle: node trace.mjs <ash|dust|desert> <policy> <seed> [every=5] [dx=100]
+// One run as a chronicle: node sim/trace.mjs <ash|dust|desert> <policy> <seed> [every=5] [dx=100]
 // An aimed policy with species taken away: shrubland-chokecherry, forest-ponderosa+lupine.
 // Every few years: layer covers, lost ground, fires, the compass, the leading
 // species, the animals and what the policy sowed last.
-import { play, indices, mean } from './sim.js';
-import { POLICIES, aimedWithout } from './policies.js';
-import { SPECIES_IDS } from './sections.js';
+import { play, indices, mean } from '../src/engine/index.js';
+import { policyOf } from './policies.js';
+import { SPECIES_IDS } from '../src/data/species.js';
 const [sec = 'ash', pol = 'forest', seed = '1', every = '5', dx = '100'] = process.argv.slice(2);
 let last = null;
-const [aim, without] = pol.split('-');
-const policy = without ? aimedWithout(aim, without.split('+')) : POLICIES[pol];
+const policy = policyOf(pol);
 const f = (v) => v.toFixed(2);
 play(sec, +seed, (w) => (last = policy(w)), { dx: +dx, trace(w) {
   if (w.season !== 0 && !w.over) return;

@@ -1,6 +1,6 @@
-// Regrowth kill gate: does the grid show through? node resolution.mjs
-// Compares the gate at 100 m spacing (out/base-*.json) with the gate at 50 m
-// (out/fine-*.json), same seeds. If the land is truly continuous, halving the
+// Does the grid show through? node sim/resolution.mjs
+// Compares the gate at 100 m spacing (out/gate/base-*.json) with the gate at 50 m
+// (out/gate/fine-*.json), same seeds. If the land is truly continuous, halving the
 // spacing moves no result by more than its noise floor.
 
 import { noiseFloor, paired } from './stats.js';

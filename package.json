@@ -1,0 +1,19 @@
+{
+  "name": "regrowth",
+  "private": true,
+  "type": "module",
+  "description": "You are Mother Nature. Bring the land back.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "check": "npm test",
+    "golden": "node test/golden-set.mjs --write",
+    "gate": "node sim/gate.mjs 200 100 --as base",
+    "gate:fine": "node sim/gate.mjs 100 50 --as fine",
+    "report": "node sim/report.mjs",
+    "resolution": "node sim/resolution.mjs",
+    "checklist": "node sim/checklist.mjs",
+    "inert": "node sim/inert.mjs",
+    "trace": "node sim/trace.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

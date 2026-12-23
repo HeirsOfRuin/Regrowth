@@ -1,7 +1,10 @@
 # Regrowth: kill gate
 
-Stage 2 for `docs/SPEC.md`. The model, the commands and how to rerun
-everything are in `killgate/README.md`. Run 2026-12-19 to 2026-12-23, nine
+Stage 2 for `docs/SPEC.md`. The model ran in `killgate/` until 2026-12-23, when
+it moved unchanged into `src/engine/` (122 runs bit-identical); file names below
+are from before the move, and the commands are now in `sim/README.md`. Soil
+depths are in centimetres, as the model has always held them; where this record
+writes a soil depth in mm, read cm. Run 2026-12-19 to 2026-12-23, nine
 rounds. Round 9 is the result. It builds your answers to round 8 (SPEC,
 Decisions, 2026-12-23) on the biome frame (`docs/FRAME-biomes.md`). Rounds 2 to
 8 are kept below as the record.

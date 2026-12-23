@@ -1,0 +1,81 @@
+// Every tuned number that is not a species' trait or a section's: the rule
+// switches, the power sizes, the calibration, the Trial and the biomes.
+
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+// Round 6 (the author, 2026-12-20): swamp is not a victory. Wetlands are pockets
+// inside a section, scored on their own (WETLAND below), never as a biome.
+export const BIOMES = ['prairie', 'savanna', 'forest', 'shrubland'];
+
+// Everything the rules can switch off, for the inert check. 1 = on.
+export const DEFAULT_TUNING = {
+  shade: 1, nitrogen: 1, structure: 1, fungi: 1, fire: 1, shelter: 1, snow: 1,
+  grazing: 1, perch: 1, pollination: 1, birds: 1, edgeSeed: 1, windErosion: 1,
+  waterErosion: 1, drought: 1, lineSeed: 1, callOnly: 1,
+  waterTable: 1, beavers: 1, fireSeed: 1, waterlog: 1, climate: 1, sod: 1,
+  pockets: 1, youngTrees: 1, basins: 1,
+  // Power sizes. handSeed is per turn.
+  rainPullMax: 0.5, handSeed: 90000, birdSigma: 220, handSigma: 200, holdMax: 0.3,
+  // Calibration.
+  kw: 0.008, ka: 0.2, lostAt: 2, bedrockShare: 0.25,
+  // The water table (round 5): storage in mm, and what drains it each season.
+  wtMax: 400, wtRecharge: 0.3, wtSeepSlope: 0.04, wtLeak: 0.15, wtEvap: 0.3, wtDrink: 0.4, damShare: 0.5,
+  // Ground counts as a stream channel once this much land drains through it (m2).
+  channelArea: 200000,
+  // Wetland pockets (round 6): a full stand of wetland plants holds this share of
+  // the runoff passing through it, and it soaks in (the author: building them
+  // should help "with other problems on the land, such as water drainage").
+  pocketHold: 0.5, basinLeak: 0.3,
+  // Saplings browsed by grazers, per season at full grazing pressure.
+  browse: 0.02,
+  // Snow drifts this many metres downwind of shelter (round 7; 0: into the
+  // shelter itself, round 6).
+  snowLee: 80,
+  // Saplings are shaded like the understory (round 7).
+  youngShade: 1,
+  // A sapling's crown grows to crownRoom times its size once it is a tree; an
+  // old crown then stops (round 7). 0 is round 6's rule: old crowns spread
+  // without end. Judgement: a 15-year sapling's crown against the same tree's
+  // at 50 to 60 years is roughly three to six times the area (from memory).
+  crownRoom: 4,
+};
+
+// The Trial and the judgement.
+export const TRIAL = { yearMin: 46, yearMax: 48, recoveryYears: 2, rainMult: 0.35, petMult: 1.2, windMult: 1.2 };
+
+// Biome membership (round 5). Each point of land belongs to each biome by a
+// share from 0 to 1, read off the axes (ramps between two values). Grass and
+// canopy ramps are scaled by the section's potential (the cover its climate can
+// carry), so a desert grassland can be a prairie; shrub ramps are not, so a
+// creosote flat is not a shrubland. A biome's
+// score is the mean over the section; the compass shows all five.
+// Restored: the leading biome scores at least `win`, under `lostMax` of the
+// ground is lost, the land's diversity is at least `diversity`, and at least
+// `animals` animals hold. Holding: the leader scores at least `hold` and under
+// `holdLost` lost.
+// Diversity (round 6, the author: a diversity score replaces the four-species
+// count) is the effective number of species: exp of the Shannon index of the
+// species' mean covers, the number of equally common species the cover is worth.
+// Every added species raises it a little; no one species is the box.
+// Biome scores are over dry land: a wetland pocket neither counts for nor
+// against the biome around it.
+// Round 7 (the author, 2026-12-22):
+// - Lost ground counts only ground lost during play: land already lost at the
+//   start and still lost does not count against the player. (Ash decided on the
+//   bar: forest 62.5% at 0.08, 85.0% at 0.10, mostly ground lost before play.)
+// - The diversity bar scales with the species the section's climate allows
+//   (climate fit over 0.5), against divRef, the 15 Ash allows; never above
+//   `diversity`. The desert allows 9, so its bar is 1.8: in round 6, 17 desert
+//   prairie runs in 200 reached the score and failed only the 3.0 bar.
+//   Round 8: Ash allows 16 with lodgepole pine; divRef stays at 15 so the
+//   desert's bar does not fall (to 1.7) by a tree added to another section.
+export const BIOME = {
+  win: 0.5, hold: 0.3, lostMax: 0.1, holdLost: 0.25, diversity: 3.0, divRef: 15, animals: 2,
+  speciesMin: 0.02, animalMin: 0.1,
+  forest: { canopy: [0.45, 0.7] },
+  savanna: { canopyUp: [0.08, 0.18], canopyDown: [0.35, 0.5], grass: [0.3, 0.55] },
+  shrubland: { shrub: [0.25, 0.5], canopyDown: [0.15, 0.35] },
+  prairie: { grass: [0.4, 0.65], canopyDown: [0.05, 0.12], shrubDown: [0.2, 0.4] },
+};
+// Wetland pockets (round 6): a point is wetland by its water table and its
+// wetland plants (round 5's swamp ramps). Shown beside the compass, not on it.
+export const WETLAND = { sat: [0.45, 0.7], wet: [0.25, 0.55] };

@@ -1,18 +1,21 @@
-// Regrowth kill gate: print the gate tables. As a command, merges every
-// out/<prefix>*.json (later files override earlier ones, policy by policy):
-//   node report.mjs [prefix=base-]
+// Print the gate tables. As a command, merges every
+// out/gate/<prefix>*.json (later files override earlier ones, policy by policy):
+//   node sim/report.mjs [prefix=base-]
 import { POLICY_NOTES } from './policies.js';
-import { BIOMES, BIOME } from './sections.js';
+import { BIOMES, BIOME } from '../src/data/tuning.js';
 import { pct, summarize, noiseFloor } from './stats.js';
 import { readFileSync, readdirSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+// Where the gate's saved runs go (output, never committed).
+export const OUT = fileURLToPath(new URL('../out/gate', import.meta.url));
 
 export const won = (r, b) => r.grade === 'restored' && r.biome === b;
 export const anyWin = (r) => r.grade === 'restored';
 
 export function printTables(results, runs, dx, sections = Object.keys(results), policies = Object.keys(results[sections[0]])) {
   const f2 = (v) => v.toFixed(2);
-  console.log(`\nRegrowth kill gate: ${runs} seeds a policy, grid spacing ${dx} m\n`);
+  console.log(`\nRegrowth gate: ${runs} seeds a policy, grid spacing ${dx} m\n`);
   for (const sec of sections) {
     console.log(`## ${sec.toUpperCase()}\n`);
     console.log('Restored as each biome, then holding and failed (share of runs, ± one standard error).\n');
@@ -50,7 +53,7 @@ export function printTables(results, runs, dx, sections = Object.keys(results), 
   console.log('Policies: ' + policies.map((p) => `${p} = ${POLICY_NOTES[p]}`).join('; '));
 }
 
-export function loadResults(prefix, dir = 'out') {
+export function loadResults(prefix, dir = OUT) {
   const res = {}; let runs = 0, dx = 0;
   for (const f of readdirSync(dir).filter((n) => n.startsWith(prefix) && n.endsWith('.json')).sort()) {
     const j = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));

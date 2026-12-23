@@ -1,4 +1,4 @@
-// Regrowth kill gate: fixed policies. Each answers every power every turn: where
+// The bots: fixed policies. Each answers every power every turn: where
 // the rain goes, what seed goes where, which animal is called. They read the same suitability and membership functions the rules use.
 //
 // Round 5: the policies that matter are aimed, one per biome, and generic over
@@ -18,10 +18,11 @@
 // land has had, and the savanna aim calls no predators. Round 8: the forest aim
 // judges trees by how fast they close a stand. The simple gardener joins the plans.
 
-import { SPECIES, SPECIES_IDS, BIOMES } from './sections.js';
+import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
+import { BIOMES } from '../src/data/tuning.js';
 // What a player may sow: every species but those out of the palette (round 9).
 const PLANTABLE = SPECIES_IDS.filter((id) => SPECIES[id].palette !== false);
-import { spread, suitability, isLost, membership, speciesOf, mean, wetlandCover, canopyAhead, compass } from './sim.js';
+import { spread, suitability, isLost, membership, speciesOf, mean, wetlandCover, canopyAhead, compass } from '../src/engine/index.js';
 
 const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
 const growHalf = (w) => w.season === 0;
@@ -266,13 +267,6 @@ function aimed(aim, banned = null, opts = {}) {
   };
 }
 
-// Young trees per point, over every canopy species.
-function youngSum(w) {
-  const y = new Float64Array(w.N);
-  for (const id in w.young) { const yv = w.young[id]; for (let i = 0; i < w.N; i++) y[i] += yv[i]; }
-  return y;
-}
-
 // Where an aim's own growth is densest: what the rain protects.
 function growthPoint(w, aim) {
   const s = new Float64Array(w.N);
@@ -419,6 +413,25 @@ function garden(w, lean, map = false) {
 export function aimedWithout(aim, ids) { return aimed(aim, new Set(ids)); }
 // An aim with a policy part switched off, for the ablation: pockets, lines.
 export function aimedWith(aim, opts) { return aimed(aim, null, opts); }
+
+// A plan by name, for the tools: 'forest' is the plan; 'forest-aspen+dfir' is it
+// with those species taken away; 'forest!rain' is it with a power taken away
+// (rain, hold, seed, call, all) or a part switched off (pockets, lines).
+const STRIP = {
+  rain: (a) => a && { ...a, rain: null }, seed: (a) => a && { ...a, seed: null }, call: (a) => a && { ...a, call: null },
+  hold: (a) => a && { ...a, rain: a.rain && { ...a.rain, hold: 0 } }, all: () => null,
+};
+export function policyOf(name) {
+  if (POLICIES[name]) return POLICIES[name];
+  let m = /^(\w+)-([\w+]+)$/.exec(name);
+  if (m && BIOMES.includes(m[1])) return aimedWithout(m[1], m[2].split('+'));
+  m = /^(\w+)!(\w+)$/.exec(name);
+  if (m && BIOMES.includes(m[1])) {
+    if (m[2] === 'pockets' || m[2] === 'lines') return aimedWith(m[1], { [m[2]]: false });
+    if (STRIP[m[2]]) return (w) => STRIP[m[2]](POLICIES[m[1]](w));
+  }
+  throw new Error(`no plan called ${name}`);
+}
 
 export const POLICY_NOTES = {
   nature: 'Nothing',

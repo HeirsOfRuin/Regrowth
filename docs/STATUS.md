@@ -4,10 +4,8 @@ Updated 2026-12-23.
 
 ## Stage
 
-Stage 4 (engine and instruments, Phase 1) begins, with the 3D spike (Phase 0b)
-beside it. The author approved round 9's recommendations and the Phase 0
-design on 2026-12-23, and asked for the land in 3D with stylized plants and
-animals, "either now or later" (SPEC, Decisions).
+Stage 4 (engine and instruments, Phase 1), begun 2026-12-23 on the author's
+word: "Go with recommendations, start Phase 1".
 
 - **Kill gate: done** at round 9 (`docs/KILLGATE.md`). Its three open items are
   built in Phase 1: lost ground as a share of each point, a second Ash legume,
@@ -19,8 +17,11 @@ animals, "either now or later" (SPEC, Decisions).
   needs a phone's GPU: a private page, "Regrowth 3D test", is up for it. The
   ground image (190 to 270 ms a turn in the worker) moves to a shader in
   Phase 1 if 3D is adopted.
-- **Phase 1 next:** the engine moved from `killgate/` by subject, golden runs
-  byte-identical through the move.
+- **Phase 1, done:** the engine moved to `src/engine/`, `killgate/` retired (122
+  runs bit-identical; DESIGN §9b). `npm run check` runs the golden set and the
+  invariants.
+- **Phase 1, next:** the lost-ground share, the Ash legume, the Dust bot, the
+  re-tune; then fire and wind by distance; then the worker and the page.
 
 Found while choosing the lost-ground fix: lost points are eroded to bedrock
 (about 0 mm), so a share that ramps with soil depth leaves the 50 m gap as it is
@@ -31,7 +32,8 @@ alike). The share has to come from the stripped strip's width.
 
 - The 3D phone test: open "Regrowth 3D test" on a phone, press Play, turn the
   land, read the frame rate under it (bar: 30 a second, turns without a
-  stutter); then approve or not `docs/FRAME-3d.md` option B.
+  stutter); it decides between `docs/FRAME-3d.md` options B and C.
+  Approved subject to it on 2026-12-23.
 
 ## Open faults
 

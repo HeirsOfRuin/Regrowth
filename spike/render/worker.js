@@ -1,7 +1,7 @@
 // The model in a Web Worker: the page never waits on the rules. Each message
 // plays one turn (two seasons) and answers with the land drawn as a bitmap.
-import { createWorld, step } from '../../killgate/sim.js';
-import { POLICIES } from '../../killgate/policies.js';
+import { createWorld, step } from '../../src/engine/index.js';
+import { POLICIES } from '../../sim/policies.js';
 import { pointFields, renderImage } from './land.js';
 
 let w = null, policy = null, size = null;
