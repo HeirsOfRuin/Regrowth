@@ -167,8 +167,17 @@ on. It shows the biomes still in reach for this section and how near each is.
 Tap one and it says, in one plain line per power, what it needs next: "Forest
 needs shade first: sow aspen where the fireweed has taken." The line is read
 off the same function the bots use (`sim/policies.js` gaps), so what it says is
-what the gate measured. Round 9's bot that plays by it wins Ash 60%, Dust 73%,
-Desert 17% (30 seeds, before the round-9 damage tuning).
+what the gate measured. Round 9's bot that plays by it (holds the ground two
+years, then plays for the biome in reach the land grows best) wins Ash 53.5%
+±3.5, Dust 31.5% ±3.3, Desert 38.5% ±3.4 (200 seeds each): as well as a plan
+chosen on turn one on Dust and the Desert, 7 to 10 points less on Ash.
+
+The dial must show what each biome's defining layer would do on this ground,
+not what has grown so far. Round 9 tried a compass of the land's current lean:
+at year 2 every biome in Ash's reach scores zero, and the bot followed the
+list's order on 30 of 30 seeds. Read by what the land would grow, Ash points to
+shrubland every time, and savanna and forest stay in reach for a player who
+chooses them (each wins 63 to 70% chosen at year 2, 30 seeds).
 
 **The palette** shows only plants this ground can take now, each with a dot of
 how well (the suitability function the rules use). A beginner who sows the
@@ -218,7 +227,7 @@ gardener measures that.
 
 | Phase | Delivers | Exit criteria |
 |---|---|---|
-| 1 | Engine moved from `killgate/` by subject; fire by distance; the worker; one section (Ash) playable with the four brushes, the compass and the report; installable | Golden runs identical through the move; the gate reproduced from the engine; a turn on a real phone under 1 s and no long tasks |
+| 1 | Engine moved from `killgate/` by subject; lost ground as a share of each point (KILLGATE round 9, open item 1), then Ash re-tuned and checked at 50 m; fire by distance; the worker; one section (Ash) playable with the four brushes, the compass and the report; installable | Golden runs identical through the move; the gate reproduced from the engine; a turn on a real phone under 1 s and no long tasks |
 | 2 | Calibration round: the author plays Ash | The author's verdict on the look, the brushes, the compass lines |
 | 3 | Dust and Desert; the Trial played out on screen; the world map with neighbours feeding seed | The author wants to play on |
 | 4 | Tutorial on Ash; sound; release | game-release checklist |
@@ -236,6 +245,11 @@ gardener measures that.
    numbers runs before release, not before play.
 4. **Real phones.** Measured on a desktop core with throttling. Phase 1 is
    timed on a real phone before it grows.
+5. **Ash's numbers move with the grid until lost ground is a share.** Every
+   Ash plan wins about 22 points less at 50 m than at 100 m (KILLGATE round
+   9). The engine runs at 100 m, so play matches the gate, but a rule that
+   depends on cell size is a tile-map rule; Phase 1 fixes it before Ash is
+   tuned for the calibration round.
 
 ## 11. Questions for the author (with the default if unanswered)
 

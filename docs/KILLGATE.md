@@ -1,12 +1,314 @@
 # Regrowth: kill gate
 
 Stage 2 for `docs/SPEC.md`. The model, the commands and how to rerun
-everything are in `killgate/README.md`. Run 2026-12-19 to 2026-12-23, eight
-rounds. Round 8 is the result. It builds your answers to round 7 (SPEC,
+everything are in `killgate/README.md`. Run 2026-12-19 to 2026-12-23, nine
+rounds. Round 9 is the result. It builds your answers to round 8 (SPEC,
 Decisions, 2026-12-23) on the biome frame (`docs/FRAME-biomes.md`). Rounds 2 to
-7 are kept below as the record.
+8 are kept below as the record.
 
-## Verdict: three woodlands on Ash by plan; the compass alone does not win
+## Verdict: every section is on its win target; the forward compass plays as well as a fixed plan; the 50 m fault is not fixed; one box is back
+
+Round 9 builds your answers of 2026-12-23 (SPEC, Decisions: "Go with
+recommendations, round 9 and Phase 0 together").
+
+What it shows, 200 seeds a cell unless said:
+- **Each section now sits where you set it.** A good plan on its home section:
+  Dust prairie 31.5% ±3.3, desert prairie 38.5% ±3.4, both inside 30 to 40%.
+  Ash, the tutorial, 60.0 to 64.0% (±3.5) for each of its three biomes. Tuned
+  by each section's starting damage only (your rule); no rule moved for it.
+- **The forward compass plays as well as a fixed plan.** A player who holds the
+  ground for two years, then plays for the biome in reach the land would grow
+  best: Ash 53.5% ±3.5 (shrubland every time), Dust 31.5% ±3.3, desert 38.5%
+  ±3.4. On Dust and the desert it picks prairie every time and plays the same
+  moves as the prairie aim. On Ash it costs 7 to 10 points against an aim
+  chosen on turn one: the two years spent before choosing.
+- **On Ash the choice is the player's.** Each of the three biomes wins 63 to
+  70% once chosen at year 2 (30 seeds each). The compass cannot choose for
+  them early: at year 2 nothing but ground cover has grown, and every biome in
+  reach scores zero. So the forward compass has to show what the land would
+  grow, not what it leans toward now (DESIGN §5).
+- **The 50 m fault is not fixed; it moved.** Round 9's channel fix holds
+  (round 8's gap, lodgepole crowding Ash shrubland, does not show), but every
+  Ash plan now wins about 22 points less at 50 m than at 100 m (100 seeds each; savanna 59% to 37%,
+  shrubland 56% to 34%, forest 57% to 35%, the forward compass 48% to 28%).
+  Traced: water erosion cuts the same soil in channels at both spacings, but
+  at 50 m it cuts it from narrower channel floors, so more single points fall
+  under the 2 mm line. Ash plans finish at 0.09 to 0.10 lost ground against a
+  0.10 bar, so 0.013 more tips a fifth of the seeds. Dust and the desert do
+  not move. Open item 1; it changes how lost ground is counted.
+- **One box is back: lupine on Ash.** Without it the Ash shrubland aim falls
+  from 56.0% to 1.0% (100 seeds, paired), forest from 57.0% to 11.0%, savanna
+  from 59.0% to 12.0%. It is Ash's only nitrogen-fixer in the ground layer.
+  Round 8 had it at "carries it" (66% to 11%); halving Ash's surviving patches,
+  which hold lupine, pushed it under the line. A fault by the frame's rule;
+  open item 2.
+- **The Dust tuning is against a bot that wastes sowings.** Without clover the
+  Dust prairie aim wins 58.0% against 35.0% (100 seeds, paired, +23.0 ±4.2).
+  Clover is 41% of its sowings and holds in none of the runs; the sowings go
+  to grass instead. A better player beats Dust's target. Open item 3.
+
+## Round 9: what was built
+
+1. **Round 8's 50 m fault, traced and fixed in the water rules** (round 8:
+   Ash shrubland 66% at 100 m, 48% at 50 m). A second fault, under it, is
+   open (below, Grid resolution). A channel formed where the water
+   arriving at a point passed a fixed threshold, and the water arriving scales
+   with the cell's width, so a 50 m grid had half the channels and more of the
+   seep in the wrong places. The threshold is now per 100 m of contour width,
+   and the groundwater seep's share is the same at every spacing. Runs at
+   100 m are byte-identical to round 8's before the other changes.
+2. **Saskatoon** (Ash): a second long-lived shrub that birds spread, so
+   chokecherry is no longer the only one. Ash shrubland without chokecherry:
+   38.0% against 56.0% (round 8: 0.0% against 65.0%). Its warm range is 0 to
+   0.4: with a wider one it reached Dust, where the shrubland aim sowed it in
+   place of chokecherry and won 5 of 30 seeds (10 of 30 at 0 to 0.4).
+3. **Root suckers, as a trait.** Aspen seedlings need sun (shade tolerance
+   0.2), but under their own clone they take 0.5. The savanna aim's fit marks
+   suckering trees down, as they close the land without being sown. Ash
+   savanna without ponderosa: 20.0% against 59.0% ("carries it"; round 8: a
+   box). At a lift of 0.7 the forest aim took aspen alone and failed the
+   diversity bar (forest 14 of 30 seeds).
+4. **Beavers, cattail and tamarack are out of the palette** (your decision).
+   The rules still hold them; no plan or gardener can sow or call them, and
+   the inert check skips them.
+5. **The forward compass, as a bot (`reach`).** It opens with the step every
+   aimed plan shares (nitrogen-fixers onto the raw ground most at risk,
+   pollinators, spring rain held), and at year 2 chooses, from the section's
+   reach (Ash: savanna, forest, shrubland; Dust: prairie, shrubland; desert:
+   prairie), the biome whose defining layer the land would grow best. Two
+   earlier forms failed, each found by trace:
+   - Gardening for two years first lost Ash ground it never got back (lost
+     0.11 to 0.13 at the end, over the 0.10 bar; the aimed plan 0.09) and won
+     25.5% ±3.1.
+   - Choosing by the compass's lean at year 2 followed the list's order: 30 of
+     30 seeds took whichever biome came first, in three orders.
+6. **Win targets, by damage only.** Ash: two surviving patches, not four.
+   Dust: starting nitrogen 0.35 to 0.2, its patches 0.4 to 0.25, soil 12 to
+   11 mm. Desert: soil 10 to 12 mm. Each choice is in `killgate/sections.js`
+   with what it was tried against. Dust was set first at nitrogen 0.15 from a
+   60-seed check (32%); at 200 seeds that was 20.5% ±2.9, and 0.2 was set
+   from 200-seed runs.
+
+## Round 9 tables
+
+### Ash (cold, steep, burnt; potential 1.0; two surviving patches)
+
+| Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Nature alone | · | · | · | · | 1.0% ±0.7 | 99.0% ±0.7 | 99.0% ±0.7 | 0.26 | 2.32 | 94.5% ±1.6 |
+| The recipe | · | · | · | · | 44.0% ±3.5 | 56.0% ±3.5 | 17.0% ±2.7 | 0.21 | 4.36 | 0.5% ±0.5 |
+| Prairie aim | · | · | · | 1.5% ±0.9 | 64.0% ±3.4 | 34.5% ±3.4 | 0.0% ±0.5 | 0.09 | 3.06 | 33.5% ±3.3 |
+| Savanna aim | · | **64.0% ±3.4** | · | 1.0% ±0.7 | 35.0% ±3.4 | 0.0% ±0.5 | 0.0% ±0.5 | 0.09 | 5.18 | 0.0% ±0.5 |
+| Forest aim | · | · | **61.5% ±3.4** | · | 38.5% ±3.4 | 0.0% ±0.5 | 0.0% ±0.5 | 0.09 | 3.46 | 8.0% ±1.9 |
+| Shrubland aim | · | · | · | **60.0% ±3.5** | 38.5% ±3.4 | 1.5% ±0.9 | 0.0% ±0.5 | 0.09 | 3.91 | 0.0% ±0.5 |
+| The gardener | · | · | · | · | 8.5% ±2.0 | 91.5% ±2.0 | 85.0% ±2.5 | 0.25 | 5.86 | 0.0% ±0.5 |
+| Compass gardener | · | · | · | · | 22.5% ±3.0 | 77.5% ±3.0 | 46.5% ±3.5 | 0.23 | 5.44 | 0.5% ±0.5 |
+| Compass gardener, with a map | · | · | · | · | 58.5% ±3.5 | 41.5% ±3.5 | 21.5% ±2.9 | 0.21 | 5.70 | 0.0% ±0.5 |
+| Forward compass | · | · | · | 53.5% ±3.5 | 45.5% ±3.5 | 1.0% ±0.7 | 0.0% ±0.5 | 0.10 | 3.85 | 0.0% ±0.5 |
+
+### Dust (plains, windy; potential 0.85)
+
+| Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Nature alone | · | · | · | · | 47.5% ±3.5 | 52.5% ±3.5 | 49.5% ±3.5 | 0.19 | 2.27 | 92.5% ±1.9 |
+| The recipe | 9.5% ±2.1 | · | · | 0.5% ±0.5 | 40.5% ±3.5 | 49.5% ±3.5 | 36.0% ±3.4 | 0.17 | 3.58 | 12.5% ±2.3 |
+| Prairie aim | **31.5% ±3.3** | · | · | · | 42.0% ±3.5 | 26.5% ±3.1 | 13.0% ±2.4 | 0.09 | 4.66 | 0.0% ±0.5 |
+| Savanna aim | 15.5% ±2.6 | · | · | · | 55.0% ±3.5 | 29.5% ±3.2 | 12.5% ±2.3 | 0.10 | 4.07 | 0.0% ±0.5 |
+| Forest aim | · | · | · | · | 28.0% ±3.2 | 72.0% ±3.2 | 12.5% ±2.3 | 0.10 | 4.04 | 0.0% ±0.5 |
+| Shrubland aim | 2.0% ±1.0 | · | · | **18.0% ±2.7** | 43.5% ±3.5 | 36.5% ±3.4 | 8.0% ±1.9 | 0.06 | 3.64 | 0.0% ±0.5 |
+| The gardener | 0.5% ±0.5 | · | · | 2.0% ±1.0 | 21.5% ±2.9 | 76.0% ±3.0 | 18.5% ±2.7 | 0.13 | 5.93 | 0.0% ±0.5 |
+| Compass gardener | 17.0% ±2.7 | · | · | 1.0% ±0.7 | 47.0% ±3.5 | 35.0% ±3.4 | 14.5% ±2.5 | 0.11 | 5.50 | 0.0% ±0.5 |
+| Compass gardener, with a map | 2.5% ±1.1 | · | · | 2.0% ±1.0 | 57.5% ±3.5 | 38.0% ±3.4 | 8.5% ±2.0 | 0.09 | 5.50 | 0.0% ±0.5 |
+| Forward compass | 31.5% ±3.3 | · | · | · | 42.0% ±3.5 | 26.5% ±3.1 | 13.0% ±2.4 | 0.09 | 4.66 | 0.0% ±0.5 |
+
+### Desert (hot basin; potential 0.55; diversity bar 1.8)
+
+| Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Nature alone | 2.0% ±1.0 | · | · | · | 23.0% ±3.0 | 75.0% ±3.1 | 0.0% ±0.5 | 0.03 | 2.77 | 0.0% ±0.5 |
+| The recipe | · | · | · | · | 16.0% ±2.6 | 84.0% ±2.6 | 0.0% ±0.5 | 0.02 | 2.98 | 0.0% ±0.5 |
+| Prairie aim | **38.5% ±3.4** | · | · | · | 17.0% ±2.7 | 44.5% ±3.5 | 0.0% ±0.5 | 0.00 | 3.03 | 0.0% ±0.5 |
+| Savanna aim | 1.0% ±0.7 | · | · | · | 17.0% ±2.7 | 82.0% ±2.7 | 0.5% ±0.5 | 0.02 | 3.60 | 0.0% ±0.5 |
+| Forest aim | 1.0% ±0.7 | · | · | · | 17.5% ±2.7 | 81.5% ±2.7 | 0.0% ±0.5 | 0.01 | 3.38 | 0.0% ±0.5 |
+| Shrubland aim | 19.5% ±2.8 | · | · | · | 21.0% ±2.9 | 59.5% ±3.5 | 0.0% ±0.5 | 0.00 | 3.07 | 0.0% ±0.5 |
+| The gardener | 2.5% ±1.1 | · | · | · | 21.5% ±2.9 | 76.0% ±3.0 | 0.0% ±0.5 | 0.00 | 3.11 | 0.0% ±0.5 |
+| Compass gardener | 2.5% ±1.1 | · | · | · | 22.0% ±2.9 | 75.5% ±3.0 | 0.0% ±0.5 | 0.01 | 3.36 | 0.0% ±0.5 |
+| Compass gardener, with a map | 1.5% ±0.9 | · | · | · | 21.5% ±2.9 | 77.0% ±3.0 | 0.0% ±0.5 | 0.00 | 3.40 | 0.0% ±0.5 |
+| Forward compass | 38.5% ±3.4 | · | · | · | 17.0% ±2.7 | 44.5% ±3.5 | 0.0% ±0.5 | 0.00 | 3.03 | 0.0% ±0.5 |
+
+The forward compass on Dust and the desert plays exactly the prairie aim's
+moves (it picks prairie on every seed), so its rows match to the run.
+
+### What each power is worth (100 seeds, the same seeds, one power removed)
+
+| Variant | Ash forest | Ash savanna | Ash shrubland | Dust prairie | Dust shrubland | Desert prairie |
+|---|---|---|---|---|---|---|
+| all powers | 57.0% ±5.0 | 59.0% ±4.9 | 56.0% ±5.0 | 35.0% ±4.8 | 20.0% ±4.0 | 42.0% ±4.9 |
+| no rain | 3.0% ±1.7 (-54.0 ±5.0) | 3.0% ±1.7 (-56.0 ±5.0) | 2.0% ±1.4 (-54.0 ±5.2) | 38.0% ±4.9 (+3.0 ±3.0, noise) | 18.0% ±3.8 (-2.0 ±3.8, noise) | 34.0% ±4.7 (-8.0 ±3.4) |
+| no holding rain back | 44.0% ±5.0 (-13.0 ±3.9) | 44.0% ±5.0 (-15.0 ±4.4) | 39.0% ±4.9 (-17.0 ±4.5) | 38.0% ±4.9 (+3.0 ±3.0, noise) | 18.0% ±3.8 (-2.0 ±3.8, noise) | 34.0% ±4.7 (-8.0 ±3.4) |
+| no seed | 0.0% ±1.0 (-57.0 ±5.0) | 0.0% ±1.0 (-59.0 ±4.9) | 0.0% ±1.0 (-56.0 ±5.0) | 0.0% ±1.0 (-35.0 ±4.8) | 0.0% ±1.0 (-20.0 ±4.0) | 31.0% ±4.6 (-11.0 ±3.1) |
+| no wetland pockets sown | 24.0% ±4.3 (-33.0 ±4.7) | 36.0% ±4.8 (-23.0 ±4.5) | 29.0% ±4.5 (-27.0 ±4.7) | 35.0% ±4.8 (+0.0 ±2.5, noise) | 17.0% ±3.8 (-3.0 ±3.6, noise) | 40.0% ±4.9 (-2.0 ±1.4, noise) |
+| no call | 55.0% ±5.0 (-2.0 ±1.4, noise) | 62.0% ±4.9 (+3.0 ±2.2, noise) | 53.0% ±5.0 (-3.0 ±1.7, noise) | 20.0% ±4.0 (-15.0 ±4.4) | 17.0% ±3.8 (-3.0 ±2.6, noise) | 28.0% ±4.5 (-14.0 ±3.8) |
+| no powers | 0.0% ±1.0 (-57.0 ±5.0) | 0.0% ±1.0 (-59.0 ±4.9) | 0.0% ±1.0 (-56.0 ±5.0) | 0.0% ±1.0 (-35.0 ±4.8) | 0.0% ±1.0 (-20.0 ±4.0) | 0.0% ±1.0 (-42.0 ±5.0) |
+
+On Dust, rain is noise, as in round 8; the call (pollinators and grazers)
+carries the prairie (-15.0 ±4.4).
+
+### Rule settings (100 seeds, the same seeds; paired change against the base)
+
+| Section | Aim | base | no crown limit | no sapling shade | no water table |
+|---|---|---|---|---|---|
+| ash | forest | 57.0% ±5.0 | 0.0% ±1.0 (-57.0) | 11.0% ±3.1 (-46.0) | 0.0% ±1.0 (-57.0) |
+| ash | savanna | 59.0% ±4.9 | 0.0% ±1.0 (-59.0) | 3.0% ±1.7 (-56.0) | 48.0% ±5.0 (-11.0, noise) |
+| ash | shrubland | 56.0% ±5.0 | 41.0% ±4.9 (-15.0) | 54.0% ±5.0 (-2.0, noise) | 90.0% ±3.0 (+34.0) |
+| dust | prairie | 35.0% ±4.8 | 35.0% ±4.8 (+0.0, noise) | 35.0% ±4.8 (+0.0, noise) | 36.0% ±4.8 (+1.0, noise) |
+| dust | shrubland | 20.0% ±4.0 | 19.0% ±3.9 (-1.0, noise) | 20.0% ±4.0 (+0.0, noise) | 16.0% ±3.7 (-4.0, noise) |
+| desert | prairie | 42.0% ±4.9 | 42.0% ±4.9 (+0.0, noise) | 42.0% ±4.9 (+0.0, noise) | 44.0% ±5.0 (+2.0, noise) |
+
+The water table is new to this table. On Ash shrubland, turning it off lifts
+the aim from 56% to 90%, most likely because wet ground feeds trees that crowd
+the shrubs (round 8's trace found lodgepole doing that; not traced this round).
+It holds up the forest (0% without it). A rule that helps one
+biome and hurts another on the same slope is what the frame asks for; noted,
+not a fault.
+
+### Not a checklist (100 seeds; each species the winning aim sowed, taken away)
+
+| Section | Aim | Species taken away | Won with it | Won without | Change (paired) | Verdict |
+|---|---|---|---|---|---|---|
+| ash | forest | ceanothus (41% of sowings) | 57.0% ±5.0 | 57.0% ±5.0 | +0.0 ±1.4 | within noise |
+| ash | forest | aspen (26% of sowings) | 57.0% ±5.0 | 40.0% ±4.9 | -17.0 ±4.0 | lowers it |
+| ash | forest | lupine (12% of sowings) | 57.0% ±5.0 | 11.0% ±3.1 | -46.0 ±5.0 | carries it |
+| ash | forest | sedge (11% of sowings) | 57.0% ±5.0 | 28.0% ±4.5 | -29.0 ±4.6 | carries it |
+| ash | forest | caragana (6% of sowings) | 57.0% ±5.0 | 56.0% ±5.0 | -1.0 ±1.0 | within noise |
+| ash | forest | lodgepole (4% of sowings) | 57.0% ±5.0 | 47.0% ±5.0 | -10.0 ±3.0 | lowers it |
+| ash | savanna | ponderosa (31% of sowings) | 59.0% ±4.9 | 20.0% ±4.0 | -39.0 ±5.3 | carries it |
+| ash | savanna | wildrye (25% of sowings) | 59.0% ±4.9 | 56.0% ±5.0 | -3.0 ±1.7 | within noise |
+| ash | savanna | lupine (21% of sowings) | 59.0% ±4.9 | 12.0% ±3.2 | -47.0 ±5.2 | carries it |
+| ash | savanna | sedge (15% of sowings) | 59.0% ±4.9 | 39.0% ±4.9 | -20.0 ±4.7 | lowers it |
+| ash | savanna | fireweed (6% of sowings) | 59.0% ±4.9 | 59.0% ±4.9 | +0.0 ±1.4 | within noise |
+| ash | shrubland | ceanothus (67% of sowings) | 56.0% ±5.0 | 57.0% ±5.0 | +1.0 ±2.7 | within noise |
+| ash | shrubland | lupine (11% of sowings) | 56.0% ±5.0 | 1.0% ±1.0 | -55.0 ±5.0 | **required: fault** |
+| ash | shrubland | sedge (11% of sowings) | 56.0% ±5.0 | 27.0% ±4.4 | -29.0 ±4.6 | carries it |
+| ash | shrubland | chokecherry (4% of sowings) | 56.0% ±5.0 | 38.0% ±4.9 | -18.0 ±4.4 | lowers it |
+| ash | shrubland | saskatoon (3% of sowings) | 56.0% ±5.0 | 44.0% ±5.0 | -12.0 ±4.8 | lowers it |
+| dust | prairie | clover (41% of sowings) | 35.0% ±4.8 | 58.0% ±4.9 | +23.0 ±4.2 | raises it |
+| dust | prairie | bluestem (41% of sowings) | 35.0% ±4.8 | 39.0% ±4.9 | +4.0 ±2.0 | raises it |
+| dust | prairie | sedge (15% of sowings) | 35.0% ±4.8 | 34.0% ±4.7 | -1.0 ±2.2 | within noise |
+| dust | shrubland | caragana (49% of sowings) | 20.0% ±4.0 | 14.0% ±3.5 | -6.0 ±3.1 | within noise |
+| dust | shrubland | sage (20% of sowings) | 20.0% ±4.0 | 18.0% ±3.8 | -2.0 ±4.7 | within noise |
+| dust | shrubland | chokecherry (16% of sowings) | 20.0% ±4.0 | 5.0% ±2.2 | -15.0 ±3.6 | carries it |
+| dust | shrubland | sedge (10% of sowings) | 20.0% ±4.0 | 18.0% ±3.8 | -2.0 ±2.0 | within noise |
+| dust | shrubland | clover (4% of sowings) | 20.0% ±4.0 | 23.0% ±4.2 | +3.0 ±3.6 | within noise |
+| desert | prairie | grama (46% of sowings) | 42.0% ±4.9 | 37.0% ±4.8 | -5.0 ±2.2 | lowers it |
+| desert | prairie | bgrama (32% of sowings) | 42.0% ±4.9 | 44.0% ±5.0 | +2.0 ±1.4 | within noise |
+| desert | prairie | sedge (15% of sowings) | 42.0% ±4.9 | 42.0% ±4.9 | +0.0 ±0.0 | within noise |
+| desert | prairie | mesquite (7% of sowings) | 42.0% ±4.9 | 41.0% ±4.9 | -1.0 ±1.0 | within noise |
+
+- **Lupine (Ash, all three aims): a box again.** It is Ash's only nitrogen-
+  fixer in the ground layer. Without it the shrubland aim sows caragana first,
+  ground cover at year 4 is 0.14 against 0.29, and the run ends at 0.127 lost
+  ground, over the 0.10 bar (trace). Round 8 had it at "carries it"
+  (66% to 11%); Ash's surviving patches went from four to two this round, and
+  they hold lupine. A bot fallback (sow ground grass where no ground fixer is
+  left) made it worse: 0 of 40 seeds on all three aims. The role is empty, not
+  the bot.
+- **Clover (Dust prairie) raises the win when taken away** (+23.0 ±4.2). The
+  aim keeps sowing it after nitrogen has recovered; it holds in no run. Without
+  it the same sowings go to bluestem and fireweed, and diversity ends higher
+  (5.x against 4.x, seed 5). A bot fault: it sows fixers by habit, not by need.
+- **Ponderosa and chokecherry are no longer boxes** (round 8: both required).
+  Root suckers and saskatoon did it.
+
+### Grid resolution (100 seeds, 100 m against 50 m, the same seeds)
+
+| Section | Policy | Restored 100 m | Restored 50 m | Gap | Noise floor | Biome agrees | Compass gap, its aim (paired) | Lost-ground gap (paired) |
+|---|---|---|---|---|---|---|---|---|
+| ash | compass+map | 0.0% | 0.0% | +0.0 | 2.8 | 61% | +0.038 ±0.013 (real) | +0.002 ±0.001 |
+| ash | compass | 0.0% | 0.0% | +0.0 | 2.8 | 73% | +0.026 ±0.010 (real) | -0.002 ±0.001 |
+| ash | forest | 57.0% | 35.0% | -22.0 **beyond noise** | 13.7 | 76% | +0.001 ±0.003 | +0.013 ±0.001 (real) |
+| ash | gardener | 0.0% | 0.0% | +0.0 | 2.8 | 90% | -0.019 ±0.009 (real) | -0.004 ±0.001 (real) |
+| ash | nature | 0.0% | 0.0% | +0.0 | 2.8 | 99% | +0.019 ±0.006 (real) | -0.003 ±0.001 (real) |
+| ash | prairie | 3.0% | 2.0% | -1.0 | 4.4 | 79% | -0.020 ±0.004 (real) | +0.012 ±0.001 (real) |
+| ash | reach | 48.0% | 28.0% | -20.0 **beyond noise** | 13.4 | 78% | -0.021 ±0.007 (real) | +0.011 ±0.001 (real) |
+| ash | recipe | 0.0% | 0.0% | +0.0 | 2.8 | 61% | -0.015 ±0.016 | -0.009 ±0.002 (real) |
+| ash | savanna | 59.0% | 37.0% | -22.0 **beyond noise** | 13.8 | 78% | -0.013 ±0.006 (real) | +0.014 ±0.001 (real) |
+| ash | shrubland | 56.0% | 34.0% | -22.0 **beyond noise** | 13.7 | 74% | -0.017 ±0.008 (real) | +0.012 ±0.001 (real) |
+| desert | compass+map | 0.0% | 0.0% | +0.0 | 2.8 | 100% | +0.001 ±0.001 | -0.001 ±0.000 (real) |
+| desert | compass | 1.0% | 1.0% | +0.0 | 2.8 | 100% | -0.000 ±0.001 | -0.002 ±0.001 (real) |
+| desert | gardener | 1.0% | 1.0% | +0.0 | 2.8 | 95% | +0.001 ±0.003 | +0.000 ±0.000 |
+| desert | nature | 0.0% | 1.0% | +1.0 | 2.8 | 97% | +0.004 ±0.001 (real) | -0.008 ±0.001 (real) |
+| desert | prairie | 42.0% | 43.0% | +1.0 | 14.0 | 97% | +0.026 ±0.003 (real) | -0.000 ±0.000 |
+| desert | reach | 42.0% | 43.0% | +1.0 | 14.0 | 97% | +0.026 ±0.003 (real) | -0.000 ±0.000 |
+| desert | recipe | 0.0% | 0.0% | +0.0 | 2.8 | 94% | +0.005 ±0.001 (real) | +0.000 ±0.001 |
+| dust | compass+map | 4.0% | 6.0% | +2.0 | 6.2 | 79% | -0.004 ±0.009 | +0.001 ±0.002 |
+| dust | compass | 19.0% | 19.0% | +0.0 | 11.1 | 75% | -0.000 ±0.013 | +0.007 ±0.003 (real) |
+| dust | forest | 0.0% | 0.0% | +0.0 | 2.8 | 95% | -0.003 ±0.002 | +0.005 ±0.002 (real) |
+| dust | gardener | 1.0% | 3.0% | +2.0 | 4.0 | 78% | +0.009 ±0.012 | +0.003 ±0.003 |
+| dust | nature | 0.0% | 0.0% | +0.0 | 2.8 | 100% | +0.010 ±0.005 (real) | +0.002 ±0.001 (real) |
+| dust | prairie | 35.0% | 38.0% | +3.0 | 13.6 | 85% | +0.005 ±0.009 | +0.003 ±0.003 |
+| dust | reach | 35.0% | 38.0% | +3.0 | 13.6 | 85% | +0.005 ±0.009 | +0.003 ±0.003 |
+| dust | recipe | 9.0% | 10.0% | +1.0 | 8.3 | 88% | -0.003 ±0.011 | +0.002 ±0.001 |
+| dust | savanna | 17.0% | 17.0% | +0.0 | 10.6 | 91% | +0.003 ±0.002 | +0.005 ±0.002 (real) |
+| dust | shrubland | 22.0% | 24.0% | +2.0 | 11.9 | 73% | +0.018 ±0.013 | +0.003 ±0.001 (real) |
+
+**4 of 27 restored rates move beyond noise, all on Ash, all by lost ground.**
+- Every seed that wins at 100 m and fails at 50 m fails on lost ground (20 of
+  22 savanna flips; 23 of 24 shrubland; 23 of 23 forest; 21 of 21 compass).
+- The cause, by switching each rule off at both spacings (Ash savanna, 24
+  seeds): water erosion off closes the gap exactly (lost-ground gap 0.000;
+  23 and 23 restored). Wind erosion off (0.016) and fire off (0.017) leave it.
+- Where: 95% of newly lost ground is in channels at both spacings (12 seeds).
+  Channels cut about the same soil at both (mean erosion over the section 8.98
+  mm at 100 m, 8.57 at 50 m), but at 50 m it comes from fewer points: channel
+  points erode 21.8 mm against 19.4. Averaged over 75 m, lost ground matches
+  (0.025 against 0.028); point by point it does not (0.105 against 0.087).
+- So the grid resolves a channel floor more sharply, and "lost" is a yes or no
+  per point. Spreading each channel's cut over 50 or 75 m of bank (tried, 24
+  seeds) loses more ground at both spacings and widens the gap (0.029).
+- Round 8's 50 m gap (lodgepole crowding Ash shrubland, so the shrubs fell
+  short of the compass bar) does not show: 1 of 24 shrubland flips is on the
+  compass. This fault was under it, and shows now because Ash's damage tuning
+  put every Ash plan at the lost bar.
+
+### What round 9 said
+
+1. **The targets hold at 100 m.** Each home section's good plan wins inside
+   the range you set, by damage alone.
+2. **The compass can be a guide, not a recipe.** A player who only follows
+   "the biome in reach this land would grow best" wins as often as one who
+   picked the right plan on turn one, except on Ash, where two years of
+   waiting cost 7 to 10 points. The compass needs one thing the model already
+   has: what each biome's defining layer would do on this ground, not what has
+   grown so far (DESIGN §5).
+3. **"Lost ground" is counted per grid point, and that is a tile-map rule.** A
+   gully is narrower than a 100 m cell. Counting a point as lost or not makes
+   the answer depend on the cell size. It has to become a share: each point
+   holds how much of its area is cut below the line, with a gully's width in
+   metres.
+4. **Thin palettes make boxes; this round it is Ash's ground-layer
+   nitrogen.** The fix, again, is a second species in the role.
+
+### Round 9 open items
+
+| # | Item | Recommendation |
+|---|---|---|
+| 1 | **The 50 m fault**: every Ash plan wins about 22 points less at 50 m (lost ground counted per point). | Change the rule: lost ground becomes a share of each point, from a gully width in metres, so a 30 m gully is 30% of a 100 m point and 60% of a 50 m one. Build it first in Phase 1's engine, then re-tune Ash's damage and re-measure Ash at both spacings. The other numbers stand: Dust and the desert do not move. |
+| 2 | **Lupine is a box on Ash** (all three aims; shrubland 56% to 1%). | Add a second native ground-layer legume to Ash (a vetch or milkvetch; from memory, unchecked), the same fix that cleared chokecherry and ponderosa. |
+| 3 | **The Dust prairie bot oversows clover** (+23 points without it), so a better player beats Dust's target (58%, 100 seeds). | Fix the bot (fixers only while nitrogen is short), then re-tune Dust's damage to the target against the better bot. |
+
+No decision needed, carried to Phase 1:
+- Fire spreads to the eight grid neighbours; it should spread by distance in
+  metres (the fire grid-shape fault). It moved nothing this round (fire off
+  leaves the 50 m gap).
+- Wind erosion runs along grid rows; it should use fetch in metres.
+- `burned` is a count of fires a point saw; it should be seasons since fire.
+- Dust savanna is still 0%: bur oak grows too slowly there. Dust's reach is
+  prairie and shrubland.
+
+## Round 8 record (superseded by round 9)
+
+### Round 8 verdict: three woodlands on Ash by plan; the compass alone does not win
 
 Round 8 builds your answers of 2026-12-23 (SPEC, Decisions: "Go with
 recommendations").
@@ -59,7 +361,7 @@ no decision.
 | A simple player can win something on every section | **Fail.** Gardener: Ash 0.0%, Dust 1.5%, desert 1.5%. Compass gardener: 0.0%, 9.0%, 1.5%. |
 | Results hold at 50 m | **Fault.** 2 of 27 beyond noise: Ash shrubland (rules), Dust compass gardener (bot). |
 
-## Round 8: what was built
+### Round 8: what was built
 
 Rules (all species traits from memory, unchecked):
 - **Lodgepole pine on Ash.** Its cones open in fire, so a burn reseeds it
@@ -94,9 +396,9 @@ Tried and not kept, each 30 seeds, within noise on all six cells: wetland
 pockets that vary their plants (to bring in cattail and tamarack), calling
 beavers, and a compass gardener that also waters.
 
-## Round 8 tables
+### Round 8 tables
 
-### Ash (cold, steep, burnt; potential 1.0)
+#### Ash (cold, steep, burnt; potential 1.0)
 
 | Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -110,7 +412,7 @@ beavers, and a compass gardener that also waters.
 | Compass gardener | · | · | · | · | 58.0% ±3.5 | 42.0% ±3.5 | 13.5% ±2.4 | 0.19 | 4.81 | 0.0% ±0.5 |
 | Compass gardener, with a map | · | · | · | · | 66.5% ±3.3 | 33.5% ±3.3 | 3.0% ±1.2 | 0.17 | 5.44 | 0.0% ±0.5 |
 
-### Dust (plains, windy; potential 0.85)
+#### Dust (plains, windy; potential 0.85)
 
 | Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -124,7 +426,7 @@ beavers, and a compass gardener that also waters.
 | Compass gardener | 0.5% ±0.5 | · | · | 8.5% ±2.0 | 63.5% ±3.4 | 27.5% ±3.2 | 0.5% ±0.5 | 0.01 | 5.34 | 0.0% ±0.5 |
 | Compass gardener, with a map | · | 1.0% ±0.7 | · | 7.5% ±1.9 | 52.5% ±3.5 | 39.0% ±3.4 | 0.0% ±0.5 | 0.01 | 5.35 | 0.0% ±0.5 |
 
-### Desert (hot basin; potential 0.55; diversity bar 1.8)
+#### Desert (hot basin; potential 0.55; diversity bar 1.8)
 
 | Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -138,7 +440,7 @@ beavers, and a compass gardener that also waters.
 | Compass gardener | 1.5% ±0.9 | · | · | · | 17.0% ±2.7 | 81.5% ±2.7 | 0.5% ±0.5 | 0.02 | 3.47 | 0.0% ±0.5 |
 | Compass gardener, with a map | 1.0% ±0.7 | · | · | · | 17.0% ±2.7 | 82.0% ±2.7 | 0.5% ±0.5 | 0.01 | 3.52 | 0.0% ±0.5 |
 
-### What each power is worth (100 seeds, the same seeds, one power removed)
+#### What each power is worth (100 seeds, the same seeds, one power removed)
 
 Seeding in patches instead of lines is left out: lines are laid only on windy
 land, and it moved no cell beyond noise.
@@ -153,7 +455,7 @@ land, and it moved no cell beyond noise.
 | no call | 75.0% ±4.3 (-1.0 ±1.7, noise) | 84.0% ±3.7 (-2.0 ±1.4, noise) | 61.0% ±4.9 (-5.0 ±2.6, noise) | 42.0% ±4.9 (-35.0 ±5.4) | 34.0% ±4.7 (-1.0 ±1.0, noise) | 20.0% ±4.0 (-11.0 ±3.5) |
 | no powers | 0.0% ±1.0 (-76.0 ±4.3) | 0.0% ±1.0 (-86.0 ±3.5) | 0.0% ±1.0 (-66.0 ±4.8) | 0.0% ±1.0 (-77.0 ±4.2) | 0.0% ±1.0 (-35.0 ±4.8) | 1.0% ±1.0 (-30.0 ±4.6) |
 
-### Rule settings (100 seeds, the same seeds; paired change against the base)
+#### Rule settings (100 seeds, the same seeds; paired change against the base)
 
 | Section | Aim | base | no crown limit | crown 3 | crown 6 | no sapling shade |
 |---|---|---|---|---|---|---|
@@ -169,7 +471,7 @@ with crowns of 6, the forest aim closes the land, but as one tree (aspen) too
 poor in species for the bar: diversity 1.7 to 2.7 against 3.0 (20 seeds,
 before lodgepole matured at 7).
 
-### Not a checklist (100 seeds; each species the winning aim sowed, taken away)
+#### Not a checklist (100 seeds; each species the winning aim sowed, taken away)
 
 | Section | Aim | Species taken away | Won with it | Won without | Change (paired) | Verdict |
 |---|---|---|---|---|---|---|
@@ -216,7 +518,7 @@ before lodgepole matured at 7).
   of 30 seeds without chokecherry and 23 of 30 without saskatoon (30 seeds, not
   built).
 
-### Grid resolution (100 seeds, 100 m against 50 m, the same seeds)
+#### Grid resolution (100 seeds, 100 m against 50 m, the same seeds)
 
 | Section | Policy | Restored 100 m | Restored 50 m | Gap | Noise floor | Biome agrees | Compass gap, its aim (paired) | Lost-ground gap (paired) |
 |---|---|---|---|---|---|---|---|---|
@@ -263,7 +565,7 @@ before lodgepole matured at 7).
   grid point, so its choices move with the grid. The plain gardener, the same
   way, did not move (2% and 2%).
 
-## What round 8 says
+### What round 8 said
 
 1. **The model now does what you asked of it on Ash.** One burnt cold slope
    becomes open pine woodland, closed forest or berry shrubland by what the
@@ -282,7 +584,7 @@ before lodgepole matured at 7).
    only one species fills on a section: the open fire-proof tree, the
    bird-spread shrub. The fix is a second species in the role, not a rule.
 
-## Open, for your decision
+### Round 8 open items (answered 2026-12-23; built in round 9)
 
 | # | Item | Recommendation |
 |---|---|---|

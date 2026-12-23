@@ -269,3 +269,22 @@ three victories by what the player does) now holds on Ash.
   this frame puts on screen should show the biomes in reach and what each
   needs.
 
+
+## What round 9 changed, and what it found
+
+Round 9 (`docs/KILLGATE.md`, 200 seeds a cell) builds the author's answers of
+2026-12-23: a forward compass, win targets by damage, beavers, cattail and
+tamarack out of the palette. It adds saskatoon and a root-sucker trait (aspen).
+
+- **Reached, at the win targets:** prairie (Dust 31.5%, desert 38.5%), savanna
+  (Ash 64.0%), forest (Ash 61.5%), shrubland (Ash 60.0%, Dust 18.0%).
+- **Three a section:** Ash still three. Dust two, the desert one.
+- **Required species:** lupine (Ash shrubland, 56% to 1%), the one ground-layer
+  nitrogen-fixer on Ash, once Ash had two surviving patches, not four.
+  Ponderosa and chokecherry are no longer boxes.
+- **The forward compass** (the biome in reach the land would grow best) wins
+  as often as a plan chosen on turn one on Dust and the desert, and 7 to 10
+  points less on Ash.
+- **Not continuous yet:** every Ash plan wins about 22 points less at 50 m,
+  because lost ground is counted per grid point and a gully is narrower than a
+  point. Round 9's open item 1.
