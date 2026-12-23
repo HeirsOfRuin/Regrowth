@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regrowth: rendering spike</title>
+<style>
+  :root { --bg: #f3efe6; --ink: #2f2b26; --mute: #7b7368; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 14px 16px 6px; }
+  h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: 0.01em; }
+  .sub { color: var(--mute); font-size: 13px; }
+  figure { margin: 10px 0 18px; }
+  canvas { display: block; width: 100vw; max-width: 720px; aspect-ratio: 5 / 3; }
+  figcaption { padding: 6px 16px 0; font-size: 13px; color: var(--mute); display: flex; justify-content: space-between; }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  #m { padding: 4px 16px 24px; font-size: 12px; color: var(--mute); }
+</style>
+</head>
+<body>
+<header><h1 id="t">Regrowth</h1><div class="sub" id="s"></div></header>
+<main id="frames"></main>
+<div id="m"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

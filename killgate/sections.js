@@ -1,4 +1,4 @@
-// Regrowth kill gate: the data. Three sections (Ash, Dust, Desert), 25 species as
+// Regrowth kill gate: the data. Three sections (Ash, Dust, Desert), 26 species as
 // trait profiles, five animals, four biomes and wetland pockets. Every number here is judgement, not
 // sourced (see docs/SPEC.md). Species and their habits are real but from memory,
 // unchecked.
@@ -80,7 +80,8 @@ const FORM = {
 
 const sp = (name, form, home, o = {}) => ({ name, home, ...FORM[form], ...o });
 
-// 25 species: 10 ground, 7 shrub, 8 canopy (lodgepole pine joins in round 8). home: the sections whose land holds
+// 26 species: 10 ground, 8 shrub, 8 canopy (lodgepole pine joins in round 8,
+// saskatoon in round 9; cattail and tamarack are out of the player's palette). home: the sections whose land holds
 // it (its edges and refugia). Caragana is not native; it is the classic
 // prairie shelterbelt shrub.
 export const SPECIES = {
@@ -96,11 +97,22 @@ export const SPECIES = {
   fireweed: sp('fireweed', 'fixer', ['ash'], { warm: [0.0, 0.5], fix: 0, mort: 0.05, r: 0.9, est: 0.6, nitNeed: 0.2, soilNeed: 2, sigma0: 90, sigmaW: 10, drift: 12, flower: 1.2, fireTol: 0.6, shadeTol: 0.2, polDep: 0.5, forage: 0.4 }),
   // Ground: wetland
   sedge: sp('sedge', 'wetland', ['ash', 'dust'], { warm: [0.0, 1.0], wMin: 0.7, wOpt: 1.4, r: 0.6, forage: 0.5 }),
-  cattail: sp('cattail', 'wetland', ['dust', 'desert'], { warm: [0.15, 1.0], wMin: 0.9, wOpt: 1.8, r: 0.9, sigma0: 80, sigmaW: 10, drift: 15, forage: 0.2, height: 2 }),
+  // Round 9 (the author, 2026-12-23): cattail, tamarack and beavers leave the
+  // player's palette until a section where wetland carries the plan; in eight
+  // rounds no plan used them (palette: false: no plan sows or calls them).
+  cattail: sp('cattail', 'wetland', ['dust', 'desert'], { palette: false, warm: [0.15, 1.0], wMin: 0.9, wOpt: 1.8, r: 0.9, sigma0: 80, sigmaW: 10, drift: 15, forage: 0.2, height: 2 }),
   // Shrubs
   sage: sp('big sagebrush', 'shrub', ['desert'], { warm: [0.35, 0.7], r: 0.4, wMin: 0.12, wOpt: 0.5, droughtSens: 0.1, root: 1.6, fireTol: 0.02, fuel: 0.12, ladder: 0.8, forage: 0.1, fruit: 0, flower: 0.1, polDep: 0, bird: 0, sigma0: 30, sigmaW: 1.5, soilNeed: 4, nitNeed: 0.1 }),
   creosote: sp('creosote bush', 'shrub', ['desert'], { warm: [0.7, 1.0], r: 0.15, est: 0.2, wMin: 0.1, wOpt: 0.5, droughtSens: 0.05, root: 1.6, fireTol: 0.1, fuel: 0.02, ladder: 0.3, forage: 0, fruit: 0, flower: 0.4, polDep: 0.3, bird: 0, sigma0: 25, soilNeed: 2, nitNeed: 0.05, height: 2 }),
   mesquite: sp('honey mesquite', 'shrub', ['desert'], { warm: [0.6, 1.0], r: 0.2, fix: 0.5, root: 1.6, reach: 1, drink: 0.5, wMin: 0.1, wOpt: 0.5, droughtSens: 0.05, fireTol: 0.6, forage: 0.3, fruit: 0.6, bird: 0.6, height: 4, soilNeed: 3, nitNeed: 0 }),
+  // Round 9: saskatoon, a second long-lived shrub that birds spread on Ash.
+  // Without it chokecherry was a required box for Ash shrubland (66% to 0%, 100
+  // seeds): snowbrush, the shrub sown most, fades without fire. From memory:
+  // native to the northern plains and the mountain west, hardy, bird-spread.
+  // The model keeps it to cold land (warm to 0.4): on dry Dust the shrubland
+  // aim sowed it in place of chokecherry, and it grew half as well (Dust
+  // shrubland 5 of 30 seeds against 10). On the plains chokecherry plays it.
+  saskatoon: sp('saskatoon', 'shrub', ['ash'], { warm: [0.0, 0.4], fruit: 1, bird: 0.7, fireTol: 0.5, forage: 0.5, wMin: 0.15, wOpt: 0.55, droughtSens: 0.3, flower: 0.8 }),
   chokecherry: sp('chokecherry', 'shrub', ['dust'], { warm: [0.1, 0.7], fruit: 1, bird: 0.7, fireTol: 0.5, forage: 0.4, wMin: 0.12, wOpt: 0.55, droughtSens: 0.3, flower: 0.8 }),
   caragana: sp('caragana', 'shrub', ['dust'], { warm: [0.1, 0.7], r: 0.6, est: 0.5, fix: 0.6, droughtSens: 0.1, wMin: 0.08, wOpt: 0.4, nitNeed: 0, height: 4, fruit: 0.1, bird: 0.05, fireTol: 0.4, flower: 0.6 }),
   ceanothus: sp('snowbrush', 'shrub', ['ash'], { warm: [0.15, 0.45], fix: 0.6, fireSeed: 1, fireTol: 0.2, wMin: 0.15, wOpt: 0.55, droughtSens: 0.3, soilNeed: 2, nitNeed: 0, flower: 0.8, fuel: 0.12, forage: 0.4, bird: 0.1, fruit: 0.1 }),
@@ -111,11 +123,15 @@ export const SPECIES = {
   // after fire from its roots (from memory, unchecked). Round 5's aspen could not
   // live on Dust at all, so ponderosa alone could close a canopy there.
   // Round 8 (the author: aspen grows on Ash too): a stand lives long (mort 0.01 a
-  // season, against the pioneers' 0.04), and its root suckers come up in partial
-  // shade (shadeTol 0.5), so it renews itself and closes. It is not in Ash's
+  // season, against the pioneers' 0.04), so it renews itself and closes.
+  // Round 9: an aspen seedling needs sun (shadeTol 0.2), but under its own clone
+  // its young are root suckers, fed by the grown trees (suckers: 1; the rule is
+  // in sim.js). Round 8 gave every aspen sapling shade tolerance 0.5 instead,
+  // and the savanna aim, unable to tell a tree that closes by itself, sowed
+  // aspen when ponderosa was gone and ended as forest (Ash savanna 86% to 0%). It is not in Ash's
   // refugia or edges: there it spread over every plan's land, and the savanna and
   // shrubland aims both ended as forest (19 and 22 of 30 seeds).
-  aspen: sp('quaking aspen', 'pioneer', ['dust', 'ash'], { warm: [0.0, 0.6], r: 0.35, mort: 0.01, shadeTol: 0.5, wMin: 0.22, wOpt: 0.6, droughtSens: 0.45, reach: 0.6, fireTol: 0.8, youngFire: 0.6, mature: 6, fuel: 0.01, forage: 0.4, beaver: 1, wetTol: 0.3 }),
+  aspen: sp('quaking aspen', 'pioneer', ['dust', 'ash'], { warm: [0.0, 0.6], r: 0.35, mort: 0.01, shadeTol: 0.2, suckers: 1, wMin: 0.22, wOpt: 0.6, droughtSens: 0.45, reach: 0.6, fireTol: 0.8, youngFire: 0.6, mature: 6, fuel: 0.01, forage: 0.4, beaver: 1, wetTol: 0.3 }),
   // Round 8 (the author, 2026-12-23): lodgepole pine, the tree that closes a
   // burnt cold slope fastest. Its cones open in fire (fireSeed), so a burn
   // reseeds it thickly; its thin bark dies in fire (fireTol 0.15); its saplings
@@ -131,7 +147,7 @@ export const SPECIES = {
   ponderosa: sp('ponderosa pine', 'tree', ['ash', 'dust'], { warm: [0.2, 0.75], r: 0.12, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, fireTol: 0.95, nurse: 0.2, shadeTol: 0.2, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.2, fuel: 0.06, stNeed: 0.15, fungiNeed: 0.2, nitNeed: 0.15, soilNeed: 8, height: 25, fruit: 0.1 }),
   buroak: sp('bur oak', 'tree', ['dust'], { warm: [0.35, 0.75], r: 0.1, wMin: 0.22, wOpt: 0.65, droughtSens: 0.4, root: 2.2, fireTol: 0.95, youngFire: 0.6, nurse: 0.2, shadeTol: 0.4, sigma0: 25, bird: 0.7, fruit: 0.5, nitNeed: 0.25, soilNeed: 10, stNeed: 0.15, fungiNeed: 0.2, height: 18 }),
   dfir: sp('Douglas fir', 'tree', ['ash'], { warm: [0.05, 0.45], r: 0.12, sigma0: 60, sigmaW: 6, drift: 8, bird: 0.15, fireTol: 0.75, shadeTol: 0.5, nurse: 0.3, height: 40, fuel: 0.03 }),
-  tamarack: sp('tamarack', 'tree', ['ash', 'dust'], { warm: [0.0, 0.55], r: 0.14, wetTol: 0.95, wMin: 0.6, wOpt: 1.4, reach: 0.8, shadeTol: 0.1, nurse: 0, fireTol: 0.3, sigma0: 50, sigmaW: 6, drift: 8, bird: 0.05, stNeed: 0.05, fungiNeed: 0.1, nitNeed: 0.1, soilNeed: 6, height: 18 }),
+  tamarack: sp('tamarack', 'tree', ['ash', 'dust'], { palette: false, warm: [0.0, 0.55], r: 0.14, wetTol: 0.95, wMin: 0.6, wOpt: 1.4, reach: 0.8, shadeTol: 0.1, nurse: 0, fireTol: 0.3, sigma0: 50, sigmaW: 6, drift: 8, bird: 0.05, stNeed: 0.05, fungiNeed: 0.1, nitNeed: 0.1, soilNeed: 6, height: 18 }),
 };
 export const SPECIES_IDS = Object.keys(SPECIES);
 
@@ -150,6 +166,10 @@ export const SECTIONS = {
     warmth: 0.25,
     potential: 1.0, // the cover its climate can carry; biomes are judged against it
     name: 'Ash', model: 'Mount St. Helens, 1980',
+    // The biomes a plan can make here, as the kill gate measured them (an aimed
+    // plan restores it on 10% of seeds or more). The forward compass shows only
+    // these (round 9, the author, 2026-12-23).
+    reach: ['savanna', 'forest', 'shrubland'],
     W: 4000, H: 2400,
     // Mountainside: high to the north (y = 0), ridges and valleys running downslope.
     elev(x, y, wv) {
@@ -169,7 +189,12 @@ export const SECTIONS = {
     start: { soil: 30, st: 0, nit: 0.02, fungi: 0, fuel: 0, moist: 0.5, wt: 0,
       cover: {}, animals: { pol: 0, brd: 0, grz: 0, prd: 0, bvr: 0 } },
     // Refugia: survivors under snowbanks and in gullies (judgement).
-    refugia: { n: 4, yMin: 700, rMin: 120, rMax: 250, cover: { lupine: 0.3, fireweed: 0.2, willow: 0.1 }, st: 0.2, nit: 0.15 },
+    // Round 9, the win target (the author, 2026-12-23: a good plan wins about 30
+    // to 40% on its home section, Ash the tutorial easier, tuned by damage, never
+    // the rules): two surviving patches, not four. Aimed plans 85 to 93% with
+    // four; 60 to 65% with two (40 seeds each). Fewer soil was a cliff (22 mm:
+    // 25 to 35%; 16 mm: 0 to 5%).
+    refugia: { n: 2, yMin: 700, rMin: 120, rMax: 250, cover: { lupine: 0.3, fireweed: 0.2, willow: 0.1 }, st: 0.2, nit: 0.15 },
     // Living land beyond the section's edges, as seed sources.
     edges: { S: { dfir: 0.5, alder: 0.3, lodgepole: 0.3, fireweed: 0.3, wildrye: 0.3, ceanothus: 0.2, lupine: 0.05, willow: 0.1 } },
   },
@@ -177,6 +202,7 @@ export const SECTIONS = {
     warmth: 0.5,
     potential: 0.85, // the cover its climate can carry; biomes are judged against it
     name: 'Dust', model: 'the prairies, 1930s',
+    reach: ['prairie', 'shrubland'],
     W: 4000, H: 2400,
     // Rolling prairie: a gentle fall to the east, low swells and shallow potholes.
     elev(x, y, wv) { return 20 * (1 - x / 4000) + bumpSum(x, y, wv); },
@@ -191,10 +217,14 @@ export const SECTIONS = {
       droughtP: 0.25, ignite: 0.25,
     },
     soil: { ic0: 70, erod: 0.6, windTh: 5 },
-    start: { soil: 12, soilVar: 0.35, st: 0.15, nit: 0.35, fungi: 0.15, fuel: 0.1, moist: 0.3, wt: 20,
+    // Round 9, the win target: the plains' nitrogen spent by decades of wheat
+    // (0.35 to 0.15, the refugia 0.4 to 0.2) and a millimetre less soil.
+    // Prairie aim 88% before, 32% after (60 seeds); shrubland 35% to 20%. Soil
+    // alone was a cliff (12 mm: 88%; 9 mm: 15%; 7 mm: 0%); nitrogen is gradual.
+    start: { soil: 11, soilVar: 0.35, st: 0.15, nit: 0.15, fungi: 0.15, fuel: 0.1, moist: 0.3, wt: 20,
       cover: { bufgrass: 0.025, grama: 0.015, clover: 0.01 },
       animals: { pol: 0.1, brd: 0.05, grz: 0, prd: 0, bvr: 0 } },
-    refugia: { n: 5, yMin: 200, rMin: 200, rMax: 400, cover: { bufgrass: 0.2, grama: 0.15, clover: 0.05 }, st: 0.25, nit: 0.4 },
+    refugia: { n: 5, yMin: 200, rMin: 200, rMax: 400, cover: { bufgrass: 0.2, grama: 0.15, clover: 0.05 }, st: 0.25, nit: 0.2 },
     edges: { W: { bufgrass: 0.25, grama: 0.15, bluestem: 0.1, clover: 0.1, chokecherry: 0.1 } },
   },
   // Round 5, the author's desert ("Turning a desert into a prairie"): a closed
@@ -206,6 +236,7 @@ export const SECTIONS = {
     warmth: 0.85,
     potential: 0.55, // the cover its climate can carry; biomes are judged against it
     name: 'Desert', model: 'Chihuahuan desert grassland, after 1880',
+    reach: ['prairie'],
     W: 4000, H: 2400,
     elev(x, y, wv) {
       let e = 45 * Math.pow(Math.abs(y - 1400) / 1400, 1.2) + 12 * (1 - x / 4000);
@@ -223,7 +254,10 @@ export const SECTIONS = {
       droughtP: 0.25, ignite: 0.1,
     },
     soil: { ic0: 50, erod: 0.8, windTh: 5 },
-    start: { soil: 10, soilVar: 0.4, st: 0.1, nit: 0.15, fungi: 0.05, fuel: 0.02, moist: 0.2, wt: 0,
+    // Round 9, the win target: less damage, as the desert was under it. Soil 10
+    // to 12 mm: prairie aim 18% (40 seeds) to 37% (60 seeds). More grass
+    // refugia (6: 23%) and less creosote and mesquite (17%) moved it less.
+    start: { soil: 12, soilVar: 0.4, st: 0.1, nit: 0.15, fungi: 0.05, fuel: 0.02, moist: 0.2, wt: 0,
       cover: { creosote: 0.07, mesquite: 0.06, bgrama: 0.015, grama: 0.01 },
       animals: { pol: 0.1, brd: 0.05, grz: 0.05, prd: 0, bvr: 0 } },
     refugia: { n: 4, yMin: 200, rMin: 150, rMax: 300, cover: { bgrama: 0.25, grama: 0.1 }, st: 0.2, nit: 0.25 },

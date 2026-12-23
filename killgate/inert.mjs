@@ -9,7 +9,7 @@
 
 import { play, digest } from './sim.js';
 import { POLICIES } from './policies.js';
-import { DEFAULT_TUNING, SECTION_IDS, SPECIES_IDS, SECTIONS } from './sections.js';
+import { DEFAULT_TUNING, SECTION_IDS, SPECIES_IDS, SPECIES, SECTIONS } from './sections.js';
 
 const seeds = [1, 2], aims = ['prairie', 'forest', 'shrubland', 'savanna'];
 const runsOf = () => { const r = []; for (const sec of SECTION_IDS) for (const pol of aims) for (const s of seeds) r.push([sec, pol, s]); return r; };
@@ -39,7 +39,11 @@ const report = (name, moved) => {
 };
 
 // Settings that are amounts (crownRoom, snowLee) are measured in options.mjs.
-const switches = Object.keys(DEFAULT_TUNING).filter((k) => DEFAULT_TUNING[k] === 1);
+// Out of the player's palette (the author, 2026-12-23): no plan sows or calls
+// them, so they are listed, not tested.
+const OUT = { rules: ['beavers'], species: SPECIES_IDS.filter((id) => SPECIES[id].palette === false) };
+console.log(`out of the palette, not tested: beavers, ${OUT.species.join(', ')}`);
+const switches = Object.keys(DEFAULT_TUNING).filter((k) => DEFAULT_TUNING[k] === 1 && !OUT.rules.includes(k));
 for (const k of switches) {
   const moved = [];
   for (const [sec, pol, s] of RUNS) if (end(sec, s, POLICIES[pol], { [k]: 0 }) !== base[`${sec}/${pol}/${s}`]) moved.push(`${sec}/${pol}/${s}`);
@@ -58,7 +62,7 @@ for (const [k, strip] of Object.entries(powers)) {
 }
 // A species taken out of the world: zero its start, refugia and edge cover, and
 // strip it from the player's seed.
-for (const id of SPECIES_IDS) {
+for (const id of SPECIES_IDS.filter((x) => !OUT.species.includes(x))) {
   const saved = SECTION_IDS.map((s) => JSON.stringify([SECTIONS[s].start.cover, SECTIONS[s].refugia.cover, SECTIONS[s].edges]));
   for (const s of SECTION_IDS) {
     delete SECTIONS[s].start.cover[id]; delete SECTIONS[s].refugia.cover[id];

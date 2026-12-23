@@ -19,6 +19,8 @@
 // judges trees by how fast they close a stand. The simple gardener joins the plans.
 
 import { SPECIES, SPECIES_IDS, BIOMES } from './sections.js';
+// What a player may sow: every species but those out of the palette (round 9).
+const PLANTABLE = SPECIES_IDS.filter((id) => SPECIES[id].palette !== false);
 import { spread, suitability, isLost, membership, speciesOf, mean, wetlandCover, canopyAhead, compass } from './sim.js';
 
 const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
@@ -64,7 +66,7 @@ function bestAt(w, k, ids) {
   }
   return best;
 }
-const ofLayer = (layer, pred = () => true) => SPECIES_IDS.filter((id) => SPECIES[id].layer === layer && pred(SPECIES[id]));
+const ofLayer = (layer, pred = () => true) => PLANTABLE.filter((id) => SPECIES[id].layer === layer && pred(SPECIES[id]));
 
 // ---- the aimed policies ----
 
@@ -94,7 +96,9 @@ const fireWay = (p) => Math.max(p.fireTol, p.fireSeed ? 0.7 : 0);
 function fit(p, aim) {
   const fire = p.layer === 'ground' ? 1 : 0.5 + 0.5 * fireWay(p);
   switch (aim) {
-    case 'savanna': return p.layer === 'canopy' ? p.fireTol : p.layer === 'shrub' ? (0.5 + 0.5 * p.fruit) * fire : 1;
+    // A savanna tree outlives fire and does not close the land by itself (round 9:
+    // aspen's root suckers fill in under it; sown for a savanna, it made forest).
+    case 'savanna': return p.layer === 'canopy' ? p.fireTol * (1 - 0.8 * (p.suckers || 0)) : p.layer === 'shrub' ? (0.5 + 0.5 * p.fruit) * fire : 1;
     case 'forest': return (p.layer === 'canopy' ? (p.form === 'long-lived tree' ? 1 : 0.8) : 0.5 + 0.5 * p.fix) * fire;
     case 'shrubland': return p.layer === 'shrub' ? fire : 0.6;
     case 'prairie': return 0.6 + 0.4 * Math.max(p.fix, Math.min(1, p.fuel / 0.12));
@@ -143,7 +147,7 @@ function aimPoint(w, aim, id) {
 // channel, a high water table) and wetland plants are not yet, the wetland
 // species most likely to take there.
 function pocketPlan(w, banned) {
-  const wv = wetlandCover(w), ids = SPECIES_IDS.filter((id) => SPECIES[id].wetTol >= 0.5 && SPECIES[id].layer !== 'canopy' && !(banned && banned.has(id)));
+  const wv = wetlandCover(w), ids = PLANTABLE.filter((id) => SPECIES[id].wetTol >= 0.5 && SPECIES[id].layer !== 'canopy' && !(banned && banned.has(id)));
   if (!ids.length) return null;
   const site = new Float64Array(w.N);
   for (let i = 0; i < w.N; i++) {
@@ -164,7 +168,7 @@ function chooseSpecies(w, aim, banned) {
   // How well it would take at its best place (sampled every third point).
   // Slow growers come first: a tree planted late never fills its gap.
   let best = null, bv = 0;
-  for (const id of SPECIES_IDS) {
+  for (const id of PLANTABLE) {
     if (banned && banned.has(id)) continue;
     const p = SPECIES[id], L = fills(p);
     if (!L || gap[L] <= 0.02) continue;
@@ -199,7 +203,7 @@ function chooseSpecies(w, aim, banned) {
 function aimed(aim, banned = null, opts = {}) {
   const { pockets = true, lines = true } = opts;
   const ok = (id) => !(banned && banned.has(id));
-  const fixers = SPECIES_IDS.filter((id) => SPECIES[id].fix >= 0.5 && SPECIES[id].layer !== 'canopy' && ok(id));
+  const fixers = PLANTABLE.filter((id) => SPECIES[id].fix >= 0.5 && SPECIES[id].layer !== 'canopy' && ok(id));
   return (w) => {
     const H = w.sec.H, a = w.animals, windy = mean(w.sec.climate.wind) >= 7.5;
     const nit = mean(w.nit);
@@ -291,6 +295,10 @@ function beltScore(w, x, id) {
   return (n ? e / n : 0) * Math.min(1.5, SPECIES[id].height / 3);
 }
 
+// The biome the forward-compass player chose, per run (a run is a world).
+const CHOSEN = new WeakMap();
+const AIMED = {};
+
 export const POLICIES = {
   nature: () => null,
 
@@ -321,11 +329,30 @@ export const POLICIES = {
   // takes best. In the game: the compass, and a map of where the land falls short.
   'compass+map'(w) { return garden(w, true, true); },
 
+  // The forward compass (round 9, the author: the compass shows the biomes a
+  // section can still become and what each needs). The player gardens for two
+  // years, then reads the compass: of the biomes in this section's reach, the
+  // one the land is closest to, and plays for it with the powers. Round 8's
+  // compass showed only what the land leans toward now, and on Ash that is
+  // prairie for ten years, which Ash never holds (0% under every plan).
+  reach: (w) => {
+    if (w.year < 2) return garden(w, false);
+    let aim = CHOSEN.get(w);
+    if (!aim) {
+      const cp = compass(w), r = w.sec.reach;
+      aim = r.reduce((x, y) => (cp[y] > cp[x] ? y : x), r[0]);
+      CHOSEN.set(w, aim);
+    }
+    return AIMED[aim](w);
+  },
+
   prairie: aimed('prairie'),
   savanna: aimed('savanna'),
   forest: aimed('forest'),
   shrubland: aimed('shrubland'),
 };
+
+for (const b of BIOMES) AIMED[b] = aimed(b);
 
 // The gardeners: each turn, the plant that would take best anywhere, where
 // it would take best. With `lean`, only plants that fill a layer the leading
@@ -338,7 +365,7 @@ function garden(w, lean, map = false) {
     gap = gaps(w, b).gap;
   }
   let best = null, bv = 0;
-  for (const id of SPECIES_IDS) {
+  for (const id of PLANTABLE) {
     const p = SPECIES[id], cv = w.cover[id];
     if (gap) { const L = fills(p); if (!L || !(gap[L] > 0.02)) continue; }
     let e = 0, k = -1;
@@ -363,7 +390,7 @@ export const POLICY_NOTES = {
   nature: 'Nothing',
   recipe: 'Ground cover, then shrubs, then trees, everywhere',
   prairie: 'Aimed at prairie', savanna: 'Aimed at savanna', forest: 'Aimed at forest',
-  shrubland: 'Aimed at shrubland', gardener: 'Sows what takes best, nothing else', compass: 'The gardener, sowing only for the biome the land leans toward', 'compass+map': 'The compass gardener, sowing where its biome is weakest',
+  shrubland: 'Aimed at shrubland', gardener: 'Sows what takes best, nothing else', compass: 'The gardener, sowing only for the biome the land leans toward', 'compass+map': 'The compass gardener, sowing where its biome is weakest', reach: 'Reads the forward compass at year 2 and plays for the nearest biome in reach',
 };
 
 export { BIOMES };

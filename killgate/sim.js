@@ -168,8 +168,15 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
   // from 82% to 16% (100 seeds), against round 5's rule here, which keeps Ash's
   // lost ground within 0.01 at 50 m. Reverted; round 5's channel fault (Ash
   // shrubland at 50 m) is re-measured with it.
+  // Round 9: the threshold is read per 100 m of contour width (acc * 100 / dx,
+  // the drained area per metre of width, scaled to round 5's 100 m numbers), so
+  // at 100 m nothing changes. A plain hillside's acc is its slope length times
+  // the cell's width, so in square metres a 50 m grid needed twice the slope
+  // length to make a channel: channels covered 25% of Ash at 100 m and 11% at
+  // 50 m (now 25% and 21%), the water table under them fell 17%, and Ash
+  // shrubland won 66% at 100 m against 48% at 50 m (100 seeds, round 8).
   const chan = new Float64Array(N);
-  for (let k = 0; k < N; k++) chan[k] = ramp(acc[k], T.channelArea, 5 * T.channelArea);
+  for (let k = 0; k < N; k++) chan[k] = ramp(acc[k] * (100 / dx), T.channelArea, 5 * T.channelArea);
   // Which basin each point lies in (-1: none), by distance in metres.
   const basin = new Int16Array(N).fill(-1), basinN = new Int32Array(wv.basins.length);
   wv.basins.forEach((b, n) => { for (let k = 0; k < N; k++) if ((X[k] - b.x) ** 2 + (Y[k] - b.y) ** 2 <= b.r * b.r && basin[k] < 0) { basin[k] = n; basinN[n]++; } });
@@ -177,7 +184,7 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
   const f = () => new Float64Array(N);
   const st = sec.start;
   const w = {
-    sectionId, sec, seed, dx, nx, ny, N, A: dx * dx, T,
+    sectionId, sec, seed, dx, nx, ny, N, A: dx * dx, T, wv, // wv: the terrain's drawn variation, for drawing relief at any resolution
     X, Y, elev, slope, order, flowTo, flowW, sink, acc, chan, trialYear, basin, basinN,
     soil: f(), st: f(), nit: f(), fungi: f(), fuel: f(), moist: f(), snow: f(), wt: f(), satM: f(),
     cover: {}, seedbank: {}, young: {}, room: {}, gS: f(), sS: f(), cS: f(),
@@ -266,6 +273,22 @@ export function rootWet(w, p, k) {
 // How well species p can live at point k (0..1), and the extra factors that apply
 // only to a seedling taking hold. canopy and shrub are the layers over it.
 // Pass `id` (string) or the species object.
+// Shade tolerance of a species' young at a point. A suckering tree's young
+// under its own clone are fed by the grown trees' roots (round 9, aspen): the
+// share of the grown canopy that is its own lifts their tolerance toward 0.5.
+// Toward 0.7, aspen took Ash's forest alone and it failed the diversity bar
+// (forest aim 14 of 30 seeds; at 0.5, 26 of 30).
+const ID_OF = new Map(SPECIES_IDS.map((id) => [SPECIES[id], id]));
+export function youngTol(w, p, k) {
+  if (!p.suckers) return p.shadeTol;
+  const id = p.id ?? ID_OF.get(p);
+  let grown = 0;
+  for (const q of BY_LAYER.canopy) grown += w.cover[q.id][k] - w.young[q.id][k];
+  if (grown <= 1e-9) return p.shadeTol;
+  const own = (w.cover[id][k] - w.young[id][k]) / grown;
+  return p.shadeTol + p.suckers * clamp(own) * (0.5 - p.shadeTol);
+}
+
 export function suitability(w, id, k, canopy = w.cS[k], shrub = w.sS[k]) {
   const p = typeof id === 'string' ? SPI[id] : id;
   const T = w.T;
@@ -288,7 +311,7 @@ export function suitability(w, id, k, canopy = w.cS[k], shrub = w.sS[k]) {
     // A seedling drinks only from the surface; an established tree reaches deeper.
     if (T.drought) est *= clamp((w.wet[k] - p.wMin) / (p.wOpt - p.wMin)) / Math.max(0.01, fw);
     if (T.shade) {
-      est *= clamp(1 - 0.8 * canopy * (1 - p.shadeTol));
+      est *= clamp(1 - 0.8 * canopy * (1 - (p.suckers ? youngTol(w, p, k) : p.shadeTol)));
       est *= (1 - p.nurse) + p.nurse * clamp(canopy + shrub);
     }
     if (T.structure && p.stNeed > 0) est *= clamp(w.st[k] / p.stNeed);
@@ -455,15 +478,20 @@ export function step(w, act) {
   //     wtSeepSlope, barely on the flat), leaks to deep ground, evaporates where it
   //     is near the surface, and deep-rooted plants drink it. Groundwater gathers
   //     under stream channels instead of draining past them.
-  //     The share that stays in a point is set per 100 m of travel and raised to
-  //     dx/100, so groundwater crosses the same metres at any grid spacing (round 5's
-  //     first version moved a fixed share a point: at 50 m it held twice as many
-  //     times over the same slope, and Ash lost 3% less ground than at 100 m).
+  //     The share that stays in a point is set per 100 m of slope, so a slope
+  //     holds the same groundwater at any grid spacing (round 5's first version
+  //     moved a fixed share a point: at 50 m it held twice as many times over the
+  //     same slope, and Ash lost 3% less ground than at 100 m; round 9 below).
   if (wtOn) {
     const hop = w.dx / 100;
     for (const i of w.order) {
       const f = clamp(w.slope[i] / T.wtSeepSlope) * (1 - 0.8 * w.chan[i]);
-      const mv = w.wt[i] * (hop === 1 ? f : 1 - (1 - f) ** hop);
+      // Round 9: each season a point passes on its whole store, old and new, so
+      // what it keeps is (1 - f) / f times what flows in. Kept per metre of slope
+      // the same at any spacing, f becomes f / (f + (1 - f) * hop). Round 5's
+      // 1 - (1 - f) ** hop held such a store as if it were water passing once,
+      // and kept 2.4 times as much a point at 50 m where f is 0.2 (channels).
+      const mv = w.wt[i] * (hop === 1 ? f : f > 0 ? f / (f + (1 - f) * hop) : 0);
       if (mv <= 0 || w.sink[i] || w.basin[i] >= 0) continue;
       w.wt[i] -= mv;
       const to = w.flowTo[i], fw = w.flowW[i];
@@ -597,7 +625,7 @@ export function step(w, act) {
         // Only grown trees shade saplings (round 8: round 7 counted the saplings
         // themselves, so a thick even-aged crop shaded itself out and no pioneer
         // stand could close).
-        const shadeY = T.youngShade ? 0.3 * Math.max(0, clamp(grownCa) - 0.2) * (1 - p.shadeTol) : 0;
+        const shadeY = T.youngShade ? 0.3 * Math.max(0, clamp(grownCa) - 0.2) * (1 - (p.suckers ? youngTol(w, p, i) : p.shadeTol)) : 0;
         let yN = y0 * (1 - clamp(m + graze + T.browse * press + shadeY)), mN = (v0 - y0) * (1 - clamp(m + (T.youngTrees ? 0 : graze)));
         // Round 7 (the author, 2026-12-22): an old tree's crown stops at its own
         // size. room[i] is the crown the mature trees at a point will fill, as a

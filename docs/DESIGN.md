@@ -1,0 +1,239 @@
+# Regrowth: Phase 0 design proposal
+
+Stage 3 of the game-building workflow: stack, architecture, screens, look and
+build plan, for the author's approval before game code. Inputs: `SPEC.md` (the
+design and every decision), `KILLGATE.md` (what the model showed, nine rounds),
+`FRAME-biomes.md` (victories and species). Written 2026-12-23, beside kill-gate
+round 9, under the author's direction of that day: "round 9 and Phase 0
+together", Phase 0 to "prove first that the land renders smoothly on a phone".
+
+Where a later "as built" section differs from the plan above it, the later
+section wins.
+
+---
+
+## 1. The rendering spike: done first, and it passes
+
+The SPEC names one technical risk: none of the nine earlier games drew a
+continuous landscape. The spike (`spike/render/`, run by `tools/spike-shoot.mjs`)
+answers it with the kill-gate model unchanged, running in the browser.
+
+**What it proves**
+- **The land reads as land, not tiles, at 390 px.** The model holds 960 points
+  100 m apart on a 4 km by 2.4 km section. Colour is mixed per point in OKLab
+  (blends stay clean, never muddy), upsampled with Catmull-Rom splines, and
+  shaded by relief from the section's true elevation function, not the points.
+  Shape below the grid comes from fixed noise in metres: a layer with cover c
+  shows on the share of ground its noise puts above 1 − c, in patches of its own
+  size (ground in 90 m drifts, shrubs in 45 m clumps, trees in 30 m stands). So
+  40% canopy is 40% of the ground under crowns, never a 40%-green smear. Streams
+  are a sharp threshold on the interpolated channel field, so they curve.
+- **It stays responsive.** The model and the drawing run in a Web Worker; the
+  page only places a finished bitmap and cross-fades it (600 ms).
+
+**Measured** (headless Chromium, iPhone 13 profile, 100 turns a section, a
+desktop core loaded by a kill-gate sweep; 4× CPU throttle on the page thread):
+
+| | Ash, forest plan | Dust, prairie plan |
+|---|---|---|
+| Model, one turn (two seasons), in the worker | 34 ms avg, 135 worst | 30 ms avg, 97 worst |
+| Draw one frame, in the worker | 31 ms avg, 65 worst | 40 ms avg, 64 worst |
+| First frame of a section (relief and noise, once) | 222 ms | 238 ms |
+| Place the frame on the page | 0.1 ms (0.2 ms at 4×) | 0.1 ms (0.3 ms at 4×) |
+| Page tasks over 50 ms, whole section, 4× throttle | **0** | **0** |
+
+Throttling does not reach a worker, so for a mid-range phone take the worker
+rows at 3 to 4 times: about 0.3 to 0.6 s from "end turn" to the new land, off
+the page's thread, inside the cross-fade. **Not yet proven:** a real phone. The
+first Phase 1 build is installed on one and timed before more is built on it.
+
+**What the spike found that a table would not have**
+1. **Fire spreads in a grid shape.** A large burn's edge is a diamond: the
+   model floods fire point to point over the eight neighbours. The resolution
+   check cannot see this (the burnt share is right at both spacings); the eye
+   sees it at once. Phase 1 fault: fire spreads by distance in metres, shaped by
+   the wind.
+2. **`burned` is a count, not a burn.** Drawn as char, every prairie that ever
+   burned stayed black. The view needs "seasons since fire" from the engine.
+3. **Waterlogging is not open water.** Drawn as water, every wet valley floor
+   was a lake 200 m wide. Open water is the channel network; waterlogged ground
+   is drawn dark and sodden.
+4. **Canvas upscaling stalls a phone.** Scaling the image to device pixels in a
+   2D canvas raised 50 long tasks a section at 4×; letting CSS scale a canvas of
+   the image's own size (`bitmaprenderer`) raised none.
+
+Screens of the spike: `out/spike/` after `node tools/spike-shoot.mjs` (not
+committed; the tool makes them).
+
+## 2. Decisions already made
+
+| Decision | Source |
+|---|---|
+| Phone first, installable, offline, no accounts, turn-based | All previous builds |
+| Not a tile map: continuous fields, soft brushes, no cell edges at any zoom | SPEC, the author, 2026-12-19 |
+| Two turns a year, 50 years, the Trial in years 46 to 48 | SPEC, 2026-12-19 |
+| Victory emergent: any biome held through the Trial, on a compass | SPEC, 2026-12-19 |
+| Deep underneath, simple on top; a map you paint; pleasant colour | SPEC, 2026-12-22 |
+| The compass shows the biomes in reach and what each needs | SPEC, 2026-12-23 |
+| Win target about 30 to 40% for a good plan on its home section, Ash easier | SPEC, 2026-12-23 |
+| Beavers, cattail, tamarack out of the palette | SPEC, 2026-12-23 |
+| Shape B (below) | This proposal |
+
+## 3. Stack
+
+| Choice | Decision | Why |
+|---|---|---|
+| Shape | **B: vanilla ES modules, no build step, bundled to one file** | A simulation: the engine runs headless in Node for the gate, the bots and the tests, and unchanged in a browser worker (the spike runs `killgate/` as it is) |
+| Drawing | Canvas 2D image composed in a worker, placed with `bitmaprenderer` | Measured above. WebGL is held in reserve if a real phone misses the budget; the same fields feed a shader |
+| Threads | Engine and drawing in one module worker; the page holds input and screens | A turn never blocks a brush stroke |
+| Saves | IndexedDB behind guarded storage, key `regrowth.save`, `v` in the payload, migrations, text export `REGR1.` | Every past build's contract. A save holds the world's fields as Float32 (about 40 fields of 960 points, about 150 KB) and the orders of every turn. Replaying the orders instead would take 100 turns at 30 to 80 ms each on a desktop (measured above), far longer on a phone; the orders stay so a test can replay them and check the digest |
+| Tests | `npm run check`: invariants, determinism, save contract, the gate's quick arms, bundle, phone smoke | game-building |
+| Deploy | GitHub Pages by Actions, build id stamped; itch.io zip | game-release |
+| Dependencies | None at runtime | |
+
+## 4. Architecture
+
+```
+src/data/       logic-free tables
+  species.js      the 26 trait profiles and their look (colours by season)
+  sections.js     Ash, Dust, Desert: terrain, climate, damage, reach
+  tuning.js       every tuned number (today killgate/sections.js DEFAULT_TUNING)
+src/engine/     pure: (state, orders) -> state. No DOM, no Date, no Math.random
+  rng.js          named streams (kit copy)
+  world.js        createWorld, terrain, the hidden grid
+  water.js        rain, routing, the water table, snow
+  soil.js         erosion by water and wind, soil building
+  life.js         establishment, growth, spread, the one sowing function
+  fire.js         ignition and spread (rewritten: by distance, not neighbours)
+  animals.js      habitat and the five groups
+  judge.js        membership, compass, diversity, the Trial, grades
+  turn.js         one turn: two seasons in written order, one record out
+  view.js         everything a screen shows, and the land's draw fields
+src/render/     runs in the worker; reads view.js
+  land.js         the spike's renderer, kept
+src/ui/         the page: reads the worker's messages, sends orders
+sim/            bots (killgate/policies.js moved), batch runner, report
+test/           invariants, determinism, save contract, golden runs
+tools/          bundle, check-bundle, smoke, spike-shoot, icons, stamp
+```
+Import direction: `ui → (worker) → render → engine → data`. The page never
+imports the engine; the engine never imports the renderer.
+
+**How the kill gate moves.** `killgate/sim.js` (about 1,000 lines) splits by
+subject into `src/engine/`; `killgate/policies.js` becomes `sim/policies.js`;
+`killgate/sections.js` splits into the three data files. The move is neutral:
+golden runs (12 fixed seeds and plans, hashed with `digest`) must end
+byte-identical before and after, as Borrowed Crowns did it (336 runs). Then
+`killgate/` is retired and the gate runs from the engine.
+
+**One rule for the player and nature** (CLAUDE.md, game-building rule 7). A
+brush stroke becomes the same `{ seed, rain, wind, call }` orders the bots
+send; `turn.js` carries them out. A test holds that a bot driving the page's
+order builder ends byte-identical to the same bot driving the engine.
+
+## 5. What a turn looks like
+
+The SPEC's loop, as screens. One turn is half a year.
+
+1. **The half-year arrives.** The land fades to the new season. A strip shows
+   its weather: rain (more or less than usual), wind (direction and strength),
+   and a warning in a word when it is a drought or fire year.
+2. **You paint.** Four brushes on a bar at the thumb:
+   - **Sow**: pick a plant from the palette, then paint a patch or a line. The
+     seed the turn allows is a ring that empties as you paint.
+   - **Rain**: drag where the half-year's rain falls; the same amount, moved.
+     A second gesture holds some back for the next season.
+   - **Wind**: turn the arrow up to 45°.
+   - **Call**: pick an animal group; paint where to call it. Only groups the
+     land can hold light up.
+   Strokes are soft (a centre, a radius and a falloff) and shown as a light
+   wash until the turn ends. Undo is free until then.
+3. **End the turn.** The two seasons run in the worker; the land cross-fades.
+4. **The land reports.** Three lines at most, each a cause and its lever: "The
+   west slope lost 4 mm of soil to the spring melt. Cover there would have
+   held it." One tap opens the full working (the model's numbers for that
+   place), never needed to play.
+
+**The compass** (the author, 2026-12-23) is a small dial in a corner, always
+on. It shows the biomes still in reach for this section and how near each is.
+Tap one and it says, in one plain line per power, what it needs next: "Forest
+needs shade first: sow aspen where the fireweed has taken." The line is read
+off the same function the bots use (`sim/policies.js` gaps), so what it says is
+what the gate measured. Round 9's bot that plays by it wins Ash 60%, Dust 73%,
+Desert 17% (30 seeds, before the round-9 damage tuning).
+
+**The palette** shows only plants this ground can take now, each with a dot of
+how well (the suitability function the rules use). A beginner who sows the
+brightest dots and watches what spreads should win something; the gate's
+gardener measures that.
+
+## 6. Screens
+
+| Screen | What it does |
+|---|---|
+| The world map | The sections as a large map; restored ones green and feed their neighbours. Phase 3 |
+| A section | The land, full width; the brush bar; the compass; the weather strip; End turn |
+| Place detail | Tap and hold the land: what grows here, soil, water, why. The full working |
+| The report | After each turn: up to three lines of cause and lever |
+| The Trial | Years 46 to 48: the powers go dark; the drought and the fire play out; the grade |
+| Settings | Sound, reduced motion, text size, export/import save |
+
+## 7. Visual identity
+
+- **The land is the interface.** No tiles, no icons on the ground, no numbers
+  on the map. Everything the player needs reads as colour: grey ash, tawny
+  cured grass, spring green, autumn gold and rust, dark wet ground, char that
+  greens over.
+- **Palette**: each species has a growing, autumn and winter colour and a bloom
+  (`spike/render/land.js` LOOK); grounds by section (ash grey, prairie loam,
+  desert sand). Mixed in OKLab. The chrome is quiet: warm paper (#f3efe6), ink
+  (#2f2b26), one accent per brush.
+- **Motion**: a 600 ms cross-fade between turns; brushes as soft light; a fire
+  as a moving glow during the turn that had one. Reduced motion: no fade.
+- **Type**: the system face, 15 px body, nothing smaller than 12 px.
+- A style tile (`docs/style-tile.html`) comes with the first Phase 1 build.
+
+## 8. Instruments
+
+| Tool | Question it answers | Must assert |
+|---|---|---|
+| `test/golden.test.js` | Did a refactor change the game? | 12 fixed runs hash unchanged |
+| `test/invariants.test.js` | What can never be true? | Water is conserved; cover in [0, 1]; soil never negative; nothing random per grid point |
+| `test/verbs.test.js` | Is what is measured what is played? | A bot through the page's order builder ends byte-identical to the bot through the engine |
+| `test/save.test.js` | Does every old save load and play on? | One fixture per save version |
+| `npm run gate` | The kill gate, from the engine | Tables with run counts and ± |
+| `npm run resolution` | Is it a tile game in disguise? | No rate moves beyond noise at half spacing |
+| `tools/smoke.mjs` | Does the real page work at 390 px? | A turn ends through the UI; no long tasks |
+| `tools/spike-shoot.mjs` | How does the land look, and how fast? | Screens and timings |
+
+## 9. Build plan
+
+| Phase | Delivers | Exit criteria |
+|---|---|---|
+| 1 | Engine moved from `killgate/` by subject; fire by distance; the worker; one section (Ash) playable with the four brushes, the compass and the report; installable | Golden runs identical through the move; the gate reproduced from the engine; a turn on a real phone under 1 s and no long tasks |
+| 2 | Calibration round: the author plays Ash | The author's verdict on the look, the brushes, the compass lines |
+| 3 | Dust and Desert; the Trial played out on screen; the world map with neighbours feeding seed | The author wants to play on |
+| 4 | Tutorial on Ash; sound; release | game-release checklist |
+
+## 10. Risks
+
+1. **The compass lines must be true.** A line that tells the player to do
+   something the rules do not reward teaches the wrong game. Every line is read
+   off the bots' own gap function, and the gate's compass bot plays by it.
+2. **Painting can be fiddly on a phone.** Brushes are large by default (a
+   quarter of the section's width), and a line is drawn as a drag. Calibrated
+   in Phase 2.
+3. **The model is about 1,000 lines of tuned judgement.** The ecology is from
+   memory and unchecked (SPEC, Sources). A source pass on the claims that set
+   numbers runs before release, not before play.
+4. **Real phones.** Measured on a desktop core with throttling. Phase 1 is
+   timed on a real phone before it grows.
+
+## 11. Questions for the author (with the default if unanswered)
+
+| # | Question | Default |
+|---|---|---|
+| 1 | Approve shape B, the worker, and Canvas 2D (WebGL held in reserve)? | Yes |
+| 2 | Phase 1 plays Ash only, with all four brushes? | Yes |
+| 3 | The compass always on screen, or opened from a button? | Always on, small |
+| 4 | Undo free until the turn ends? | Yes |

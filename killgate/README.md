@@ -36,7 +36,7 @@ Options for `gate.mjs`: `--sections ash,dust,desert`, `--policies a,b`,
 |---|---|
 | `sections.js` | All data: 25 species as trait profiles, three sections (with Dust's potholes and the desert's playa), five animals, the four biome ramps and the wetland ramp, every tuned number. All judgement, unsourced. |
 | `sim.js` | The rules: one season a step (two to a turn); `membership` (each point's share of each biome), which the compass and the judgement share. |
-| `policies.js` | The fixed policies: nature, the recipe, three gardeners (round 7's simple gardener; round 8's compass gardener, which sows only for the biome its land leans toward, and the same sowing where that biome is weakest) and one aimed policy per biome (four). They read the same suitability and membership functions the rules use, and hold no species list. Each also sows wetland pockets. |
+| `policies.js` | The fixed policies: nature, the recipe, three gardeners (round 7's simple gardener; round 8's compass gardener, which sows only for the biome its land leans toward, and the same sowing where that biome is weakest), round 9's forward-compass player (`reach`: gardens two years, then plays for the biome in its section's reach that the land is nearest) and one aimed policy per biome (four). Sowing draws only on the palette (species without `palette: false`). They read the same suitability and membership functions the rules use, and hold no species list. Each also sows wetland pockets. |
 | `rng.js`, `stats.js` | Copied unchanged from the workshop kit (`skills/game-scaffold`, `skills/game-measure`). |
 
 ## The powers (as of round 8)
@@ -78,3 +78,11 @@ random is drawn per point, so the same seed builds the same land at 100 m and at
 50 m. Seed spread and shelter use a Gaussian integrated exactly over each cell,
 and water flows to every lower neighbour in proportion to slope. `resolution.mjs`
 is the proof that the grid does not show through.
+
+## The rendering spike (Phase 0)
+
+`spike/render/` draws this model's land in a browser, unchanged:
+`index.html?sec=ash&plan=forest&at=1,10,25,50` shows stills; `play.html?sec=dust&plan=prairie`
+plays a section with the model and the drawing in a worker. `node tools/spike-shoot.mjs`
+serves the repo, opens them on a 390 px phone in headless Chromium, writes
+screenshots to `out/spike/` and prints timings. See `docs/DESIGN.md` §1.
