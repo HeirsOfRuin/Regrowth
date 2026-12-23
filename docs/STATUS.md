@@ -4,29 +4,29 @@ Updated 2026-12-23.
 
 ## Stage
 
-Stage 2 (the kill gate, round 9) and Stage 3 (the Phase 0 design) side by side,
-as the author chose on 2026-12-23 ("Go with recommendations, round 9 and Phase 0
-together").
+Stage 4 (engine and instruments, Phase 1) begins, with the 3D spike (Phase 0b)
+beside it. The author approved round 9's recommendations and the Phase 0
+design on 2026-12-23, and asked for the land in 3D with stylized plants and
+animals, "either now or later" (SPEC, Decisions).
 
-**Round 9 is measured** (`docs/KILLGATE.md`, 200 seeds a cell). Every home
-section's good plan is on the win target at 100 m (Ash 60 to 64%, the tutorial;
-Dust prairie 31.5% ±3.3; desert prairie 38.5% ±3.4). The forward compass bot
-wins as often on Dust and the desert, and 7 to 10 points less on Ash (53.5%
-±3.5). Round 8's boxes (ponderosa, chokecherry) are cleared; lupine on Ash is a
-box again. The 50 m check fails on Ash (open faults).
+- **Kill gate: done** at round 9 (`docs/KILLGATE.md`). Its three open items are
+  built in Phase 1: lost ground as a share of each point, a second Ash legume,
+  the Dust bot's fixer habit; then Ash and Dust re-tuned.
+- **Phase 0: approved** (`docs/DESIGN.md`).
+- **3D: framed** (`docs/FRAME-3d.md`, option B recommended). Next: the spike in
+  `spike/3d/`, measured against the frame's bars, then a private page for the
+  author's phone.
+- **Phase 1 next:** the engine moved from `killgate/` by subject, golden runs
+  byte-identical through the move.
 
-**Phase 0: the rendering spike passes** (`docs/DESIGN.md` §1). The land draws as
-continuous colour at 390 px with the model unchanged, in a worker; across 100
-turns no page task over 50 ms, at 4× CPU throttle. `docs/DESIGN.md` is ready
-for approval.
+Found while choosing the lost-ground fix: lost points are eroded to bedrock
+(about 0 mm), so a share that ramps with soil depth leaves the 50 m gap as it is
+(Ash savanna, 12 seeds: 0.087 at 100 m, 0.105 at 50 m, ramps of 0 to 4 mm
+alike). The share has to come from the stripped strip's width.
 
 ## Waits on the author
 
-- Round 9's three open items (`docs/KILLGATE.md`): lost ground as a share of
-  each point (the 50 m fault); a second ground-layer legume for Ash (lupine is
-  a box); fix the Dust bot's clover habit, then re-tune Dust.
-- `docs/DESIGN.md` §11: approve shape B (worker, Canvas 2D), Phase 1 on Ash,
-  the compass always on, undo free until the turn ends.
+- The 3D spike's screenshots and the phone test, when they come.
 
 ## Open faults
 

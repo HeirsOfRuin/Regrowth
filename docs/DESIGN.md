@@ -1,4 +1,10 @@
-# Regrowth: Phase 0 design proposal
+# Regrowth: Phase 0 design
+
+**Approved 2026-12-23** with every default in §11. The author: "Go with
+recommendations. Keep in mind, either now or later, I would love to see the
+map 3D with stylized plants and animals visible and clear". The 3D view is
+framed in `docs/FRAME-3d.md` and spiked beside Phase 1; until it is adopted,
+the drawing below stands.
 
 Stage 3 of the game-building workflow: stack, architecture, screens, look and
 build plan, for the author's approval before game code. Inputs: `SPEC.md` (the
@@ -85,14 +91,15 @@ committed; the tool makes them).
 | The compass shows the biomes in reach and what each needs | SPEC, 2026-12-23 |
 | Win target about 30 to 40% for a good plan on its home section, Ash easier | SPEC, 2026-12-23 |
 | Beavers, cattail, tamarack out of the palette | SPEC, 2026-12-23 |
-| Shape B (below) | This proposal |
+| Shape B (below), Phase 1 on Ash, the compass always on, undo free until the turn ends | The author, 2026-12-23 (§11) |
+| The land in 3D, stylized plants and animals visible and clear: framed, spiked, adopted on its numbers | The author, 2026-12-23 (`FRAME-3d.md`) |
 
 ## 3. Stack
 
 | Choice | Decision | Why |
 |---|---|---|
 | Shape | **B: vanilla ES modules, no build step, bundled to one file** | A simulation: the engine runs headless in Node for the gate, the bots and the tests, and unchanged in a browser worker (the spike runs `killgate/` as it is) |
-| Drawing | Canvas 2D image composed in a worker, placed with `bitmaprenderer` | Measured above. WebGL is held in reserve if a real phone misses the budget; the same fields feed a shader |
+| Drawing | Canvas 2D image composed in a worker, placed with `bitmaprenderer` | Measured above. If the 3D spike passes (`FRAME-3d.md`), the section is drawn in WebGL (three.js) and this image becomes the terrain's ground colour |
 | Threads | Engine and drawing in one module worker; the page holds input and screens | A turn never blocks a brush stroke |
 | Saves | IndexedDB behind guarded storage, key `regrowth.save`, `v` in the payload, migrations, text export `REGR1.` | Every past build's contract. A save holds the world's fields as Float32 (about 40 fields of 960 points, about 150 KB) and the orders of every turn. Replaying the orders instead would take 100 turns at 30 to 80 ms each on a desktop (measured above), far longer on a phone; the orders stay so a test can replay them and check the digest |
 | Tests | `npm run check`: invariants, determinism, save contract, the gate's quick arms, bundle, phone smoke | game-building |
@@ -227,7 +234,8 @@ gardener measures that.
 
 | Phase | Delivers | Exit criteria |
 |---|---|---|
-| 1 | Engine moved from `killgate/` by subject; lost ground as a share of each point (KILLGATE round 9, open item 1), then Ash re-tuned and checked at 50 m; fire by distance; the worker; one section (Ash) playable with the four brushes, the compass and the report; installable | Golden runs identical through the move; the gate reproduced from the engine; a turn on a real phone under 1 s and no long tasks |
+| 0b | The 3D spike (`FRAME-3d.md`), beside Phase 1's engine work | Its bars met, a real phone smooth, the author's word |
+| 1 | Engine moved from `killgate/` by subject; lost ground as a share of each point (KILLGATE round 9, open item 1), a second Ash legume, the Dust bot's fixer habit, then Ash and Dust re-tuned and Ash checked at 50 m; fire by distance; the worker; one section (Ash) playable with the four brushes, the compass and the report; installable | Golden runs identical through the move; the gate reproduced from the engine; a turn on a real phone under 1 s and no long tasks |
 | 2 | Calibration round: the author plays Ash | The author's verdict on the look, the brushes, the compass lines |
 | 3 | Dust and Desert; the Trial played out on screen; the world map with neighbours feeding seed | The author wants to play on |
 | 4 | Tutorial on Ash; sound; release | game-release checklist |
@@ -251,7 +259,7 @@ gardener measures that.
    depends on cell size is a tile-map rule; Phase 1 fixes it before Ash is
    tuned for the calibration round.
 
-## 11. Questions for the author (with the default if unanswered)
+## 11. Questions for the author (answered 2026-12-23: every default)
 
 | # | Question | Default |
 |---|---|---|
