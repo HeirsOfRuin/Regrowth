@@ -17,11 +17,19 @@ go into `docs/KILLGATE.md` as round 9. Built:
 - aspen suckers: seedlings shade-intolerant except under their own clone
   (Ash savanna without ponderosa 16 of 30 seeds, was 0)
 - beavers, cattail, tamarack out of the palette
-- the forward compass as a bot (`reach`): before tuning, Ash 60%, Dust 73%,
-  Desert 17% (30 seeds)
-- win targets by section damage (`killgate/sections.js`, round 9 comments):
-  Ash two refugia (aims 60 to 65%, 40 seeds); Dust nitrogen spent and 11 mm
-  soil (prairie 32%, 60 seeds); Desert 12 mm soil (prairie 37%, 60 seeds)
+- the forward compass as a bot (`reach`): holds the ground two years with the
+  opening every aimed plan shares, then plays for the biome in reach the land
+  grows best. Its first form gardened two years and lost Ash ground it never
+  got back (25.5% ±3.1 against the aimed plan's 60%, 200 seeds); a second
+  chose by list order (Ash's compass is level at year 2). Now order-free: Ash
+  shrubland on 30 of 30 seeds either order, 17 of 30 restored
+- win targets by section damage (`killgate/sections.js`, round 9 comments),
+  at 200 seeds: Ash two refugia (aims 60 to 64%, ±3.4; the tutorial, easier);
+  Desert 12 mm soil (prairie 38.5% ±3.4); Dust nitrogen 0.2, refugia 0.25,
+  11 mm soil (prairie 31.5% ±3.3, forward compass 39.5% ±3.5, scratch runs;
+  nitrogen 0.15 had given 20.5% ±2.9, though 32% at 60 seeds)
+- the gate restarted 2026-12-23 06:45 with both changes; Ash and Desert
+  cells already run were kept (neither change touches them)
 
 **Phase 0: the rendering spike passes** (`docs/DESIGN.md` §1). The land draws as
 continuous colour at 390 px with the model unchanged, in a worker; across 100

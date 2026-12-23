@@ -295,6 +295,39 @@ function beltScore(w, x, id) {
   return (n ? e / n : 0) * Math.min(1.5, SPECIES[id].height / 3);
 }
 
+// The opening every aimed plan shares (round 9): nitrogen-fixers onto the raw
+// ground most at risk, pollinators called, spring rain held for summer. The
+// forward-compass player plays it until it reads the compass. Opening with the
+// gardener instead lost Ash ground it never got back (lost 0.11 to 0.13 at the
+// end, over the 0.10 bar; the aimed plan 0.09); opening with the first biome's
+// plan made the list's order the choice (30 of 30 seeds, whichever came first).
+const FIXERS = PLANTABLE.filter((id) => SPECIES[id].fix >= 0.5 && SPECIES[id].layer !== 'canopy');
+function opening(w) {
+  const r = riskPoint(w), id = bestAt(w, r.k, FIXERS);
+  const seed = id ? { sp: id, x: r.x, y: r.y } : null;
+  const call = w.animals.pol < 0.3 ? { a: 'pol' } : null;
+  return { rain: { x: 0, y: 0, k: 0, hold: growHalf(w) ? 0.3 : 0 }, seed, call };
+}
+
+// How far a biome is within this land's reach, as the forward compass shows
+// it: how well the land would take the best plant of the layer that makes the
+// biome (grass for prairie, fire-proof trees for savanna, trees for forest,
+// shrubs for shrubland), averaged over the land. Round 9: the compass's lean
+// could not choose at year 2 on Ash, where nothing but ground cover had grown
+// and every biome in reach scored zero; the first in the list won every tie.
+const KEY = { prairie: 'ground', savanna: 'canopy', forest: 'canopy', shrubland: 'shrub' };
+function within(w, aim) {
+  let best = 0;
+  for (const id of PLANTABLE) {
+    const p = SPECIES[id];
+    if (p.layer !== KEY[aim] || p.wetTol >= 0.5) continue;
+    let e = 0, n = 0;
+    for (let k = 0; k < w.N; k += 7) { if (!isLost(w, k)) e += suitability(w, p, k).est; n++; }
+    best = Math.max(best, fit(p, aim) * e / Math.max(1, n));
+  }
+  return best;
+}
+
 // The biome the forward-compass player chose, per run (a run is a world).
 const CHOSEN = new WeakMap();
 const AIMED = {};
@@ -330,17 +363,18 @@ export const POLICIES = {
   'compass+map'(w) { return garden(w, true, true); },
 
   // The forward compass (round 9, the author: the compass shows the biomes a
-  // section can still become and what each needs). The player gardens for two
-  // years, then reads the compass: of the biomes in this section's reach, the
-  // one the land is closest to, and plays for it with the powers. Round 8's
+  // section can still become and what each needs). The player holds the ground
+  // for two years with the opening every plan shares, then reads the compass:
+  // of the biomes in this section's reach, the one the land would grow best,
+  // and plays for it with the powers. Round 8's
   // compass showed only what the land leans toward now, and on Ash that is
   // prairie for ten years, which Ash never holds (0% under every plan).
   reach: (w) => {
-    if (w.year < 2) return garden(w, false);
+    if (w.year < 2) return opening(w);
     let aim = CHOSEN.get(w);
     if (!aim) {
-      const cp = compass(w), r = w.sec.reach;
-      aim = r.reduce((x, y) => (cp[y] > cp[x] ? y : x), r[0]);
+      const r = w.sec.reach, v = Object.fromEntries(r.map((b) => [b, within(w, b)]));
+      aim = r.reduce((x, y) => (v[y] > v[x] ? y : x), r[0]);
       CHOSEN.set(w, aim);
     }
     return AIMED[aim](w);
@@ -390,7 +424,7 @@ export const POLICY_NOTES = {
   nature: 'Nothing',
   recipe: 'Ground cover, then shrubs, then trees, everywhere',
   prairie: 'Aimed at prairie', savanna: 'Aimed at savanna', forest: 'Aimed at forest',
-  shrubland: 'Aimed at shrubland', gardener: 'Sows what takes best, nothing else', compass: 'The gardener, sowing only for the biome the land leans toward', 'compass+map': 'The compass gardener, sowing where its biome is weakest', reach: 'Reads the forward compass at year 2 and plays for the nearest biome in reach',
+  shrubland: 'Aimed at shrubland', gardener: 'Sows what takes best, nothing else', compass: 'The gardener, sowing only for the biome the land leans toward', 'compass+map': 'The compass gardener, sowing where its biome is weakest', reach: 'Holds the ground two years, then plays for the biome in reach the land grows best',
 };
 
 export { BIOMES };

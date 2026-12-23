@@ -218,13 +218,15 @@ export const SECTIONS = {
     },
     soil: { ic0: 70, erod: 0.6, windTh: 5 },
     // Round 9, the win target: the plains' nitrogen spent by decades of wheat
-    // (0.35 to 0.15, the refugia 0.4 to 0.2) and a millimetre less soil.
-    // Prairie aim 88% before, 32% after (60 seeds); shrubland 35% to 20%. Soil
-    // alone was a cliff (12 mm: 88%; 9 mm: 15%; 7 mm: 0%); nitrogen is gradual.
-    start: { soil: 11, soilVar: 0.35, st: 0.15, nit: 0.15, fungi: 0.15, fuel: 0.1, moist: 0.3, wt: 20,
+    // (0.35 to 0.2, the refugia 0.4 to 0.25) and a millimetre less soil.
+    // Prairie aim 88% before (40 seeds), 31.5% ±3.3 after (200 seeds); the
+    // forward-compass player 39.5% ±3.5. Nitrogen 0.15 gave 20.5% ±2.9 at 200
+    // seeds (32% at 60: too few seeds to tune by); soil 12 with it, 42.5%; 0.25,
+    // 39.5%. Soil alone was a cliff (12 mm: 88%; 9 mm: 15%; 7 mm: 0%).
+    start: { soil: 11, soilVar: 0.35, st: 0.15, nit: 0.2, fungi: 0.15, fuel: 0.1, moist: 0.3, wt: 20,
       cover: { bufgrass: 0.025, grama: 0.015, clover: 0.01 },
       animals: { pol: 0.1, brd: 0.05, grz: 0, prd: 0, bvr: 0 } },
-    refugia: { n: 5, yMin: 200, rMin: 200, rMax: 400, cover: { bufgrass: 0.2, grama: 0.15, clover: 0.05 }, st: 0.25, nit: 0.2 },
+    refugia: { n: 5, yMin: 200, rMin: 200, rMax: 400, cover: { bufgrass: 0.2, grama: 0.15, clover: 0.05 }, st: 0.25, nit: 0.25 },
     edges: { W: { bufgrass: 0.25, grama: 0.15, bluestem: 0.1, clover: 0.1, chokecherry: 0.1 } },
   },
   // Round 5, the author's desert ("Turning a desert into a prairie"): a closed
