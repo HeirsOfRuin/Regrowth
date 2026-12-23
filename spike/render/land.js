@@ -96,7 +96,7 @@ function speciesColour(id, season, out) {
 // char. Each is upsampled smoothly; shape below the grid comes from thresholds
 // on fixed noise in metres (statics), never from the grid.
 const FIELDS = ['gL', 'gA', 'gB', 'c0', 'L0', 'A0', 'B0', 'c1', 'L1', 'A1', 'B1', 'c2', 'L2', 'A2', 'B2', 'water', 'char'];
-export { FIELDS };
+export { FIELDS, LOOK };
 // The model counts fires per point (w.burned); a fresh burn is one that
 // counted since the last frame. Char fades over about a year as the ground
 // greens. (Phase 1: the engine's view gives seasons since fire.)

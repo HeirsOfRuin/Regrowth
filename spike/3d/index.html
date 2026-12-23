@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regrowth: 3D spike</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f3efe6; color: #2f2b26; font: 15px/1.4 system-ui, sans-serif; }
+  #stage { position: relative; width: 100vw; height: calc(100vh - 96px); max-height: 900px; touch-action: none;
+    background: linear-gradient(#c9dbe0 0%, #dfe6e1 55%, #e9e6dc 100%); }
+  #stage canvas { display: block; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 10px 14px; }
+  button { font: inherit; padding: 8px 16px; border-radius: 18px; border: 1px solid #cfc6b6; background: #fffaf0; color: #2f2b26; }
+  #clock { color: #7b7368; font-size: 13px; padding: 0 14px; }
+  b { color: #2f2b26; }
+  #hint { color: #7b7368; font-size: 13px; margin: 6px 14px; }
+  nav { margin-left: auto; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: flex-end; } nav a { color: #6d6457; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="bar">
+  <button id="next">Next turn</button><button id="play">Play</button>
+  <nav><a href="#ash-savanna">Savanna</a><a href="#ash-forest">Forest</a><a href="#ash-shrubland">Shrubs</a><a href="#dust">Prairie</a><a href="#desert">Desert</a></nav>
+</div>
+<div id="clock"></div>
+<p id="hint">Drag to turn the land, pinch to zoom. The model plays each turn; Play runs 50 years. <span id="fps"></span></p>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

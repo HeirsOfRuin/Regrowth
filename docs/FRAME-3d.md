@@ -1,8 +1,9 @@
 # Regrowth frame: the land in 3D, with plants and animals you can see
 
 Feature frame (game-building workflow, Stage 7 form). Written 2026-12-23.
-**Waiting on the 3D spike's numbers, then the author's approval.** The timing
-is the author's to leave open, and the recommendation below is built on it.
+**Spiked 2026-12-23 (results at the end); waits on the author's phone test
+and approval.** The timing was the author's to leave open; the recommendation
+below took "now".
 
 The author, 2026-12-23: "Keep in mind, either now or later, I would love to see
 the map 3D with stylized plants and animals visible and clear."
@@ -91,7 +92,7 @@ Built in `spike/3d/` on the kill-gate model unchanged, as Phase 0 was.
 | Legibility | At default zoom on 390 px, each of the four biomes is recognisable from its plants alone, and animals can be seen: the author's verdict on the screenshots |
 | A real phone | The spike is published as a private page the author opens on their phone and reports whether it is smooth |
 
-Stack for the spike: three.js, pinned and vendored (MIT), loaded as an ES
+Stack for the spike: three.js 0.187.0, pinned and vendored (MIT), loaded as an ES
 module with no build step; the one runtime dependency if adopted. The model
 runs in its worker as now. The page draws on demand (when the camera moves,
 something animates, or a turn lands), not 60 times a second, to save battery.
@@ -104,3 +105,60 @@ something animates, or a turn lands), not 60 times a second, to save battery.
   stylized forms; still no numbers on the map".
 - The engine's view (`view.js`) adds per-species cover, animal habitat fields
   and group strengths for the renderer (most already exist in the model).
+
+## Spike results (2026-12-23)
+
+Built in `spike/3d/` (about 500 lines; `tools/spike3d-shoot.mjs` measures it),
+on the kill-gate model unchanged. Each turn the worker plays the model,
+composes the ground image (the flat renderer, with the shrub and tree layers
+left out) and places every plant and animal site; the page uploads it and moves
+the camera. Screens: `out/spike3d/sheet.png` after the tool runs (not
+committed).
+
+**What it looks like.** Each biome is recognisable from its plants at the
+middle zoom on a 390 px phone (iPhone 13 profile, year 50 of each home plan):
+gold aspen over red fireweed in an Ash autumn forest; open dark pines over
+grass and berry bushes on the Ash savanna; white-flowering snowbrush on the Ash
+shrubland; grass flecked with yellow clover on Dust; dark mesquite scattered
+over sand and grass in the desert. Up close, a herd reads at once: elk with
+antlers on Ash, humped bison on Dust, pronghorn in the desert, wolves where
+predators hold; birds circle in flocks; bees drift over flowers. The section is
+drawn as a block of land with earth sides, its long side running away from the
+camera on an upright phone.
+
+**Measured** (headless Chromium, software WebGL, iPhone 13 profile at 2x;
+6-second orbit of the whole section at year 50; 6 turns for the page tasks):
+
+| | Ash forest | Ash savanna | Ash shrubland | Dust prairie | Desert prairie |
+|---|---|---|---|---|---|
+| Plants drawn | 12,079 | 14,824 | 15,057 | 10,766 | 11,023 |
+| Draw calls a frame | 12 | 14 | 12 | 10 | 9 |
+| Triangles a frame | 378k | 353k | 436k | 292k | 178k |
+| Page script a frame (three.js) | 0.1 ms | 0.1 ms | 0.1 ms | 0.1 ms | 0.1 ms |
+| Frames a second, software GPU | 5.8 | 6.0 | 5.0 | 6.5 | 9.4 |
+| Worker, one turn: model / ground image / placing | 86 / 192 / 24 ms | 30 / 247 / 19 ms | 42 / 226 / 17 ms | 19 / 274 / 19 ms | (run over) |
+| Page, one turn: upload | 3 to 10 ms | | | | |
+
+- **The page's own cost is small:** 0.1 ms of script a frame and at most 14
+  draw calls, inside the frame's bar of 60. Every plant form is one instanced
+  draw.
+- **The frame rate is not measured here.** The software GPU draws about 6
+  frames a second and blocks the page while it does (every frame of the orbit
+  is a "long task"), which says nothing about a phone's GPU. 300k to 440k
+  triangles is within what a recent phone's GPU draws at 30 frames a second,
+  but that is the phone test's to show. The page shows its frame rate.
+- **The ground image is now the slow part:** 190 to 270 ms a turn in the
+  worker at 1,200 by 720 pixels, about 0.6 to 1 s on a phone (taking the
+  worker at 3 to 4 times). That is at the edge of the 1-second turn. Phase 1
+  moves the ground to a shader: the model's point fields go up as small
+  textures and the GPU mixes the colour per pixel, which also ends the coarse
+  patches seen up close.
+- **Not yet good enough to ship** (for the Phase 2 look round): the ground's
+  patches read as camouflage up close; prairie grass is too small to read as
+  grass at the middle zoom; bison are too dark; plants do not sway; no shadows.
+
+**The phone test.** A private page, "Regrowth 3D test", runs the spike (three.js
+from jsDelivr, pinned 0.187.0; the model and spike files as in the repository).
+On a phone: open it, press Play, turn and pinch the land, and read the frame
+rate under the land. The adoption bar: 30 frames a second while turning the
+land, and turns land without a stutter.

@@ -79,6 +79,15 @@ first Phase 1 build is installed on one and timed before more is built on it.
 Screens of the spike: `out/spike/` after `node tools/spike-shoot.mjs` (not
 committed; the tool makes them).
 
+## 1b. The 3D spike (Phase 0b): built, waiting on a phone
+
+`docs/FRAME-3d.md` holds the frame and the results. In short: the land as a
+block of terrain with each plant drawn as a stylized form and the animals
+visible; each biome recognisable from its plants on a 390 px phone; 9 to 14
+draw calls and 0.1 ms of page script a frame. The frame rate needs a real
+phone's GPU; a private page runs the spike for that test. If it passes, §3's
+drawing row changes to WebGL and Phase 1 moves the ground image to a shader.
+
 ## 2. Decisions already made
 
 | Decision | Source |

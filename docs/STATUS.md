@@ -13,9 +13,12 @@ animals, "either now or later" (SPEC, Decisions).
   built in Phase 1: lost ground as a share of each point, a second Ash legume,
   the Dust bot's fixer habit; then Ash and Dust re-tuned.
 - **Phase 0: approved** (`docs/DESIGN.md`).
-- **3D: framed** (`docs/FRAME-3d.md`, option B recommended). Next: the spike in
-  `spike/3d/`, measured against the frame's bars, then a private page for the
-  author's phone.
+- **3D: spiked** (`spike/3d/`, results in `docs/FRAME-3d.md`). Every biome
+  reads from its plants on a 390 px phone; herds, flocks and bees show up
+  close; 9 to 14 draw calls, 0.1 ms of page script a frame. The frame rate
+  needs a phone's GPU: a private page, "Regrowth 3D test", is up for it. The
+  ground image (190 to 270 ms a turn in the worker) moves to a shader in
+  Phase 1 if 3D is adopted.
 - **Phase 1 next:** the engine moved from `killgate/` by subject, golden runs
   byte-identical through the move.
 
@@ -26,7 +29,9 @@ alike). The share has to come from the stripped strip's width.
 
 ## Waits on the author
 
-- The 3D spike's screenshots and the phone test, when they come.
+- The 3D phone test: open "Regrowth 3D test" on a phone, press Play, turn the
+  land, read the frame rate under it (bar: 30 a second, turns without a
+  stutter); then approve or not `docs/FRAME-3d.md` option B.
 
 ## Open faults
 
