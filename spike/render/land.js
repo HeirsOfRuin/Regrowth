@@ -49,6 +49,7 @@ const LOOK = {
   wildrye: { leaf: '#8aae78', fall: '#c2ad7c', dry: '#b9ab8d' },
   clover: { leaf: '#86b46a', fall: '#a7a46c', dry: '#a89f80', bloom: '#e8e2c4', bloomS: 1 },
   lupine: { leaf: '#7fa47c', fall: '#9c9a72', dry: '#9d977f', bloom: '#8a86d8', bloomS: 0 },
+  vetch: { leaf: '#7fae64', fall: '#a8a266', dry: '#a59d7e', bloom: '#a889cc', bloomS: 0 },
   fireweed: { leaf: '#8fa86c', fall: '#b8625a', dry: '#a28672', bloom: '#d070a8', bloomS: 1 },
   sedge: { leaf: '#6f9e70', fall: '#a09a62', dry: '#9a9478' },
   cattail: { leaf: '#6c9460', fall: '#a08a5a', dry: '#9a8a6c' },
@@ -97,23 +98,7 @@ function speciesColour(id, season, out) {
 // on fixed noise in metres (statics), never from the grid.
 const FIELDS = ['gL', 'gA', 'gB', 'c0', 'L0', 'A0', 'B0', 'c1', 'L1', 'A1', 'B1', 'c2', 'L2', 'A2', 'B2', 'water', 'char'];
 export { FIELDS, LOOK };
-// The model counts fires per point (w.burned); a fresh burn is one that
-// counted since the last frame. Char fades over about a year as the ground
-// greens. (Phase 1: the engine's view gives seasons since fire.)
-const FIRE = new WeakMap();
-export function trackFire(w) { return charOf(w); } // call after every step when frames are sparse
-function charOf(w) {
-  let f = FIRE.get(w);
-  if (!f) { f = { seen: Float64Array.from(w.burned), at: new Float64Array(w.N).fill(-99) }; FIRE.set(w, f); }
-  const out = new Float32Array(w.N);
-  for (let i = 0; i < w.N; i++) {
-    if (w.burned[i] > f.seen[i]) { f.at[i] = w.t; f.seen[i] = w.burned[i]; }
-    out[i] = Math.exp(-(w.t - f.at[i]) / 3);
-  }
-  return out;
-}
 export function pointFields(w) {
-  const charF = charOf(w);
   const N = w.N, F = Object.fromEntries(FIELDS.map((k) => [k, new Float32Array(N)]));
   const soil = L_SOIL[w.sectionId] ?? L_SOIL.dust, wetV = wetlandCover(w), tmp = [0, 0, 0];
   const layers = ['ground', 'shrub', 'canopy'];
@@ -121,10 +106,12 @@ export function pointFields(w) {
     let L = soil[0], A = soil[1], B = soil[2];
     // Lost ground is bedrock and subsoil; thin soil darkens toward it.
     // Thin soil darkens toward subsoil continuously (a yes/no "lost" has the
-    // grid's edges): from 8 mm down to the bedrock line and below.
+    // grid's edges): from 8 cm down to the bedrock line and below;
+    // gullies cut to rock show by the share of the point they take.
     const lostAt = w.T.lostAt, sd = w.soil[i];
     const lostT = sd >= 8 ? 0 : sd <= lostAt * 0.5 ? 0.7 : sd <= lostAt * 1.5 ? 0.25 + 0.45 * (lostAt * 1.5 - sd) / lostAt : 0.25 * (8 - sd) / (8 - lostAt * 1.5);
-    L += lostT * (L_LOST[0] - L); A += lostT * (L_LOST[1] - A); B += lostT * (L_LOST[2] - B);
+    const rock = lostT + (0.8 - lostT) * w.gone[i];
+    L += rock * (L_LOST[0] - L); A += rock * (L_LOST[1] - A); B += rock * (L_LOST[2] - B);
     L *= 1 - Math.min(1, w.moist[i] / 120) * 0.1; // damp ground is darker
     // Waterlogged ground is dark and sodden; open water is the streams only.
     const sod = 0.55 * logged(w, i);
@@ -143,12 +130,12 @@ export function pointFields(w) {
         speciesColour(id, w.season, tmp);
         l += v * tmp[0]; a += v * tmp[1]; b += v * tmp[2]; tot += v;
       }
-      F['c' + li][i] = show(Math.min(1, tot)); // the share of ground it hides, seen from above
+      F['c' + li][i] = show(Math.min(1, tot)) * (1 - w.gone[i]); // the share of ground it hides, seen from above
       // A layer with no cover takes the ground's colour, so its edge blends.
       F['L' + li][i] = tot > 1e-4 ? l / tot : NaN; F['A' + li][i] = tot > 1e-4 ? a / tot : NaN; F['B' + li][i] = tot > 1e-4 ? b / tot : NaN;
     }
     F.water[i] = w.chan[i] * (0.6 + 0.4 * logged(w, i)); // a stream, fuller where the ground is full
-    F.char[i] = charF[i];
+    F.char[i] = w.char[i]; // the share of the point still black from a burn
   }
   // Fill empty layers' colours from neighbours with cover (so a stand's colour
   // does not fade toward grey at its edge), else the ground's.

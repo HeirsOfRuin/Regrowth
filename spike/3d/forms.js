@@ -15,7 +15,7 @@ export const FORM = {
   mesquite: 'thorn', sage: 'sage', creosote: 'sage',
   // ground
   bufgrass: 'tuft', grama: 'tuft', bluestem: 'tuft', bgrama: 'tuft', wildrye: 'tuft', sedge: 'tuft', cattail: 'tuft',
-  clover: 'forb', lupine: 'forb', fireweed: 'forb',
+  clover: 'forb', lupine: 'forb', vetch: 'forb', fireweed: 'forb',
 };
 // h: height, r: crown radius (drawn metres, before `big`); trunk: share of height that is bare trunk.
 export const SIZE = {

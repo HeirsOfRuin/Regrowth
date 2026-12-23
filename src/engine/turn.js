@@ -3,7 +3,7 @@
 // seasons make a turn: orders are given at spring and at autumn and stand for both.
 import { SPECIES_IDS } from '../data/species.js';
 import { TRIAL } from '../data/tuning.js';
-import { isLost, layerSums } from './land.js';
+import { landMean, lostShare, layerSums } from './land.js';
 import { seasonWind, yearWeather, inTrial } from './weather.js';
 import { rainfall, runoff, waterTable, moisture } from './water.js';
 import { shelter, erode, buildSoil } from './soil.js';
@@ -12,7 +12,6 @@ import { sow, growPlants, spreadSeed } from './life.js';
 import { fireSeason } from './fire.js';
 import { judge } from './judge.js';
 import { createWorld } from './world.js';
-import { mean } from './num.js';
 
 export function step(w, act) {
   if (w.over) return w;
@@ -31,7 +30,7 @@ export function step(w, act) {
   erode(w, now, q, weff);
   moisture(w, now, weff);
   const forageAt = forageField(w);
-  stepAnimals(w, act, mean(forageAt));
+  stepAnimals(w, act, landMean(w, forageAt));
   sow(w, now);
   growPlants(w, now, forageAt);
   spreadSeed(w, now);
@@ -40,9 +39,9 @@ export function step(w, act) {
   if (T.fire && (s === 1 || s === 2)) { fireSeason(w, wind, trialYear && s === 1); layerSums(w); }
 
   // Bedrock: the point of no return.
-  let lostN = 0;
-  for (let i = 0; i < N; i++) if (isLost(w, i)) lostN++;
-  w.lostShare = lostN / N;
+  let lost = 0;
+  for (let i = 0; i < N; i++) lost += lostShare(w, i);
+  w.lostShare = lost / N;
   if (w.lostShare > T.bedrockShare && !w.over) { w.over = true; w.result = judge(w, 'bedrock'); }
 
   // Advance the clock.
@@ -53,12 +52,19 @@ export function step(w, act) {
   return w;
 }
 
+// A turn: one set of orders, two seasons. What the page plays.
+export function playTurn(w, act) {
+  if (w.season % 2 !== 0) throw new Error('a turn starts in spring or autumn');
+  for (let k = 0; k < 2 && !w.over; k++) step(w, act);
+  return w;
+}
+
 // A digest of the end state, for the inert check and the determinism check.
 export function digest(w) {
   const parts = [];
   for (const id of SPECIES_IDS) parts.push(Array.from(w.cover[id], (v) => v.toFixed(6)).join(','));
   for (const id of Object.keys(w.young)) parts.push(Array.from(w.young[id], (v) => v.toFixed(6)).join(','));
-  for (const f of ['soil', 'st', 'nit', 'fungi', 'fuel', 'wt']) parts.push(Array.from(w[f], (v) => v.toFixed(6)).join(','));
+  for (const f of ['soil', 'gone', 'st', 'nit', 'fungi', 'fuel', 'wt']) parts.push(Array.from(w[f], (v) => v.toFixed(6)).join(','));
   parts.push(JSON.stringify(w.animals, (k, v) => (typeof v === 'number' ? +v.toFixed(6) : v)));
   return parts.join('|');
 }

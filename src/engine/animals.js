@@ -1,8 +1,8 @@
 // Animals: five groups, section-wide, each here only while there is habitat.
 import { ANIMALS } from '../data/species.js';
-import { clamp, mean } from './num.js';
+import { clamp } from './num.js';
 import { SP } from './traits.js';
-import { wetlandCover } from './land.js';
+import { landMean, wetlandCover } from './land.js';
 
 // What grazers can eat at each point.
 export function forageField(w) {
@@ -20,13 +20,13 @@ export function habitat(w, forage) {
     const cv = c[p.id];
     if (!p.flower && !p.fruit && !p.beaver) continue;
     let sum = 0, sumC = 0;
-    for (let i = 0; i < N; i++) { sum += cv[i]; if (p.beaver) sumC += cv[i] * w.chan[i]; }
+    for (let i = 0; i < N; i++) { const v = cv[i] * (1 - w.gone[i]); sum += v; if (p.beaver) sumC += v * w.chan[i]; }
     flowers += sum * p.flower; berries += sum * p.fruit; lodge += sumC * p.beaver;
   }
-  for (let i = 0; i < N; i++) perches += clamp(w.sS[i] + w.cS[i]);
+  for (let i = 0; i < N; i++) perches += clamp(w.sS[i] + w.cS[i]) * (1 - w.gone[i]);
   flowers /= N; berries /= N; perches /= N; lodge /= N;
   // Round 6: wetland pockets feed birds (waterfowl, and the insects of the marsh).
-  const marsh = w.T.pockets ? mean(wetlandCover(w)) : 0;
+  const marsh = w.T.pockets ? landMean(w, wetlandCover(w)) : 0;
   return {
     pol: clamp(2.5 * flowers),
     brd: clamp(1.5 * berries + perches + 2 * marsh),

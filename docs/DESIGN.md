@@ -61,9 +61,8 @@ first Phase 1 build is installed on one and timed before more is built on it.
    the wind.
 2. **Wind erosion runs along the grid's rows.** Where Dust is lost, the bare
    ground forms rectangles with straight edges: the wind blows along +x
-   (`windDir: 0`) and the fetch is counted row by row. Also a Phase 1 fault:
-   fetch measured along the wind in metres, at any angle, with the wind's
-   direction varying a little by storm.
+   (`windDir: 0`). (This note first blamed a fetch counted row by row. Wrong:
+   the model has no fetch. Phase 1 traced it to the starting soil pattern, §9b.)
 3. **`burned` is a count, not a burn.** Drawn as char, every prairie that ever
    burned stayed black. The view needs "seasons since fire" from the engine.
 4. **Waterlogging is not open water.** Drawn as water, every wet valley floor
@@ -279,6 +278,23 @@ shelter is in `soil.js`; `index.js` is the front door. `turn.js` is the written
 order of a season. `view.js`, the worker and the page are not built yet. The
 move is neutral: 122 runs (every plan on every section, three seeds; 50 m; each
 rule switched off) ended with every field bit-identical before and after.
+
+**Three rules that drew the grid, replaced (2026-12-23).** Numbers in KILLGATE,
+round 10.
+- **Lost ground is a share of each point** (`w.gone`). Running water cuts
+  gullies to rock and widens them; the rest of what it takes thins the surface.
+  Every other field at a point speaks of the ground that is left.
+- **Fire runs by distance** from the spark, over sixteen directions, faster with
+  the wind behind it and over ground that burns freely, until the season's run
+  is spent. It burns a share of the points at its edge. `w.char` is the share
+  still black, for the view (it replaces "seasons since fire").
+- **Dust's rectangles were its starting soil**, `sin(x) * cos(y)`: a
+  checkerboard square to the map, whose thin squares the wind stripped. Nature
+  alone drew them, with no plan sowing. The soil now varies in waves of any
+  direction, and each season's wind leans about 20 degrees either way.
+
+`playTurn(w, orders)` is a whole turn, for the page; a test holds that it ends
+as the gate's play does.
 
 ## 11. Questions for the author (answered 2026-12-23: every default)
 

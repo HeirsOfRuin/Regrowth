@@ -11,10 +11,10 @@
 // each species' cover there. So cover 0.4 shows on 40% of the points, a stand
 // fills in as it grows, and nothing flickers from turn to turn.
 
-import { createWorld, step, wetlandCover } from '../../src/engine/index.js';
+import { createWorld, playTurn, wetlandCover } from '../../src/engine/index.js';
 import { POLICIES } from '../../sim/policies.js';
 import { SPECIES } from '../../src/data/species.js';
-import { pointFields, renderImage, trackFire, LOOK } from '../render/land.js';
+import { pointFields, renderImage, LOOK } from '../render/land.js';
 import { FORM, SIZE, SPACING } from './forms.js';
 
 const IDS = Object.keys(SPECIES);
@@ -88,7 +88,7 @@ function plants() {
   const flowers = [];
   let shown = 0;
   for (const layer of LAYERS) {
-    const C = cand[layer], ids = BY_LAYER[layer], cov = ids.map((id) => w.cover[id]);
+    const C = cand[layer], ids = BY_LAYER[layer], cov = ids.map((id) => w.cover[id].map((v, i) => v * (1 - w.gone[i])));
     const here = new Float32Array(ids.length);
     for (let k = 0; k < C.n; k++) {
       let tot = 0;
@@ -162,7 +162,7 @@ onmessage = ({ data }) => {
   }
   const t = performance.now();
   const turns = data.turns ?? 1;
-  for (let k = 0; k < turns && !w.over; k++) for (let s = 0; s < 2 && !w.over; s++) { step(w, policy(w)); trackFire(w); }
+  for (let k = 0; k < turns && !w.over; k++) playTurn(w, policy(w));
   frame(performance.now() - t);
 };
 

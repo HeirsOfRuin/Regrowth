@@ -16,7 +16,18 @@ export const DEFAULT_TUNING = {
   // Power sizes. handSeed is per turn.
   rainPullMax: 0.5, handSeed: 90000, birdSigma: 220, handSigma: 200, holdMax: 0.3,
   // Calibration.
-  kw: 0.008, ka: 0.2, lostAt: 2, bedrockShare: 0.25,
+  kw: 0.006, ka: 0.2, lostAt: 2, bedrockShare: 0.25,
+  // The share of what running water takes that comes out of gullies cut to rock,
+  // which then widen; the rest thins the whole surface (soil.js).
+  // 0.3 with kw 0.006 (it was 0.008, with no gullies): Ash savanna loses 0.101 of
+  // its ground at 100 m and 0.105 at 50 m (24 seeds). At 0.15 and 0.008, 0.109
+  // and 0.121: most ground was still lost by the one depth line.
+  gully: 0.3,
+  // How far each season's storms lean off the prevailing wind (radians, one
+  // standard deviation).
+  windVeer: 0.35,
+  // Fire: how far its head runs in a season over ground that burns freely (m).
+  fireReach: 10000,
   // The water table (round 5): storage in mm, and what drains it each season.
   wtMax: 400, wtRecharge: 0.3, wtSeepSlope: 0.04, wtLeak: 0.15, wtEvap: 0.3, wtDrink: 0.4, damShare: 0.5,
   // Ground counts as a stream channel once this much land drains through it (m2).

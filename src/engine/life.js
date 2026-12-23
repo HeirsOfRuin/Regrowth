@@ -5,7 +5,7 @@ import { SPECIES, SPECIES_IDS } from '../data/species.js';
 import { clamp, ramp, mean } from './num.js';
 import { spread } from './spread.js';
 import { SP, BY_LAYER, SPI } from './traits.js';
-import { isLost, layerSums, logged, sat } from './land.js';
+import { isLost, landMean, layerSums, logged, sat } from './land.js';
 
 // How well a section's climate suits a species (round 5): full inside its warmth
 // range, fading to nothing 0.1 beyond either end.
@@ -103,7 +103,7 @@ export function sow(w, { act, first }) {
 
 // Death, growth, then seedlings from the seed bank.
 export function growPlants(w, { s }, forageAt) {
-  const { T, N, cover: c, gS, sS, cS } = w, a = w.animals, forage = mean(forageAt);
+  const { T, N, cover: c, gS, sS, cS } = w, a = w.animals, forage = landMean(w, forageAt);
   const gs = [1, 0.8, 0.4, 0][s], es = [1, 0.5, 0.3, 0][s];
   const grazeOn = T.grazing ? 1 : 0;
   const bvr = T.beavers ? a.bvr : 0;
@@ -212,7 +212,7 @@ export function spreadSeed(w, { s, wind }) {
     const yv = w.young[p.id];
     for (let i = 0; i < N; i++) {
       const adult = yv ? cv[i] - 0.8 * yv[i] : cv[i]; // young trees make little seed (round 6)
-      const v = adult * p.fec[s] * polF * clamp(w.wet[i] / p.wOpt, 0.2, 1); made[i] = v; tot += v;
+      const v = adult * (1 - w.gone[i]) * p.fec[s] * polF * clamp(w.wet[i] / p.wOpt, 0.2, 1); made[i] = v; tot += v;
     }
     if (tot < 1e-9 && !anyEdge) continue;
     const birdShare = T.birds ? p.bird * a.brd : 0;

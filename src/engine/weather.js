@@ -11,7 +11,10 @@ import { clamp } from './num.js';
 // carries seed, spreads fire, drifts snow behind shelter and strips bare soil.
 export function seasonWind(w, yearW) {
   const cl = w.sec.climate;
-  const speed = cl.wind[w.season] * yearW.windMult, dir = cl.windDir;
+  const speed = cl.wind[w.season] * yearW.windMult;
+  // Each season's storms lean a little off the prevailing wind (about 20 degrees
+  // either side), so nothing the wind makes lines up with the map's edges.
+  const dir = cl.windDir + w.T.windVeer * streamFor(w.seed, w.t, `wind-${w.sectionId}`).normal(0, 1);
   return { speed, ux: Math.cos(dir), uy: Math.sin(dir) };
 }
 

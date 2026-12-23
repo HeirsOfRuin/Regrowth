@@ -4,7 +4,7 @@
 // window.__metrics for tools/spike-shoot.mjs.
 import { createWorld, step } from '../../src/engine/index.js';
 import { POLICIES } from '../../sim/policies.js';
-import { drawLand, trackFire } from './land.js';
+import { drawLand } from './land.js';
 
 const q = new URLSearchParams(location.search);
 const sec = q.get('sec') ?? 'ash', plan = q.get('plan') ?? 'forest', seed = +(q.get('seed') ?? 1);
@@ -23,7 +23,6 @@ for (const year of at) {
   while (!w.over && (w.year < year || (w.year === year && w.season < season))) {
     const t = performance.now();
     step(w, policy(w));
-    trackFire(w); // the renderer dates each burn; frames here are years apart
     steps.push(performance.now() - t);
   }
   const fig = document.createElement('figure');

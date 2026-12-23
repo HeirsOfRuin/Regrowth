@@ -8,7 +8,17 @@ import { SPECIES, SPECIES_IDS } from '../data/species.js';
 import { SECTIONS } from '../data/sections.js';
 import { DEFAULT_TUNING, TRIAL } from '../data/tuning.js';
 import { ramp } from './num.js';
-import { capacity, isLost, layerSums } from './land.js';
+import { capacity, lostShare, layerSums } from './land.js';
+
+// Where a section's soil starts deeper or thinner, -1..1: six waves 2 to 3.6 km
+// long, in any direction. Until 2026-12-23 it was sin(x) * cos(y), a
+// checkerboard square to the map, and the wind stripped its thin squares: lost
+// ground on Dust stood in rectangles (the rendering spike found them).
+function soilPattern(sectionId, seed) {
+  const r = streamFor(seed, 0, `soil-${sectionId}`), waves = [];
+  for (let n = 0; n < 6; n++) { const a = r.float(0, 2 * Math.PI), k = 2 * Math.PI / r.float(2000, 3600); waves.push([k * Math.cos(a), k * Math.sin(a), r.float(0, 2 * Math.PI)]); }
+  return (x, y) => { let v = 0; for (const [kx, ky, ph] of waves) v += Math.sin(kx * x + ky * y + ph); return Math.max(-1, Math.min(1, v * 0.289)); };
+}
 
 export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
   const sec = SECTIONS[sectionId];
@@ -22,7 +32,8 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
   for (let b = 0; b < bp.n; b++) {
     wv.bumps.push({ x: wr.float(0, sec.W), y: wr.float(bp.yMin, sec.H), r: wr.float(bp.rMin, bp.rMax), h: wr.float(bp.hMin, bp.hMax) });
   }
-  const soilPhase = [wr.float(0, 6.3), wr.float(0, 6.3)];
+  wr.float(0, 6.3); wr.float(0, 6.3); // drawn by an older soil pattern; kept so the rest of the world stays as it was
+  const soilWaves = soilPattern(sectionId, seed);
   const refugia = [];
   for (let r = 0; r < sec.refugia.n; r++) {
     refugia.push({ x: wr.float(300, sec.W - 300), y: wr.float(sec.refugia.yMin, sec.H - 200),
@@ -100,9 +111,9 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
   const w = {
     sectionId, sec, seed, dx, nx, ny, N, A: dx * dx, T, wv, // wv: the terrain's drawn variation, for drawing relief at any resolution
     X, Y, elev, slope, order, flowTo, flowW, sink, acc, chan, trialYear, basin, basinN,
-    soil: f(), st: f(), nit: f(), fungi: f(), fuel: f(), moist: f(), snow: f(), wt: f(), satM: f(),
+    soil: f(), gone: f(), st: f(), nit: f(), fungi: f(), fuel: f(), moist: f(), snow: f(), wt: f(), satM: f(),
     cover: {}, seedbank: {}, young: {}, room: {}, gS: f(), sS: f(), cS: f(),
-    eroded: f(), erodedSum: f(), burned: f(), shelter: f(), wet: f(), press: f(), windLoss: f(),
+    eroded: f(), erodedSum: f(), burned: f(), char: f(), shelter: f(), wet: f(), press: f(), windLoss: f(),
     animals: { ...st.animals },
     year: 1, season: 0, t: 0, held: 0,
     over: false, result: null, fires: 0, burnedTotal: 0,
@@ -110,7 +121,7 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
   for (const id of SPECIES_IDS) { w.cover[id] = f(); w.seedbank[id] = f(); if (SPECIES[id].layer === 'canopy') { w.young[id] = f(); w.room[id] = f().fill(1); } }
   for (let k = 0; k < N; k++) {
     const x = X[k], y = Y[k];
-    const sv = st.soilVar ? 1 + st.soilVar * 0.5 * (Math.sin(x / 520 + soilPhase[0]) * Math.cos(y / 410 + soilPhase[1])) : 1;
+    const sv = st.soilVar ? 1 + st.soilVar * 0.5 * soilWaves(x, y) : 1;
     w.soil[k] = st.soil * sv;
     w.st[k] = st.st; w.nit[k] = st.nit; w.fungi[k] = st.fungi; w.fuel[k] = st.fuel;
     w.wt[k] = st.wt ?? 0;
@@ -126,7 +137,7 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
   }
   layerSums(w);
   // Ground already lost at the start (round 7: only ground lost in play counts).
-  w.lost0 = new Uint8Array(N);
-  for (let k = 0; k < N; k++) w.lost0[k] = isLost(w, k) ? 1 : 0;
+  w.lost0 = f();
+  for (let k = 0; k < N; k++) w.lost0[k] = lostShare(w, k);
   return w;
 }

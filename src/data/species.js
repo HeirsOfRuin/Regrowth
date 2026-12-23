@@ -1,4 +1,4 @@
-// The 26 species as trait profiles, and the five animals. No logic and no rule
+// The 27 species as trait profiles, and the five animals. No logic and no rule
 // names a species: every rule reads traits. Every number is judgement, not
 // sourced (docs/SPEC.md); species and their habits are real but from memory,
 // unchecked. Distances in metres, soil in cm.
@@ -74,7 +74,7 @@ const FORM = {
 
 const sp = (name, form, home, o = {}) => ({ name, home, ...FORM[form], ...o });
 
-// 26 species: 10 ground, 8 shrub, 8 canopy (lodgepole pine joins in round 8,
+// 27 species: 11 ground, 8 shrub, 8 canopy (lodgepole pine joins in round 8,
 // saskatoon in round 9; cattail and tamarack are out of the player's palette). home: the sections whose land holds
 // it (its edges and refugia). Caragana is not native; it is the classic
 // prairie shelterbelt shrub.
@@ -88,6 +88,13 @@ export const SPECIES = {
   // Ground: forbs and fixers
   clover: sp('purple prairie clover', 'fixer', ['dust'], { warm: [0.35, 0.75], mort: 0.06, fix: 0.7, root: 1.3, droughtSens: 0.35, forage: 0.8 }),
   lupine: sp('broadleaf lupine', 'fixer', ['ash'], { warm: [0.05, 0.45] }),
+  // Phase 1 (the author, 2026-12-23): a second native legume for Ash's ground
+  // layer. Without lupine every Ash plan fell to 1 to 12% (KILLGATE round 9): a
+  // required box. From memory, unchecked: a climbing perennial of open western
+  // slopes and woods that spreads by roots, lives longer and bears more shade
+  // than lupine, needs a little more soil, and is well grazed. Kept to cold land
+  // (warm to 0.4), as saskatoon is.
+  vetch: sp('American vetch', 'fixer', ['ash'], { warm: [0.05, 0.4], r: 0.8, mort: 0.08, est: 0.7, fix: 0.8, soilNeed: 2, shadeTol: 0.3, fireTol: 0.5, droughtSens: 0.5, forage: 0.9, flower: 0.8, sigma0: 35 }),
   fireweed: sp('fireweed', 'fixer', ['ash'], { warm: [0.0, 0.5], fix: 0, mort: 0.05, r: 0.9, est: 0.6, nitNeed: 0.2, soilNeed: 2, sigma0: 90, sigmaW: 10, drift: 12, flower: 1.2, fireTol: 0.6, shadeTol: 0.2, polDep: 0.5, forage: 0.4 }),
   // Ground: wetland
   sedge: sp('sedge', 'wetland', ['ash', 'dust'], { warm: [0.0, 1.0], wMin: 0.7, wOpt: 1.4, r: 0.6, forage: 0.5 }),

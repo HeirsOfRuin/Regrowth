@@ -8,8 +8,7 @@ Stage 4 (engine and instruments, Phase 1), begun 2026-12-23 on the author's
 word: "Go with recommendations, start Phase 1".
 
 - **Kill gate: done** at round 9 (`docs/KILLGATE.md`). Its three open items are
-  built in Phase 1: lost ground as a share of each point, a second Ash legume,
-  the Dust bot's fixer habit; then Ash and Dust re-tuned.
+  built (round 10).
 - **Phase 0: approved** (`docs/DESIGN.md`).
 - **3D: spiked** (`spike/3d/`, results in `docs/FRAME-3d.md`). Every biome
   reads from its plants on a 390 px phone; herds, flocks and bees show up
@@ -20,13 +19,13 @@ word: "Go with recommendations, start Phase 1".
 - **Phase 1, done:** the engine moved to `src/engine/`, `killgate/` retired (122
   runs bit-identical; DESIGN §9b). `npm run check` runs the golden set and the
   invariants.
-- **Phase 1, next:** the lost-ground share, the Ash legume, the Dust bot, the
-  re-tune; then fire and wind by distance; then the worker and the page.
-
-Found while choosing the lost-ground fix: lost points are eroded to bedrock
-(about 0 mm), so a share that ramps with soil depth leaves the 50 m gap as it is
-(Ash savanna, 12 seeds: 0.087 at 100 m, 0.105 at 50 m, ramps of 0 to 4 mm
-alike). The share has to come from the stripped strip's width.
+- **Phase 1, done:** lost ground as a share, fire by distance, Dust's soil
+  pattern, the second Ash legume, the Dust bot, the re-tune (KILLGATE round 10).
+  Dust prairie 34.5% ±3.4, desert prairie 38.5% ±3.4, Ash 50.5 to 59.0% ±3.5
+  (200 seeds each).
+- **Phase 1, running:** the not-a-checklist test at the final tuning.
+- **Phase 1, next:** the worker and the page: Ash playable with the four
+  brushes, the compass and the report; installable.
 
 ## Waits on the author
 
@@ -37,16 +36,9 @@ alike). The share has to come from the stripped strip's width.
 
 ## Open faults
 
-- **Lost ground is counted per grid point** (round 9): every Ash plan wins
-  about 22 points less at 50 m than at 100 m (100 seeds each). Water erosion
-  cuts the same soil at both spacings, but from narrower channel floors at
-  50 m, and Ash plans end at the 0.10 lost bar. Phase 1 makes lost ground a
-  share of each point (a gully width in metres), then re-tunes Ash.
-- **Fire spreads in a grid shape** (found by the spike): a large burn's edge is
-  a diamond, from the eight-neighbour flood. Phase 1 rewrites fire to spread by
-  distance in metres. The resolution check cannot see it.
-- **Wind erosion runs along grid rows** (found by the spike): lost ground on
-  Dust forms rectangles. Phase 1 measures fetch along the wind in metres.
-- The view needs "seasons since fire"; `burned` is a count.
+- **Simple play on Dust collapsed**: the compass gardener restores 2.0% ±1.4
+  (100 seeds), 17.0% in round 9 (KILLGATE round 10, open item 1).
+- **Ash leans 7 to 10 points lower at 50 m** (100 seeds; each inside the noise
+  floor, all four the same way). Was 22.
 - Dust savanna 0% (bur oak too slow on Dust); accepted unless the author wants
   savanna on the plains.

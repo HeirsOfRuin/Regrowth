@@ -1,8 +1,62 @@
 // Fire: whether it starts, where, how far it runs and what it leaves.
 import { streamFor } from './rng.js';
-import { clamp } from './num.js';
+import { clamp, ramp } from './num.js';
 import { SP, BY_LAYER } from './traits.js';
 import { capacity, logged } from './land.js';
+
+// Fire crosses ground of this flammability not at all, and this freely.
+const FREE = [0.08, 0.3];
+const STEPS = [];
+for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) if (Math.abs(di) + Math.abs(dj) === 3 || (Math.max(Math.abs(di), Math.abs(dj)) === 1)) STEPS.push([di, dj]);
+
+// The share of each point a fire burns. It runs outward from the spark by
+// distance: faster where the ground burns freely, fastest with the wind behind it
+// (an ellipse, as wind-driven fires are), until the season's run is spent. The
+// time it takes to reach a point is the shortest path over sixteen directions.
+// Until 2026-12-23 it flooded from point to point over eight neighbours and
+// burnt all it could reach, and a large burn's edge was a diamond.
+export function spreadFire(w, flamm, wind, start) {
+  const { N, nx, ny, dx, T } = w, reach = T.fireReach;
+  const e = 0.8 * clamp(wind.speed / 10); // how drawn out the ellipse is
+  const free = Float64Array.from(flamm, (v) => ramp(v, ...FREE));
+  const steps = STEPS.map(([di, dj]) => { const d = Math.hypot(di, dj); return { di, dj, d: d * dx * (1 - e * (di * wind.ux + dj * wind.uy) / d) / (1 - e) }; });
+  const at = new Float64Array(N).fill(Infinity), heap = [[0, start]];
+  at[start] = 0;
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      let i = 0;
+      for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[k][0] >= last[0]) break; heap[i] = heap[k]; i = k; }
+      heap[i] = last;
+    }
+    return top;
+  };
+  const push = (v) => { let i = heap.length; heap.push(v); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= v[0]) break; heap[i] = heap[p]; i = p; } heap[i] = v; };
+  while (heap.length) {
+    const [t, k] = pop();
+    if (t > at[k]) continue;
+    const i = k % nx, j = (k - i) / nx;
+    for (const { di, dj, d } of steps) {
+      const ii = i + di, jj = j + dj;
+      if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+      const kk = jj * nx + ii;
+      let f = (free[k] + free[kk]) / 2;
+      if (!free[kk]) continue;
+      // A long step passes between two points: ground there that will not burn stops it.
+      if (Math.abs(di) + Math.abs(dj) === 3) {
+        const a = free[(j + Math.trunc(dj / 2)) * nx + i + Math.trunc(di / 2)], b = free[(j + Math.sign(dj)) * nx + i + Math.sign(di)];
+        if (!a || !b) continue;
+        f = (free[k] + a + b + free[kk]) / 4;
+      }
+      const tt = t + d / f;
+      if (tt < at[kk] && tt < 1.2 * reach + dx) { at[kk] = tt; push([tt, kk]); }
+    }
+  }
+  // Where the run ends inside a point's ground, part of it burns.
+  const out = new Float64Array(N);
+  for (let k = 0; k < N; k++) if (at[k] < Infinity) out[k] = clamp((reach - at[k]) * free[k] / dx + 0.5);
+  return out;
+}
 
 export function fireSeason(w, wind, forced) {
   const N = w.N, c = w.cover, T = w.T;
@@ -28,28 +82,14 @@ export function fireSeason(w, wind, forced) {
     if (fr.chance(clamp(flamm[k] / 0.3))) start = k;
   }
   if (start < 0) return;
-  const th = 0.12;
-  if (flamm[start] < th * 0.5) return;
-  const burn = new Uint8Array(N), queue = [start];
-  burn[start] = 1;
-  const ws = clamp(wind.speed / 10);
-  while (queue.length) {
-    const k = queue.pop(), i = k % w.nx, j = (k - i) / w.nx;
-    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-      if (!di && !dj) continue;
-      const ii = i + di, jj = j + dj;
-      if (ii < 0 || jj < 0 || ii >= w.nx || jj >= w.ny) continue;
-      const kk = jj * w.nx + ii;
-      if (burn[kk]) continue;
-      const align = (di * wind.ux + dj * wind.uy) / Math.hypot(di, dj);
-      if (flamm[kk] >= th * (1 - 0.5 * align * ws)) { burn[kk] = 1; queue.push(kk); }
-    }
-  }
+  if (flamm[start] < FREE[0]) return;
+  const burn = spreadFire(w, flamm, wind, start);
   let n = 0;
   for (let i = 0; i < N; i++) {
-    if (!burn[i]) continue;
-    n++;
-    const lad = clamp(ladder[i]);
+    const b = burn[i];
+    if (!b) continue;
+    n += b;
+    const lad = clamp(ladder[i]), left = (v) => 1 - b * (1 - v); // what a fire over share b of the point leaves
     for (const p of SP) {
       const cv = c[p.id];
       if (!cv[i] && !w.seedbank[p.id][i]) continue;
@@ -58,14 +98,15 @@ export function fireSeason(w, wind, forced) {
       if (yv) {
         // Fire kills the young (round 6): they keep youngFire of a mature tree's survival.
         const sy = T.youngTrees ? surv * p.youngFire : surv;
-        cv[i] = (cv[i] - yv[i]) * surv + yv[i] * sy;
-        yv[i] *= sy;
-      } else cv[i] *= surv;
-      w.seedbank[p.id][i] *= T.fireSeed && p.fireSeed ? 2 : 0.3;
+        cv[i] = (cv[i] - yv[i]) * left(surv) + yv[i] * left(sy);
+        yv[i] *= left(sy);
+      } else cv[i] *= left(surv);
+      w.seedbank[p.id][i] *= left(T.fireSeed && p.fireSeed ? 2 : 0.3);
     }
-    w.fungi[i] *= 0.6; w.st[i] = clamp(w.st[i] - 0.08); w.nit[i] = clamp(w.nit[i] - 0.05);
-    w.fuel[i] = 0;
-    w.burned[i]++;
+    w.fungi[i] *= left(0.6); w.st[i] = clamp(w.st[i] - 0.08 * b); w.nit[i] = clamp(w.nit[i] - 0.05 * b);
+    w.fuel[i] *= 1 - b;
+    w.burned[i] += b;
+    w.char[i] = 1 - (1 - w.char[i]) * (1 - b);
   }
   w.fires++;
   w.burnedTotal += n / N;

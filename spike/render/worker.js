@@ -1,6 +1,6 @@
 // The model in a Web Worker: the page never waits on the rules. Each message
 // plays one turn (two seasons) and answers with the land drawn as a bitmap.
-import { createWorld, step } from '../../src/engine/index.js';
+import { createWorld, playTurn } from '../../src/engine/index.js';
 import { POLICIES } from '../../sim/policies.js';
 import { pointFields, renderImage } from './land.js';
 
@@ -12,7 +12,7 @@ onmessage = ({ data }) => {
     return;
   }
   const t = performance.now();
-  for (let s = 0; s < 2 && !w.over; s++) step(w, policy(w));
+  if (!w.over) playTurn(w, policy(w));
   frame(performance.now() - t);
 };
 // The image is composed here and handed over whole: the page only places it.

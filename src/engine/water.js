@@ -3,7 +3,7 @@
 import { clamp, ramp, mean } from './num.js';
 import { spread } from './spread.js';
 import { SP } from './traits.js';
-import { capacity, isLost, logged, sat, wetlandCover } from './land.js';
+import { capacity, logged, lostShare, sat, wetlandCover } from './land.js';
 
 // The season's rain at each point (mm).
 export function rainfall(w, { act, s, first, yw }) {
@@ -73,14 +73,14 @@ export function runoff(w, { s, wind }, rain) {
     // structure raise it; little rain soaks in almost wholly, a downpour runs off;
     // waterlogged ground sheds what falls on it.
     let ic = w.sec.soil.ic0 * (1 + 4.0 * ground + 2.0 * w.st[i] * T.structure + 1.0 * litter) * (melt ? 1.5 : 1);
-    if (isLost(w, i)) ic = w.sec.soil.ic0 * 0.5;
     ic *= 1 - 0.8 * logged(w, i);
-    const avail = vol[i] * toMm;
-    const infV = avail > 0 ? ic * (1 - Math.exp(-avail / ic)) / toMm : 0;
-    const m1 = w.moist[i] + infV * toMm, cap = capacity(w, i);
+    // Bare rock takes nothing in: only the ground that is left does.
+    const avail = vol[i] * toMm, left = 1 - lostShare(w, i);
+    const inf = avail > 0 ? ic * (1 - Math.exp(-avail / ic)) : 0, infV = inf * left / toMm;
+    const m1 = w.moist[i] + inf * (left > 0 ? 1 : 0), cap = capacity(w, i);
     w.moist[i] = Math.min(cap, m1);
     // Round 5: water past what the soil holds drains down to the water table.
-    if (wtOn && m1 > cap) w.wt[i] += (m1 - cap) * T.wtRecharge;
+    if (wtOn && m1 > cap) w.wt[i] += (m1 - cap) * left * T.wtRecharge;
     let out = vol[i] - infV;
     // A beaver dam holds part of a stream's flow, and it soaks in (round 5).
     // Both hold their share per 100 m of travel, raised to dx/100 as the seep is

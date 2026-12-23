@@ -38,7 +38,9 @@ export const SECTIONS = {
       droughtP: 0.08, ignite: 0.15,
     },
     soil: { ic0: 120, erod: 1.0, windTh: 6 },
-    start: { soil: 30, st: 0, nit: 0.02, fungi: 0, fuel: 0, moist: 0.5, wt: 0,
+    // Phase 1, re-tuned on the gully rule: soil 30 to 32 cm (savanna 47% at 30, 63%
+    // at 32, 78% at 34; 32 seeds each).
+    start: { soil: 32, st: 0, nit: 0.02, fungi: 0, fuel: 0, moist: 0.5, wt: 0,
       cover: {}, animals: { pol: 0, brd: 0, grz: 0, prd: 0, bvr: 0 } },
     // Refugia: survivors under snowbanks and in gullies (judgement).
     // Round 9, the win target (the author, 2026-12-23: a good plan wins about 30
@@ -46,9 +48,9 @@ export const SECTIONS = {
     // the rules): two surviving patches, not four. Aimed plans 85 to 93% with
     // four; 60 to 65% with two (40 seeds each). Fewer soil was a cliff (22 mm:
     // 25 to 35%; 16 mm: 0 to 5%).
-    refugia: { n: 2, yMin: 700, rMin: 120, rMax: 250, cover: { lupine: 0.3, fireweed: 0.2, willow: 0.1 }, st: 0.2, nit: 0.15 },
+    refugia: { n: 2, yMin: 700, rMin: 120, rMax: 250, cover: { lupine: 0.3, vetch: 0.15, fireweed: 0.2, willow: 0.1 }, st: 0.2, nit: 0.15 },
     // Living land beyond the section's edges, as seed sources.
-    edges: { S: { dfir: 0.5, alder: 0.3, lodgepole: 0.3, fireweed: 0.3, wildrye: 0.3, ceanothus: 0.2, lupine: 0.05, willow: 0.1 } },
+    edges: { S: { dfir: 0.5, alder: 0.3, lodgepole: 0.3, fireweed: 0.3, wildrye: 0.3, ceanothus: 0.2, lupine: 0.05, vetch: 0.05, willow: 0.1 } },
   },
   dust: {
     warmth: 0.5,
@@ -75,7 +77,11 @@ export const SECTIONS = {
     // forward-compass player 39.5% ±3.5. Nitrogen 0.15 gave 20.5% ±2.9 at 200
     // seeds (32% at 60: too few seeds to tune by); soil 12 with it, 42.5%; 0.25,
     // 39.5%. Soil alone was a cliff (12 mm: 88%; 9 mm: 15%; 7 mm: 0%).
-    start: { soil: 11, soilVar: 0.35, st: 0.15, nit: 0.2, fungi: 0.15, fuel: 0.1, moist: 0.3, wt: 20,
+    // Phase 1, re-tuned: the old checkerboard soil pattern, long fires and the
+    // clover habit had set this; with all three fixed the prairie aim won 67% (48
+    // seeds). Soil 11 to 10 cm and a little more uneven (0.35 to 0.4): 34.5% ±3.4
+    // (200 seeds); at 0.45, 28.5% ±3.2.
+    start: { soil: 10, soilVar: 0.4, st: 0.15, nit: 0.2, fungi: 0.15, fuel: 0.1, moist: 0.3, wt: 20,
       cover: { bufgrass: 0.025, grama: 0.015, clover: 0.01 },
       animals: { pol: 0.1, brd: 0.05, grz: 0, prd: 0, bvr: 0 } },
     refugia: { n: 5, yMin: 200, rMin: 200, rMax: 400, cover: { bufgrass: 0.2, grama: 0.15, clover: 0.05 }, st: 0.25, nit: 0.25 },

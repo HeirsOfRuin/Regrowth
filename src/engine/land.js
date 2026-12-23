@@ -18,6 +18,12 @@ export function canopyAhead(w, k) {
   return clamp(v);
 }
 export function isLost(w, k) { return w.soil[k] < w.T.lostAt; }
+// The share of a point's ground that is lost, 0..1: all of it once its soil is
+// gone, else the strip its gullies have cut to rock (w.gone, soil.js). Every
+// other field at a point (cover, soil, moisture) speaks of the ground that is
+// left, so a section-wide figure weighs each point by what is left of it.
+export const lostShare = (w, k) => (isLost(w, k) ? 1 : w.gone[k]);
+export function landMean(w, a) { let s = 0; for (let i = 0; i < w.N; i++) s += a[i] * (1 - w.gone[i]); return s / w.N; }
 export const sat = (w, k) => (w.T.waterTable ? w.wt[k] / w.T.wtMax : 0);
 // How waterlogged the root zone is, 0..1: from a water table above half full.
 export const logged = (w, k) => (w.T.waterlog ? ramp(sat(w, k), 0.55, 0.9) : 0);

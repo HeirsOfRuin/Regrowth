@@ -42,17 +42,26 @@ export function erode(w, { s }, q, weff) {
     // Cover cuts erosion steeply, not in a straight line (round 4). The field
     // equations' cover factors, from memory and unchecked: water (RUSLE ground
     // cover) about exp(-0.035 x cover %), wind (RWEQ flat cover) exp(-0.0438 x cover %).
-    const ew = T.waterErosion ? T.kw * qs[i] * w.slope[i] * erod * Math.exp(-3.5 * wp) : 0;
+    // Water that already runs down a gully cut to rock cuts no more soil.
+    const ew = T.waterErosion ? T.kw * qs[i] * (1 - w.gone[i]) * w.slope[i] * erod * Math.exp(-3.5 * wp) : 0;
     // The surface dries with the season's demand, whatever the subsoil holds.
     const dry = 1 - clamp(w.wet[i]);
     const gp = clamp(bindA[i] + 0.3 * w.fuel[i]);
     const ex = Math.max(0, weff[i] - w.sec.soil.windTh);
     const ea = T.windErosion && s !== 3 ? T.ka * ex * ex * dry * Math.exp(-4.4 * gp) * erod : 0;
     windLoss[i] = ea;
-    const loss = Math.min(Math.max(0, w.soil[i]), ew + ea);
+    // Lost ground is a share of the point. Running water cuts gullies down to
+    // rock and then widens them: the gully share of what it takes comes off the
+    // full depth of a strip, the rest off the whole surface, so the strip grows by
+    // that volume over the depth. Until 2026-12-23 a point was lost or not by one
+    // depth, and half the spacing found more points under it (KILLGATE round 9:
+    // every Ash plan 22 points lower at 50 m). Wind takes soil off the surface.
+    const soil = Math.max(0, w.soil[i]), cut = T.gully * ew;
+    if (cut > 0 && soil > 0) w.gone[i] += (1 - w.gone[i]) * (1 - Math.exp(-cut / soil));
+    const loss = Math.min(soil, ew - cut + ea);
     w.soil[i] -= loss;
-    w.eroded[i] = loss;
-    w.erodedSum[i] += loss;
+    w.eroded[i] = loss + Math.min(soil, cut);
+    w.erodedSum[i] += w.eroded[i];
   }
 }
 
@@ -71,6 +80,9 @@ export function buildSoil(w, { s }) {
   }
   for (let i = 0; i < N; i++) {
     const tot = clamp(gS[i] + sS[i] + cS[i]);
+    // The black of a burn (char, the share of the point) greens over in about a
+    // year. Only the view reads it.
+    if (s === 0 || s === 1) w.char[i] *= 0.4;
     if (s !== 3) {
       w.st[i] = clamp(w.st[i] + 0.03 * clamp(roots[i]) * (1 - w.st[i]) + (T.fungi ? 0.02 * w.fungi[i] * (1 - w.st[i]) : 0) - 0.01 * (1 - tot) * w.st[i]);
       if (!isLost(w, i)) w.soil[i] += 0.04 * clamp(litter[i]);

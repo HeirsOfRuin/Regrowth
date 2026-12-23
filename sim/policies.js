@@ -22,7 +22,7 @@ import { SPECIES, SPECIES_IDS } from '../src/data/species.js';
 import { BIOMES } from '../src/data/tuning.js';
 // What a player may sow: every species but those out of the palette (round 9).
 const PLANTABLE = SPECIES_IDS.filter((id) => SPECIES[id].palette !== false);
-import { spread, suitability, isLost, membership, speciesOf, mean, wetlandCover, canopyAhead, compass } from '../src/engine/index.js';
+import { spread, suitability, isLost, membership, speciesOf, mean, landMean, wetlandCover, canopyAhead, compass } from '../src/engine/index.js';
 
 const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
 const growHalf = (w) => w.season === 0;
@@ -94,7 +94,8 @@ const fireWay = (p) => Math.max(p.fireTol, p.fireSeed ? 0.7 : 0);
 
 // How well a species' traits suit an aim beyond its layer (0..1). Every aim that
 // holds woody plants through the Trial's fire favours those that come through it.
-function fit(p, aim) {
+// Nitrogen-fixers earn their place while the soil is short (short, 0..1).
+function fit(p, aim, short = 1) {
   const fire = p.layer === 'ground' ? 1 : 0.5 + 0.5 * fireWay(p);
   switch (aim) {
     // A savanna tree outlives fire and does not close the land by itself (round 9:
@@ -102,7 +103,7 @@ function fit(p, aim) {
     case 'savanna': return p.layer === 'canopy' ? p.fireTol * (1 - 0.8 * (p.suckers || 0)) : p.layer === 'shrub' ? (0.5 + 0.5 * p.fruit) * fire : 1;
     case 'forest': return (p.layer === 'canopy' ? (p.form === 'long-lived tree' ? 1 : 0.8) : 0.5 + 0.5 * p.fix) * fire;
     case 'shrubland': return p.layer === 'shrub' ? fire : 0.6;
-    case 'prairie': return 0.6 + 0.4 * Math.max(p.fix, Math.min(1, p.fuel / 0.12));
+    case 'prairie': return 0.6 + 0.4 * Math.max(p.fix * short, Math.min(1, p.fuel / 0.12));
     default: return 1;
   }
 }
@@ -114,15 +115,15 @@ function gaps(w, aim) {
   for (const id of SPECIES_IDS) {
     const p = SPECIES[id];
     if (p.layer !== 'ground' && p.wetTol < 0.5) continue;
-    const m = mean(w.cover[id]);
+    const m = landMean(w, w.cover[id]);
     if (p.wetTol >= 0.5) wet += m * p.wetTol; else grass += m;
   }
   // Canopy counts the crowns already on their way (round 7: crowns stop at a
   // tree's own size, so a stand fills years after it is planted; a bot reading
   // only today's canopy planted a savanna into closed forest).
   let ahead = 0;
-  for (let i = 0; i < w.N; i++) ahead += canopyAhead(w, i);
-  const have = { grass, shrub: mean(w.sS), canopy: ahead / w.N, wet };
+  for (let i = 0; i < w.N; i++) ahead += canopyAhead(w, i) * (1 - w.gone[i]);
+  const have = { grass, shrub: landMean(w, w.sS), canopy: ahead / w.N, wet };
   const gap = {};
   for (const L of Object.keys(T)) gap[L] = T[L] - have[L];
   return { gap, have };
@@ -166,6 +167,10 @@ function pocketPlan(w, banned) {
 // well it would take where it is needed. A layer over its target scores nothing.
 function chooseSpecies(w, aim, banned) {
   const { gap } = gaps(w, aim);
+  // Round 9: the prairie aim spent 41% of its Dust sowings on clover to the end,
+  // none of it held, and it won 23 points more without it. Grass wants 0.25 to
+  // 0.3 nitrogen; past 0.35 a fixer only takes a grass's turn.
+  const short = clamp((0.35 - mean(w.nit)) / 0.15);
   // How well it would take at its best place (sampled every third point).
   // Slow growers come first: a tree planted late never fills its gap.
   let best = null, bv = 0;
@@ -195,7 +200,7 @@ function chooseSpecies(w, aim, banned) {
     // forest aim ended as savanna on 28 of 30 seeds.
     const closes = aim === 'forest' && L === 'canopy';
     const slow = closes ? 1 : clamp(0.5 / p.r, 1, 4);
-    const v = gap[L] * (closes ? 1 : fit(p, aim)) * e * slow * (1 - 0.7 * clamp(share)) * lives;
+    const v = gap[L] * (closes ? 1 : fit(p, aim, short)) * e * slow * (1 - 0.7 * clamp(share)) * lives;
     if (v > bv) { bv = v; best = id; }
   }
   return best;

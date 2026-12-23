@@ -4,12 +4,121 @@ Stage 2 for `docs/SPEC.md`. The model ran in `killgate/` until 2026-12-23, when
 it moved unchanged into `src/engine/` (122 runs bit-identical); file names below
 are from before the move, and the commands are now in `sim/README.md`. Soil
 depths are in centimetres, as the model has always held them; where this record
-writes a soil depth in mm, read cm. Run 2026-12-19 to 2026-12-23, nine
-rounds. Round 9 is the result. It builds your answers to round 8 (SPEC,
+writes a soil depth in mm, read cm. Run 2026-12-19 to 2026-12-23. Round 10,
+from the engine, is the current result; round 9, the last of the kill gate, builds your answers to round 8 (SPEC,
 Decisions, 2026-12-23) on the biome frame (`docs/FRAME-biomes.md`). Rounds 2 to
 8 are kept below as the record.
 
-## Verdict: every section is on its win target; the forward compass plays as well as a fixed plan; the 50 m fault is not fixed; one box is back
+## Round 10 (Phase 1): the rules that drew the grid are replaced; Ash and Dust re-tuned
+
+Run 2026-12-23 from the engine. It builds round 9's three open items and the
+grid faults the rendering spike found. Home plans and the forward compass, 200
+seeds; the rest 100; 50 m, 100 seeds. The round 9 verdict below is superseded
+where the numbers differ.
+
+- **The 50 m fault is down from about 22 points to 7 to 10 on Ash.** Each gap is
+  now inside its noise floor (about 14 points), and Dust (-1) and the desert (+2)
+  do not move. But all four Ash plans fall the same way and lost ground is still
+  0.003 to 0.004 higher at 50 m (paired, real), so a small fault remains. Ash
+  plans end at the 0.10 lost bar, where little tips a run.
+- **Win targets hold.** Dust prairie 34.5% ±3.4, desert prairie 38.5% ±3.4; Ash
+  savanna 59.0%, forest 50.5%, shrubland 56.0% (±3.5), forward compass 48.0%.
+- **Lupine is not a box by the first check:** Ash savanna 43.8% without it
+  against 46.9% (32 seeds each, before Ash was re-tuned); round 9, 12% against
+  59%. The full checklist at the final tuning is running.
+- **Clover no longer costs Dust its sowings:** 62.5% without it, 70.0% with it
+  (40 seeds each, before the re-tune).
+- **Worse: simple play on Dust.** The compass gardener restored prairie on 17.0%
+  of seeds in round 9 and on 2.0% ±1.4 now; land bedrocked under it on 14.5%,
+  now 42%. Dust was tuned against the better prairie bot, and a beginner pays.
+  The gardeners still restore nothing on Ash or (the simple one) the desert.
+  Open item 1.
+
+### Round 10: what was built
+
+1. **Lost ground is a share of each point.** Running water cuts gullies down to
+   rock, which widen by the volume cut over the soil's depth; the rest thins the
+   surface. Gully share 0.3, `kw` 0.008 to 0.006 (Ash savanna, 24 seeds: lost
+   0.101 at 100 m, 0.105 at 50 m; with share 0.15 and the old `kw`, 0.109 and
+   0.121).
+2. **Fire runs by distance**, as an ellipse with the wind, up to `fireReach`
+   (10 km over ground that burns freely). It used to flood everything it could
+   reach over eight neighbours: Dust fires burnt half to nine tenths of the
+   section, often; most now burn under a third (six seeds read at half the
+   reach).
+3. **Dust's rectangles were its starting soil**, a checkerboard square to the
+   map, not a wind fetch as DESIGN first said. The soil now varies in waves of
+   any direction and each season's wind leans about 20 degrees either way.
+4. **American vetch** joins Ash's ground layer: a longer-lived, more
+   shade-bearing nitrogen-fixer than lupine (from memory, unchecked).
+5. **The prairie bot sows fixers only while nitrogen is short** (under 0.35).
+6. **Damage re-tuned, no rule moved for it:** Ash soil 30 to 32 cm; Dust soil 11
+   to 10 cm, its unevenness 0.35 to 0.4.
+
+### Round 10 tables
+
+#### Ash
+
+| Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nature | · | · | · | · | 13.0% ±3.4 | 87.0% ±3.4 | 87.0% ±3.4 | 0.25 | 3.76 | 19.0% ±3.9 |
+| recipe | · | · | · | · | 40.0% ±4.9 | 60.0% ±4.9 | 1.0% ±1.0 | 0.18 | 4.72 | 0.0% ±1.0 |
+| prairie | · | · | · | 41.0% ±4.9 | 56.0% ±5.0 | 3.0% ±1.7 | 0.0% ±1.0 | 0.10 | 3.72 | 0.0% ±1.0 |
+| savanna | · | **59.0% ±3.5** | · | · | 41.0% ±3.5 | 0.0% ±0.5 | 0.0% ±0.5 | 0.10 | 4.73 | 0.0% ±0.5 |
+| forest | · | · | **50.5% ±3.5** | · | 49.5% ±3.5 | 0.0% ±0.5 | 0.0% ±0.5 | 0.10 | 3.58 | 0.5% ±0.5 |
+| shrubland | · | · | · | **56.0% ±3.5** | 44.0% ±3.5 | 0.0% ±0.5 | 0.0% ±0.5 | 0.10 | 4.44 | 0.0% ±0.5 |
+| gardener | · | · | · | · | 59.0% ±4.9 | 41.0% ±4.9 | 19.0% ±3.9 | 0.21 | 6.34 | 0.0% ±1.0 |
+| compass | · | · | · | · | 35.0% ±4.8 | 65.0% ±4.8 | 1.0% ±1.0 | 0.18 | 5.79 | 0.0% ±1.0 |
+| compass+map | · | · | · | · | 62.0% ±4.9 | 38.0% ±4.9 | 0.0% ±1.0 | 0.17 | 5.96 | 0.0% ±1.0 |
+| reach | · | · | · | 48.0% ±3.5 | 51.5% ±3.5 | 0.5% ±0.5 | 0.0% ±0.5 | 0.10 | 4.41 | 0.0% ±0.5 |
+
+#### Dust
+
+| Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nature | · | · | · | · | 15.0% ±3.6 | 85.0% ±3.6 | 85.0% ±3.6 | 0.25 | 2.39 | 95.0% ±2.2 |
+| recipe | · | · | · | · | 25.0% ±4.3 | 75.0% ±4.3 | 64.0% ±4.8 | 0.22 | 3.54 | 8.0% ±2.7 |
+| prairie | **34.5% ±3.4** | · | · | · | 45.5% ±3.5 | 20.0% ±2.8 | 17.0% ±2.7 | 0.11 | 4.35 | 0.0% ±0.5 |
+| savanna | 10.0% ±3.0 | · | · | · | 47.0% ±5.0 | 43.0% ±5.0 | 32.0% ±4.7 | 0.16 | 3.88 | 0.0% ±1.0 |
+| forest | · | · | · | · | 22.0% ±4.1 | 78.0% ±4.1 | 30.0% ±4.6 | 0.16 | 4.01 | 0.0% ±1.0 |
+| shrubland | · | · | · | **27.0% ±4.4** | 44.0% ±5.0 | 29.0% ±4.5 | 16.0% ±3.7 | 0.10 | 4.00 | 0.0% ±1.0 |
+| gardener | · | · | · | 1.0% ±1.0 | 18.0% ±3.8 | 81.0% ±3.9 | 58.0% ±4.9 | 0.20 | 6.44 | 0.0% ±1.0 |
+| compass | 2.0% ±1.4 | · | · | 1.0% ±1.0 | 34.0% ±4.7 | 63.0% ±4.8 | 42.0% ±4.9 | 0.18 | 5.77 | 0.0% ±1.0 |
+| compass+map | 1.0% ±1.0 | · | · | 7.0% ±2.6 | 58.0% ±4.9 | 34.0% ±4.7 | 15.0% ±3.6 | 0.13 | 5.77 | 0.0% ±1.0 |
+| reach | 34.5% ±3.4 | · | · | · | 45.5% ±3.5 | 20.0% ±2.8 | 17.0% ±2.7 | 0.11 | 4.35 | 0.0% ±0.5 |
+
+#### Desert
+
+| Policy | Prairie | Savanna | Forest | Shrubland | Holding | Failed | of which bedrock | Lost ground | Diversity | Under its bar |
+|---|---|---|---|---|---|---|---|---|---|---|
+| nature | · | · | · | · | 28.0% ±4.5 | 72.0% ±4.5 | 0.0% ±1.0 | 0.03 | 2.75 | 0.0% ±1.0 |
+| recipe | · | · | · | · | 17.0% ±3.8 | 83.0% ±3.8 | 0.0% ±1.0 | 0.02 | 2.97 | 0.0% ±1.0 |
+| prairie | **38.5% ±3.4** | · | · | · | 17.5% ±2.7 | 44.0% ±3.5 | 0.0% ±0.5 | 0.01 | 3.04 | 0.0% ±0.5 |
+| gardener | · | · | · | · | 28.0% ±4.5 | 72.0% ±4.5 | 0.0% ±1.0 | 0.00 | 3.07 | 0.0% ±1.0 |
+| compass | · | · | · | · | 26.0% ±4.4 | 74.0% ±4.4 | 0.0% ±1.0 | 0.00 | 3.33 | 0.0% ±1.0 |
+| reach | 38.5% ±3.4 | · | · | · | 17.5% ±2.7 | 44.0% ±3.5 | 0.0% ±0.5 | 0.01 | 3.04 | 0.0% ±0.5 |
+
+#### Grid resolution (100 seeds, the same seeds)
+
+| Section | Policy | Restored 100 m | Restored 50 m | Gap | Noise floor | Biome agrees | Compass gap, its aim (paired) | Lost-ground gap (paired) |
+|---|---|---|---|---|---|---|---|---|
+| ash | forest | 45.0% | 38.0% | -7.0 | 13.9 | 87% | +0.002 ±0.003 | +0.004 ±0.001 (real) |
+| ash | reach | 42.0% | 34.0% | -8.0 | 13.7 | 88% | -0.033 ±0.006 (real) | +0.004 ±0.001 (real) |
+| ash | savanna | 54.0% | 47.0% | -7.0 | 14.1 | 85% | -0.020 ±0.004 (real) | +0.003 ±0.001 (real) |
+| ash | shrubland | 50.0% | 40.0% | -10.0 | 14.0 | 84% | -0.023 ±0.007 (real) | +0.004 ±0.001 (real) |
+| desert | prairie | 44.0% | 46.0% | +2.0 | 14.1 | 95% | +0.024 ±0.003 (real) | -0.001 ±0.000 |
+| dust | prairie | 36.0% | 35.0% | -1.0 | 13.5 | 86% | -0.003 ±0.007 | +0.001 ±0.002 |
+
+0 of 6 restored-rate gaps are beyond their noise floor.
+
+### Round 10 open items
+
+| # | Item | Recommendation |
+|---|---|---|
+| 1 | **Simple play on Dust collapsed** (compass gardener 17.0% to 2.0%). | Decide after the author has played: Dust is Phase 3, and the page's palette and compass lines will help a beginner more than the gardener bot is helped. If it still bites, ease Dust and let a good plan win more than 40%. |
+| 2 | **Ash keeps a 7 to 10 point lean at 50 m.** | Accept for now: the game runs at 100 m, where it is measured. Look again if Ash's lost bar or damage changes. |
+
+## Round 9 verdict: every section is on its win target; the forward compass plays as well as a fixed plan; the 50 m fault is not fixed; one box is back
 
 Round 9 builds your answers of 2026-12-23 (SPEC, Decisions: "Go with
 recommendations, round 9 and Phase 0 together").

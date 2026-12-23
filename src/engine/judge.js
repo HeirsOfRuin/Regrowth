@@ -4,7 +4,7 @@ import { ANIMALS, SPECIES_IDS } from '../data/species.js';
 import { BIOME, BIOMES, WETLAND } from '../data/tuning.js';
 import { clamp, ramp, mean } from './num.js';
 import { SP, BY_LAYER } from './traits.js';
-import { isLost } from './land.js';
+import { isLost, landMean, lostShare } from './land.js';
 import { climateFit } from './life.js';
 
 // Each biome's share of point k, read off the axes (sections.js, BIOME), and its
@@ -20,9 +20,9 @@ export function membership(w, k) {
   const ca = clamp(w.cS[k]) / pot, sh = clamp(w.sS[k]);
   grass /= pot;
   const wetland = ramp(w.satM[k], ...WETLAND.sat) * ramp(wetv, ...WETLAND.wet);
-  const dry = 1 - wetland;
+  const left = 1 - w.gone[k], dry = (1 - wetland) * left;
   return {
-    wetland,
+    wetland: wetland * left,
     forest: ramp(ca, ...B.forest.canopy) * dry,
     savanna: ramp(ca, ...B.savanna.canopyUp) * (1 - ramp(ca, ...B.savanna.canopyDown)) * ramp(grass, ...B.savanna.grass) * dry,
     shrubland: ramp(sh, ...B.shrubland.shrub) * (1 - ramp(ca, ...B.shrubland.canopyDown)) * dry,
@@ -49,7 +49,7 @@ export function compass(w) {
 // Diversity (round 6): the effective number of species, exp of the Shannon
 // index of the species' mean covers.
 export function diversity(w) {
-  const m = SPECIES_IDS.map((id) => mean(w.cover[id]));
+  const m = SPECIES_IDS.map((id) => landMean(w, w.cover[id]));
   const tot = m.reduce((a, b) => a + b, 0);
   if (tot <= 0) return 0;
   let h = 0;
@@ -68,11 +68,12 @@ export function indices(w) {
   const N = w.N;
   let cov = 0, lost = 0, lostAll = 0, st = 0;
   for (let i = 0; i < N; i++) {
-    cov += clamp(w.gS[i] + 0.6 * w.sS[i] + 0.5 * w.cS[i]);
-    if (isLost(w, i)) { lostAll++; if (!w.lost0[i]) lost++; }
+    const l = lostShare(w, i);
+    cov += clamp(w.gS[i] + 0.6 * w.sS[i] + 0.5 * w.cS[i]) * (1 - w.gone[i]);
+    lostAll += l; lost += Math.max(0, l - w.lost0[i]);
     st += w.st[i];
   }
-  const species = SPECIES_IDS.filter((id) => mean(w.cover[id]) >= BIOME.speciesMin);
+  const species = SPECIES_IDS.filter((id) => landMean(w, w.cover[id]) >= BIOME.speciesMin);
   const animals = ANIMALS.filter((k) => w.animals[k] >= BIOME.animalMin);
   const cp = compass(w);
   const lead = BIOMES.reduce((b, x) => (cp[x] > cp[b] ? x : b), BIOMES[0]);
