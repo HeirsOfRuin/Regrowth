@@ -53,14 +53,22 @@ first Phase 1 build is installed on one and timed before more is built on it.
    check cannot see this (the burnt share is right at both spacings); the eye
    sees it at once. Phase 1 fault: fire spreads by distance in metres, shaped by
    the wind.
-2. **`burned` is a count, not a burn.** Drawn as char, every prairie that ever
+2. **Wind erosion runs along the grid's rows.** Where Dust is lost, the bare
+   ground forms rectangles with straight edges: the wind blows along +x
+   (`windDir: 0`) and the fetch is counted row by row. Also a Phase 1 fault:
+   fetch measured along the wind in metres, at any angle, with the wind's
+   direction varying a little by storm.
+3. **`burned` is a count, not a burn.** Drawn as char, every prairie that ever
    burned stayed black. The view needs "seasons since fire" from the engine.
-3. **Waterlogging is not open water.** Drawn as water, every wet valley floor
+4. **Waterlogging is not open water.** Drawn as water, every wet valley floor
    was a lake 200 m wide. Open water is the channel network; waterlogged ground
    is drawn dark and sodden.
-4. **Canvas upscaling stalls a phone.** Scaling the image to device pixels in a
+5. **Canvas upscaling stalls a phone.** Scaling the image to device pixels in a
    2D canvas raised 50 long tasks a section at 4×; letting CSS scale a canvas of
    the image's own size (`bitmaprenderer`) raised none.
+6. **A yes/no field draws the grid.** "Lost" drawn as on or off had square
+   edges; drawn from soil depth, continuously, it does not. Every drawn
+   quantity is continuous.
 
 Screens of the spike: `out/spike/` after `node tools/spike-shoot.mjs` (not
 committed; the tool makes them).

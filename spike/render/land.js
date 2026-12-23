@@ -15,7 +15,7 @@
 // the browser. Nothing here decides anything: it reads the world.
 
 import { SPECIES } from '../../killgate/sections.js';
-import { wetlandCover, logged, isLost } from '../../killgate/sim.js';
+import { wetlandCover, logged } from '../../killgate/sim.js';
 
 // ---- colour: hex -> OKLab and back ----
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -45,7 +45,7 @@ const LOOK = {
   bufgrass: { leaf: '#9cb86a', fall: '#c8b07a', dry: '#bfb08e' },
   grama: { leaf: '#a3b872', fall: '#cdb27c', dry: '#c4b58f' },
   bluestem: { leaf: '#7fa86a', fall: '#b48462', dry: '#ab8a6c' },
-  bgrama: { leaf: '#b2b67a', fall: '#d0b585', dry: '#cbbb95' },
+  bgrama: { leaf: '#b9b882', fall: '#d0b585', dry: '#cbbb95' },
   wildrye: { leaf: '#8aae78', fall: '#c2ad7c', dry: '#b9ab8d' },
   clover: { leaf: '#86b46a', fall: '#a7a46c', dry: '#a89f80', bloom: '#e8e2c4', bloomS: 1 },
   lupine: { leaf: '#7fa47c', fall: '#9c9a72', dry: '#9d977f', bloom: '#8a86d8', bloomS: 0 },
@@ -53,8 +53,8 @@ const LOOK = {
   sedge: { leaf: '#6f9e70', fall: '#a09a62', dry: '#9a9478' },
   cattail: { leaf: '#6c9460', fall: '#a08a5a', dry: '#9a8a6c' },
   sage: { leaf: '#9fae96', fall: '#9cab94', dry: '#a3ae9a' },
-  creosote: { leaf: '#7e8f58', fall: '#7c8c58', dry: '#7f8c5e', bloom: '#e2cf54', bloomS: 0 },
-  mesquite: { leaf: '#86a060', fall: '#8e9a62', dry: '#8a8466' },
+  creosote: { leaf: '#556b3a', fall: '#536838', dry: '#566a3e', bloom: '#c9b842', bloomS: 0 },
+  mesquite: { leaf: '#5f7a44', fall: '#677648', dry: '#6a6650' },
   chokecherry: { leaf: '#5f8a4c', fall: '#9c6a54', dry: '#7a6458', bloom: '#ecebe0', bloomS: 0 },
   saskatoon: { leaf: '#68904e', fall: '#c0603a', dry: '#7d6a5c', bloom: '#f2efe6', bloomS: 0 },
   caragana: { leaf: '#7a9c52', fall: '#b6a052', dry: '#857a62', bloom: '#e6d04e', bloomS: 0 },
@@ -101,6 +101,7 @@ export { FIELDS };
 // counted since the last frame. Char fades over about a year as the ground
 // greens. (Phase 1: the engine's view gives seasons since fire.)
 const FIRE = new WeakMap();
+export function trackFire(w) { return charOf(w); } // call after every step when frames are sparse
 function charOf(w) {
   let f = FIRE.get(w);
   if (!f) { f = { seen: Float64Array.from(w.burned), at: new Float64Array(w.N).fill(-99) }; FIRE.set(w, f); }
@@ -119,7 +120,10 @@ export function pointFields(w) {
   for (let i = 0; i < N; i++) {
     let L = soil[0], A = soil[1], B = soil[2];
     // Lost ground is bedrock and subsoil; thin soil darkens toward it.
-    const lostT = isLost(w, i) ? 0.7 : Math.max(0, 1 - w.soil[i] / 8) * 0.25;
+    // Thin soil darkens toward subsoil continuously (a yes/no "lost" has the
+    // grid's edges): from 8 mm down to the bedrock line and below.
+    const lostAt = w.T.lostAt, sd = w.soil[i];
+    const lostT = sd >= 8 ? 0 : sd <= lostAt * 0.5 ? 0.7 : sd <= lostAt * 1.5 ? 0.25 + 0.45 * (lostAt * 1.5 - sd) / lostAt : 0.25 * (8 - sd) / (8 - lostAt * 1.5);
     L += lostT * (L_LOST[0] - L); A += lostT * (L_LOST[1] - A); B += lostT * (L_LOST[2] - B);
     L *= 1 - Math.min(1, w.moist[i] / 120) * 0.1; // damp ground is darker
     // Waterlogged ground is dark and sodden; open water is the streams only.
@@ -209,7 +213,7 @@ function equalise(f) {
 }
 // The size of a layer's patches, in metres (judgement, for the look): ground
 // cover in drifts, shrubs in clumps, trees in stands of crowns.
-const PATCH = [[90, 30, 0.5], [45, 14, 0.45], [30, 9, 0.4]]; // [coarse m, fine m, fine share]
+const PATCH = [[90, 30, 0.5], [40, 10, 0.6], [30, 9, 0.4]]; // [coarse m, fine m, fine share]
 const STATIC = new WeakMap();
 function statics(w, bw, bh) {
   const key = `${bw}x${bh}`, hit = STATIC.get(w);

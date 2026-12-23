@@ -37,6 +37,8 @@ Nothing yet: round 9's tables first, then DESIGN.md for approval.
 - **Fire spreads in a grid shape** (found by the spike): a large burn's edge is
   a diamond, from the eight-neighbour flood. Phase 1 rewrites fire to spread by
   distance in metres. The resolution check cannot see it.
+- **Wind erosion runs along grid rows** (found by the spike): lost ground on
+  Dust forms rectangles. Phase 1 measures fetch along the wind in metres.
 - The view needs "seasons since fire"; `burned` is a count.
 - Dust savanna 0% (bur oak too slow on Dust); accepted unless the author wants
   savanna on the plains.
