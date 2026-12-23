@@ -23,11 +23,13 @@ where the numbers differ.
   plans end at the 0.10 lost bar, where little tips a run.
 - **Win targets hold.** Dust prairie 34.5% ±3.4, desert prairie 38.5% ±3.4; Ash
   savanna 59.0%, forest 50.5%, shrubland 56.0% (±3.5), forward compass 48.0%.
-- **Lupine is not a box by the first check:** Ash savanna 43.8% without it
-  against 46.9% (32 seeds each, before Ash was re-tuned); round 9, 12% against
-  59%. The full checklist at the final tuning is running.
-- **Clover no longer costs Dust its sowings:** 62.5% without it, 70.0% with it
-  (40 seeds each, before the re-tune).
+- **No species is a required box** (60 seeds a cell, 25 removals, table below).
+  Lupine: Ash savanna 55.0% without it against 58.3%, forest 50.0% against
+  50.0%, shrubland 50.0% against 53.3%. The role still matters: without both
+  lupine and vetch, savanna falls to 13.3% ±4.4.
+- **Clover is no longer a loss on Dust, nor a gain.** The prairie aim still
+  spends 39% of its sowings on it (41% in round 9), and wins 50.0% without it
+  against 45.0% (paired +5.0 ±6.0, noise; round 9, +23.0 ±4.2).
 - **Worse: simple play on Dust.** The compass gardener restored prairie on 17.0%
   of seeds in round 9 and on 2.0% ±1.4 now; land bedrocked under it on 14.5%,
   now 42%. Dust was tuned against the better prairie bot, and a beginner pays.
@@ -94,8 +96,12 @@ where the numbers differ.
 | nature | · | · | · | · | 28.0% ±4.5 | 72.0% ±4.5 | 0.0% ±1.0 | 0.03 | 2.75 | 0.0% ±1.0 |
 | recipe | · | · | · | · | 17.0% ±3.8 | 83.0% ±3.8 | 0.0% ±1.0 | 0.02 | 2.97 | 0.0% ±1.0 |
 | prairie | **38.5% ±3.4** | · | · | · | 17.5% ±2.7 | 44.0% ±3.5 | 0.0% ±0.5 | 0.01 | 3.04 | 0.0% ±0.5 |
+| savanna | · | · | · | · | 18.0% ±3.8 | 82.0% ±3.8 | 0.0% ±1.0 | 0.02 | 3.60 | 0.0% ±1.0 |
+| forest | 1.0% ±1.0 | · | · | · | 20.0% ±4.0 | 79.0% ±4.1 | 0.0% ±1.0 | 0.01 | 3.36 | 0.0% ±1.0 |
+| shrubland | 24.0% ±4.3 | · | · | · | 20.0% ±4.0 | 56.0% ±5.0 | 0.0% ±1.0 | 0.00 | 3.06 | 0.0% ±1.0 |
 | gardener | · | · | · | · | 28.0% ±4.5 | 72.0% ±4.5 | 0.0% ±1.0 | 0.00 | 3.07 | 0.0% ±1.0 |
 | compass | · | · | · | · | 26.0% ±4.4 | 74.0% ±4.4 | 0.0% ±1.0 | 0.00 | 3.33 | 0.0% ±1.0 |
+| compass+map | · | · | · | · | 25.0% ±4.3 | 75.0% ±4.3 | 0.0% ±1.0 | 0.00 | 3.37 | 0.0% ±1.0 |
 | reach | 38.5% ±3.4 | · | · | · | 17.5% ±2.7 | 44.0% ±3.5 | 0.0% ±0.5 | 0.01 | 3.04 | 0.0% ±0.5 |
 
 #### Grid resolution (100 seeds, the same seeds)
@@ -110,6 +116,38 @@ where the numbers differ.
 | dust | prairie | 36.0% | 35.0% | -1.0 | 13.5 | 86% | -0.003 ±0.007 | +0.001 ±0.002 |
 
 0 of 6 restored-rate gaps are beyond their noise floor.
+
+#### Not a checklist (60 seeds; each species the winning aim sowed, taken away)
+
+| Section | Aim | Species taken away | Won with it | Won without | Change (paired) | Verdict |
+|---|---|---|---|---|---|---|
+| ash | savanna | ponderosa (31% of sowings) | 58.3% ±6.4 | 43.3% ±6.4 | -15.0 ±4.6 | lowers it |
+| ash | savanna | wildrye (29% of sowings) | 58.3% ±6.4 | 56.7% ±6.4 | -1.7 ±1.7 | within noise |
+| ash | savanna | vetch (27% of sowings) | 58.3% ±6.4 | 61.7% ±6.3 | +3.3 ±2.3 | within noise |
+| ash | savanna | sedge (10% of sowings) | 58.3% ±6.4 | 38.3% ±6.3 | -20.0 ±5.2 | lowers it |
+| ash | forest | aspen (49% of sowings) | 50.0% ±6.5 | 35.0% ±6.2 | -15.0 ±4.6 | lowers it |
+| ash | forest | ceanothus (27% of sowings) | 50.0% ±6.5 | 50.0% ±6.5 | +0.0 ±0.0 | within noise |
+| ash | forest | vetch (11% of sowings) | 50.0% ±6.5 | 58.3% ±6.4 | +8.3 ±3.6 | raises it |
+| ash | forest | sedge (8% of sowings) | 50.0% ±6.5 | 28.3% ±5.8 | -21.7 ±5.4 | lowers it |
+| ash | shrubland | ceanothus (69% of sowings) | 53.3% ±6.4 | 56.7% ±6.4 | +3.3 ±2.3 | within noise |
+| ash | shrubland | vetch (11% of sowings) | 53.3% ±6.4 | 58.3% ±6.4 | +5.0 ±4.4 | within noise |
+| ash | shrubland | sedge (9% of sowings) | 53.3% ±6.4 | 31.7% ±6.0 | -21.7 ±5.4 | lowers it |
+| ash | shrubland | chokecherry (4% of sowings) | 53.3% ±6.4 | 43.3% ±6.4 | -10.0 ±4.6 | lowers it |
+| ash | shrubland | saskatoon (4% of sowings) | 53.3% ±6.4 | 46.7% ±6.4 | -6.7 ±3.2 | lowers it |
+| desert | prairie | grama (46% of sowings) | 38.3% ±6.3 | 30.0% ±5.9 | -8.3 ±3.6 | lowers it |
+| desert | prairie | bgrama (32% of sowings) | 38.3% ±6.3 | 40.0% ±6.3 | +1.7 ±1.7 | within noise |
+| desert | prairie | sedge (15% of sowings) | 38.3% ±6.3 | 38.3% ±6.3 | +0.0 ±0.0 | within noise |
+| desert | prairie | mesquite (7% of sowings) | 38.3% ±6.3 | 38.3% ±6.3 | +0.0 ±0.0 | within noise |
+| dust | prairie | bluestem (42% of sowings) | 45.0% ±6.4 | 48.3% ±6.5 | +3.3 ±3.3 | within noise |
+| dust | prairie | clover (39% of sowings) | 45.0% ±6.4 | 50.0% ±6.5 | +5.0 ±6.0 | within noise |
+| dust | prairie | sedge (15% of sowings) | 45.0% ±6.4 | 51.7% ±6.5 | +6.7 ±3.2 | raises it |
+| dust | shrubland | caragana (52% of sowings) | 36.7% ±6.2 | 23.3% ±5.5 | -13.3 ±5.6 | lowers it |
+| dust | shrubland | chokecherry (18% of sowings) | 36.7% ±6.2 | 8.3% ±3.6 | -28.3 ±6.3 | carries it |
+| dust | shrubland | sage (15% of sowings) | 36.7% ±6.2 | 8.3% ±3.6 | -28.3 ±6.3 | carries it |
+| dust | shrubland | sedge (10% of sowings) | 36.7% ±6.2 | 40.0% ±6.3 | +3.3 ±2.3 | within noise |
+| dust | shrubland | clover (4% of sowings) | 36.7% ±6.2 | 43.3% ±6.4 | +6.7 ±4.0 | within noise |
+
+0 required species. n = 60 seeds a cell.
 
 ### Round 10 open items
 

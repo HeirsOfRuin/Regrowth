@@ -23,7 +23,7 @@ word: "Go with recommendations, start Phase 1".
   pattern, the second Ash legume, the Dust bot, the re-tune (KILLGATE round 10).
   Dust prairie 34.5% ±3.4, desert prairie 38.5% ±3.4, Ash 50.5 to 59.0% ±3.5
   (200 seeds each).
-- **Phase 1, running:** the not-a-checklist test at the final tuning.
+  No species is a required box (60 seeds a cell).
 - **Phase 1, next:** the worker and the page: Ash playable with the four
   brushes, the compass and the report; installable.
 
