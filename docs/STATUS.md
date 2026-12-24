@@ -20,11 +20,9 @@ word: "Go with recommendations, start Phase 1".
   from it: Years, sowing results, "Ten years on", "Without you" (`src/engine/watch.js`),
   the lost-ground meter, a shorter turn's end. The private page does not have
   them yet.
-- **Being measured:** whether years 10 to 45 matter (`~stop10`, `~visit10`),
-  whether unsown turns should keep their seed (`seedStore`, built, off), whether
-  one long scribble beats a placed sowing (`~scribble`, `~wide`). Resting from
-  year 1 (one turn in four) restores nothing: 0% ±1.7 on each of three Ash plans,
-  60 seeds each, with or without kept seed.
+- **Being measured** (KILLGATE, round 11): whether years 10 to 45 matter
+  (`~stop10`, `~stop20`, `~visit10`), and how far a turn's seed should reach
+  (`~ink2`, `~ink4`). Kept seed (`seedStore`) is built and off until then.
 
 ## Waits on the author
 
@@ -32,6 +30,9 @@ word: "Go with recommendations, start Phase 1".
 
 ## Open faults
 
+- **One long scribble beats a placed sowing** on Ash: 70.0-78.3% against 50.0-58.3%
+  (60 seeds a cell, ±5.3 to 6.5). Where the player sows hardly matters until a
+  turn's seed reaches only so far.
 - **Simple play on Dust collapsed**: the compass gardener restores 2.0% ±1.4
   (100 seeds), 17.0% in round 9 (KILLGATE round 10, open item 1). Left for Phase 3.
 - **Ash leans 7 to 10 points lower at 50 m** (100 seeds; each inside the noise
