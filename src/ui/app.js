@@ -4,7 +4,7 @@
 import { makeScene } from './scene.js';
 import { registerSW, installPrompt } from './sw-register.js';
 import { LOOK, FORM } from '../render/look.js';
-import { withinReach } from '../engine/reach.js';
+import { withinReach, LEAST } from '../engine/reach.js';
 
 const $ = (s) => document.querySelector(s), app = $('#app'), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -154,7 +154,7 @@ function touches(dom) {
       if (!plant) { say('Pick a plant first.'); return; }
       if (V.palette.find((p) => p.id === plant)?.take === 0) { say('It cannot take here yet.'); return; }
       if (paint().sow.length >= MAX) { say('Six strokes is all one turn can hold. Undo one to move it.'); return; }
-      if (seedLeft() <= 1) { say('This turn\'s seed is all laid. Undo a stroke to move it.'); return; }
+      if (seedLeft() < LEAST) { say('This turn\'s seed is all laid. Undo a stroke to move it.'); return; }
       const at = scene.pick(e.clientX, e.clientY); if (at) { stroke = { path: [at] }; drawWash(); }
     }
   });
@@ -166,7 +166,7 @@ function touches(dom) {
     if (at && Math.hypot(at[0] - was[0], at[1] - was[1]) > 70 && stroke.path.length < 90 && !stroke.dry) {
       stroke.path.push(at);
       const { kept, left } = withinReach([...paint().sow.map((x) => x.path), stroke.path], V.seedReach); stroke.path = kept.at(-1);
-      if (left <= 1) { stroke.dry = true; say('The seed has run out.'); }
+      if (left < LEAST) { stroke.dry = true; say('The seed has run out.'); }
       gauge(left); drawWash();
     }
   });

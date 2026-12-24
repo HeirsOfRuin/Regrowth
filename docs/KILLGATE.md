@@ -2221,3 +2221,6 @@ back, the golden runs end on the old hashes. 200 seeds a plan, 100 m, ±3.5:
 - Simple play on Dust: the compass gardener 7.5% ±1.9 (2.0% ±1.4, 100 seeds).
 - On Ash it still restores nothing, but holds the land on 57.5% ±3.5 (35.0% ±4.8, 100
   seeds).
+- Found on the way: a dry brush could lay one more patch, as strokes are kept in
+  whole metres and rounding gave a few back (370 of 2,000 made-up strokes; now 0).
+  Under 50 m left is none.

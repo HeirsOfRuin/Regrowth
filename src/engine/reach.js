@@ -7,6 +7,10 @@ export const strokeLength = (path) => { let s = 0; for (let n = 1; n < path.leng
 export const PATCH = 500;
 export const cost = (path) => Math.max(PATCH, strokeLength(path));
 
+// Less than this left is none. A stroke is kept in whole metres, and the few that
+// rounding gave back once let a dry brush lay a whole patch more.
+export const LEAST = 50;
+
 // The first `len` metres of a line.
 export function cut(path, len) {
   const out = [path[0]];
@@ -22,6 +26,6 @@ export function cut(path, len) {
 // left for it), and what is left after. `reach` 0 is no limit.
 export function withinReach(paths, reach) {
   let left = reach || Infinity;
-  const kept = paths.map((path) => { if (left <= 1) return null; const p = strokeLength(path) > left ? cut(path, left) : path; left = Math.max(0, left - cost(p)); return p; });
+  const kept = paths.map((path) => { if (left < LEAST) return null; const p = strokeLength(path) > left ? cut(path, left) : path; left = Math.max(0, left - cost(p)); return p; });
   return { kept, left };
 }

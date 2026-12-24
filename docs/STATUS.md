@@ -19,7 +19,8 @@ word: "Go with recommendations, start Phase 1".
 - **Phase 2, begun:** the author played Ash to year 21 (SPEC, 2026-12-24). Built
   from it: Years, sowing results, "Ten years on", "Without you" (`src/engine/watch.js`),
   the lost-ground meter, a shorter turn's end, and a brush that runs dry after
-  4 km a turn (KILLGATE, round 11). On the private page, waiting for a second play.
+  4 km a turn (KILLGATE, round 11). All of it, and the
+  33-year game, is on the private page, waiting for a second play.
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
