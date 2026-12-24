@@ -25,7 +25,8 @@ runs a second on four cores at 100 m, so 200 seeds of one plan take 2 minutes.
 
 A plan may be cut down by name: `forest-aspen+dfir` is the forest aim without
 those species, `forest!rain` without that power (rain, hold, seed, call, all) or
-habit (pockets, lines).
+habit (pockets, lines). `forest~split` shares each turn's seed with the plan's second
+choice of plant.
 
 Options for `gate.mjs`: `--sections ash,dust,desert`, `--policies a,b`,
 `--tuning '{"ka":0.13}'`, `--land '{"start":{"nit":0.25}}'`, `--as name` (saves the runs under that prefix). `out/` is output and is not committed.
@@ -34,7 +35,7 @@ Options for `gate.mjs`: `--sections ash,dust,desert`, `--policies a,b`,
 
 | File | What |
 |---|---|
-| `policies.js` | The fixed plans: nature, the recipe, three gardeners, the forward-compass player (`reach`) and one aimed plan per biome. They read the same suitability and membership functions the rules use, and hold no species list. |
+| `policies.js` | The fixed plans: nature, the recipe, three gardeners, the forward-compass player (`reach`) and one aimed plan per biome. They read the same suitability and membership functions the rules use, and hold no species list. The aimed plans themselves are `src/engine/plans.js`, as the page's advice is the same code. |
 | `pool.mjs` | Plays jobs on every core. |
 | `stats.js` | Copied unchanged from the workshop kit (`game-measure`). |
 

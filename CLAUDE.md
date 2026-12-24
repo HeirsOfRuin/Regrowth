@@ -19,10 +19,20 @@
   `src/engine/` by subject and `killgate/` retired on 2026-12-23, after 122 runs
   ended bit-identical. The rules are `src/engine/` (one subject a file, front
   door `index.js`); species, sections and every tuned number `src/data/`; the
-  bots `sim/policies.js`. All of it is judgement, unsourced, until checked.
+  bots `sim/policies.js`, the aimed plans `src/engine/plans.js` (the compass's advice
+  is the same code). All of it is judgement, unsourced, until checked.
 - **The golden set.** `test/golden.test.js` hashes twelve fixed runs. A neutral
   refactor leaves them unchanged. A change meant to move the numbers runs
   `npm run golden`, and its commit says so and carries the re-measured gate.
+- **The page computes nothing.** `src/render/worker.js` runs the engine and draws
+  the season's picture; `src/ui/` shows it. Every number and sentence comes from
+  `view.js` and `report.js`. Look at the shots in `out/shots/` after any screen or
+  art change (`npm run shoot` for the four seasons): a mirrored brush passed every
+  assertion.
+- **Saves are contracts:** key `regrowth.save`, never renamed; `v` in the payload; a
+  migration and a fixture (`tools/make-fixture.mjs`) for every shipped version. The
+  save holds the whole land; the text code is the painted turns, played again, so
+  a rule change can end an old code differently: raise `v`.
 - **Measuring** goes through `sim/pool.mjs` (every core; about 1.6 runs a
   second on four). `npm run gate` and the other tools are listed in
   `sim/README.md`. Every commit runs `npm run check` first.

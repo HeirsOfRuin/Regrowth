@@ -15,6 +15,7 @@
 // the browser. Nothing here decides anything: it reads the world.
 
 import { SPECIES } from '../../src/data/species.js';
+import { LOOK } from '../../src/render/look.js';
 import { wetlandCover, logged } from '../../src/engine/index.js';
 
 // ---- colour: hex -> OKLab and back ----
@@ -41,35 +42,6 @@ function rgb(L, A, B, out, o) {
 // ---- the look: one entry per species, by season (0 spring, 1 summer, 2 autumn, 3 winter) ----
 // leaf: growing colour; fall: autumn colour; dry: winter colour (grasses cure,
 // deciduous trees go bare to bark); bloom: a flower tint and its season.
-const LOOK = {
-  bufgrass: { leaf: '#9cb86a', fall: '#c8b07a', dry: '#bfb08e' },
-  grama: { leaf: '#a3b872', fall: '#cdb27c', dry: '#c4b58f' },
-  bluestem: { leaf: '#7fa86a', fall: '#b48462', dry: '#ab8a6c' },
-  bgrama: { leaf: '#b9b882', fall: '#d0b585', dry: '#cbbb95' },
-  wildrye: { leaf: '#8aae78', fall: '#c2ad7c', dry: '#b9ab8d' },
-  clover: { leaf: '#86b46a', fall: '#a7a46c', dry: '#a89f80', bloom: '#e8e2c4', bloomS: 1 },
-  lupine: { leaf: '#7fa47c', fall: '#9c9a72', dry: '#9d977f', bloom: '#8a86d8', bloomS: 0 },
-  vetch: { leaf: '#7fae64', fall: '#a8a266', dry: '#a59d7e', bloom: '#a889cc', bloomS: 0 },
-  fireweed: { leaf: '#8fa86c', fall: '#b8625a', dry: '#a28672', bloom: '#d070a8', bloomS: 1 },
-  sedge: { leaf: '#6f9e70', fall: '#a09a62', dry: '#9a9478' },
-  cattail: { leaf: '#6c9460', fall: '#a08a5a', dry: '#9a8a6c' },
-  sage: { leaf: '#9fae96', fall: '#9cab94', dry: '#a3ae9a' },
-  creosote: { leaf: '#556b3a', fall: '#536838', dry: '#566a3e', bloom: '#c9b842', bloomS: 0 },
-  mesquite: { leaf: '#5f7a44', fall: '#677648', dry: '#6a6650' },
-  chokecherry: { leaf: '#5f8a4c', fall: '#9c6a54', dry: '#7a6458', bloom: '#ecebe0', bloomS: 0 },
-  saskatoon: { leaf: '#68904e', fall: '#c0603a', dry: '#7d6a5c', bloom: '#f2efe6', bloomS: 0 },
-  caragana: { leaf: '#7a9c52', fall: '#b6a052', dry: '#857a62', bloom: '#e6d04e', bloomS: 0 },
-  ceanothus: { leaf: '#5e8a64', fall: '#5e8662', dry: '#5f8060', bloom: '#eef0ea', bloomS: 1 },
-  willow: { leaf: '#86a85c', fall: '#c8b04e', dry: '#a07a52' },
-  alder: { leaf: '#4f8048', fall: '#7a8048', dry: '#6a6058' },
-  aspen: { leaf: '#6f9e48', fall: '#e0b434', dry: '#b9b2a2' },
-  lodgepole: { leaf: '#2f5e48', fall: '#2f5c46', dry: '#2f5644' },
-  cottonwood: { leaf: '#5f9248', fall: '#d6b23e', dry: '#9a9080' },
-  ponderosa: { leaf: '#47704a', fall: '#476e48', dry: '#466a48' },
-  buroak: { leaf: '#4d6c3a', fall: '#9a6a3c', dry: '#7a6a58' },
-  dfir: { leaf: '#2c5446', fall: '#2c5244', dry: '#2b4e42' },
-  tamarack: { leaf: '#6a9a5a', fall: '#d4a43c', dry: '#8a7e6a' },
-};
 const SOIL = { ash: '#8e8a84', dust: '#b39a76', desert: '#d3bc94' };
 const LOST = '#6f5a4e', CHAR = '#3a3431', WET = '#55804f', DAMP = '#4f5a46', WATER = '#5d8ea6', LITTER = '#4b4a35';
 const LABC = {};

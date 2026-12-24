@@ -78,7 +78,7 @@ first Phase 1 build is installed on one and timed before more is built on it.
 Screens of the spike: `out/spike/` after `node tools/spike-shoot.mjs` (not
 committed; the tool makes them).
 
-## 1b. The 3D spike (Phase 0b): built, waiting on a phone
+## 1b. The 3D spike (Phase 0b): built, adopted 2026-12-24
 
 `docs/FRAME-3d.md` holds the frame and the results. In short: the land as a
 block of terrain with each plant drawn as a stylized form and the animals
@@ -295,6 +295,31 @@ round 10.
 
 `playTurn(w, orders)` is a whole turn, for the page; a test holds that it ends
 as the gate's play does.
+
+**The page (2026-12-24).** Ash is playable, installable and saved.
+- **Engine side.** The aimed plans moved from `sim/policies.js` to
+  `src/engine/plans.js`, so the compass's advice *is* the measured plan's own
+  orders (a test holds that obeying it ends as the plan does). `orders.js` turns
+  what was painted into orders; `view.js` and `report.js` write every number and
+  sentence the page shows; `save.js` keeps the whole land after every turn, and
+  beside it the painted turns, which are the text code (played again on opening).
+- **Several strokes share the turn's seed** instead of an emptying ring. Splitting
+  it between two plants is neutral: savanna 58.3 and 58.3%, forest 50.0 and
+  53.3%, shrubland 53.3 and 55.0% (60 seeds each, ±6.4).
+- **Three brushes, not four:** the design's Wind brush went with the rule it used.
+- **Four seasons on two turns** (`src/render/look.js`, `draw.js`). Each turn the
+  worker draws two pictures. Spring has snowmelt and early flowers, summer
+  blossom and any fire, autumn turned leaves, winter bare branches under the
+  model's own snow. Each season has its light and sky.
+- **The ground is mixed in a shader** from three small point fields: a picture
+  takes 39 to 69 ms in the worker, where the spike's one image took 190 to 270.
+- **Streams are drawn from the drawn terrain**, not the model's 100 m channel
+  field, which showed as ponds along the section's edge. They are a picture only.
+- **The style tile was skipped:** `npm run shoot` pictures the real page in all
+  four seasons, which shows more.
+- **`npm run check`** now builds, then runs the tests, a touch-driven smoke of
+  the page through to the ending, the installed build offline, and the page with
+  motion on, side by side.
 
 ## 11. Questions for the author (answered 2026-12-23: every default)
 

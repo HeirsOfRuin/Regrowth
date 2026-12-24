@@ -76,28 +76,41 @@ export function suitability(w, id, k, canopy = w.cS[k], shrub = w.sS[k]) {
   return { grow, est };
 }
 
-// Player-placed seed joins the seed bank before seedlings take.
-// A blob ({x, y}) or, from round 3, a line ({x1, y1, x2, y2}): same seed, spread
-// along the line about 60 m either side.
+// Where one sowing's seed falls: each point's share of it (the shares sum to 1).
+// A patch ({x, y}); a line ({x1, y1, x2, y2}, round 3), the same seed spread about
+// 60 m either side of it; or a painted stroke ({path: [[x, y], ...]}), the same
+// spread along every part of the stroke. A stroke too short to be a line is a patch.
+export function sownShare(w, sd) {
+  const { T, N } = w, wt = new Float64Array(N);
+  let path = sd.path ?? (sd.x1 !== undefined ? [[sd.x1, sd.y1], [sd.x2, sd.y2]] : [[sd.x, sd.y]]);
+  if (!T.lineSeed && path.length > 1) path = [[(path[0][0] + path.at(-1)[0]) / 2, (path[0][1] + path.at(-1)[1]) / 2]];
+  const line = path.length > 1, sg = line ? 60 : T.handSigma;
+  let sum = 0;
+  for (let i = 0; i < N; i++) {
+    let d2 = Infinity;
+    if (!line) d2 = (w.X[i] - path[0][0]) ** 2 + (w.Y[i] - path[0][1]) ** 2;
+    else for (let n = 1; n < path.length; n++) {
+      const [x1, y1] = path[n - 1], [x2, y2] = path[n], vx = x2 - x1, vy = y2 - y1, L2 = vx * vx + vy * vy || 1;
+      const t = clamp(((w.X[i] - x1) * vx + (w.Y[i] - y1) * vy) / L2);
+      d2 = Math.min(d2, (w.X[i] - x1 - t * vx) ** 2 + (w.Y[i] - y1 - t * vy) ** 2);
+    }
+    wt[i] = Math.exp(-d2 / (2 * sg * sg)); sum += wt[i];
+  }
+  if (sum > 0) for (let i = 0; i < N; i++) wt[i] /= sum;
+  return wt;
+}
+
+// Player-placed seed joins the seed bank before seedlings take. A turn's seed is
+// one fixed amount (handSeed): `act.seed` is one sowing, or a list of them that
+// share it, each by its `part`. However many strokes are painted, no more seed falls.
 export function sow(w, { act, first }) {
   const { T, N } = w;
-  if (first && act?.seed && T.handSeed > 0 && SPI[act.seed.sp]) {
-    const id = act.seed.sp, sd = act.seed, line = T.lineSeed && sd.x1 !== undefined, wt = new Float64Array(w.N);
-    const sg = line ? 60 : T.handSigma;
-    let sum = 0;
-    for (let i = 0; i < N; i++) {
-      let d2;
-      if (line) {
-        const vx = sd.x2 - sd.x1, vy = sd.y2 - sd.y1, L2 = vx * vx + vy * vy || 1;
-        const t = clamp(((w.X[i] - sd.x1) * vx + (w.Y[i] - sd.y1) * vy) / L2);
-        d2 = (w.X[i] - sd.x1 - t * vx) ** 2 + (w.Y[i] - sd.y1 - t * vy) ** 2;
-      } else {
-        const cx = sd.x ?? (sd.x1 + sd.x2) / 2, cy = sd.y ?? (sd.y1 + sd.y2) / 2;
-        d2 = (w.X[i] - cx) ** 2 + (w.Y[i] - cy) ** 2;
-      }
-      wt[i] = Math.exp(-d2 / (2 * sg * sg)); sum += wt[i];
-    }
-    for (let i = 0; i < N; i++) w.seedbank[id][i] += T.handSeed * wt[i] / (sum * w.A);
+  if (!first || !act?.seed || !(T.handSeed > 0)) return;
+  const list = (Array.isArray(act.seed) ? act.seed : [act.seed]).filter((sd) => SPI[sd.sp]);
+  const all = list.reduce((s, sd) => s + (sd.part ?? 1), 0);
+  for (const sd of list) {
+    const wt = sownShare(w, sd), sb = w.seedbank[sd.sp], n = T.handSeed * ((sd.part ?? 1) / all);
+    for (let i = 0; i < N; i++) sb[i] += n * wt[i] / w.A;
   }
 }
 

@@ -1,0 +1,235 @@
+// What the screen draws of a world, computed in the worker: the ground as small
+// smooth fields (the page's shader mixes them per pixel), and every plant and
+// animal as a place, a size and a colour. Nothing here decides anything, and
+// nothing drawn is missing from the model: a plant stands where its species'
+// cover is, an animal where its group's habitat is, in numbers that follow it.
+//
+// A picture is of one season. After a turn the page is sent two: the season that
+// just passed (summer, or winter under the model's own snow) and the one now
+// beginning. Until 2026-12-24 only the second was drawn, so the land was only
+// ever seen in spring and autumn (the author: "I would honestly like to see the
+// art for all 4 seasons, not just 2").
+//
+// Not a tile map: plants stand on fixed points in metres, drawn once a section.
+// A point shows a plant where its layer's cover, read smoothly between grid
+// points, passes the point's own threshold; so a stand fills in as it grows and
+// nothing flickers from turn to turn.
+import { SPECIES } from '../data/species.js';
+import { wetlandCover, logged } from '../engine/index.js';
+import { LOOK, colourIn, SOIL, GROUND, FORM, SIZE, FORMS, BARE, SPACING, BIG } from './look.js';
+
+const IDS = Object.keys(SPECIES), LAYERS = ['canopy', 'shrub', 'ground'];
+const BY_LAYER = Object.fromEntries(LAYERS.map((l) => [l, IDS.filter((id) => SPECIES[id].layer === l)]));
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const hex = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+export function lab(h) {
+  const [r, g, b] = hex(h).map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+const G = Object.fromEntries(Object.entries(GROUND).map(([k, h]) => [k, lab(h)])), SOILS = Object.fromEntries(Object.entries(SOIL).map(([k, h]) => [k, lab(h)]));
+const LABS = IDS.reduce((o, id) => { o[id] = [0, 1, 2, 3].map((s) => lab(colourIn(id, s))); if (LOOK[id]?.bloom) o[id].bloom = lab(LOOK[id].bloom); return o; }, {});
+
+function hash(i, s) { let h = (i * 374761393 + s * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+
+// ---- once a section: the terrain as drawn, a tile of noise, the plants' places ----
+export function buildTerrain(w, st = 25, relief = 1.5) {
+  const { W, H } = w.sec, gx = Math.round(W / st) + 1, gy = Math.round(H / st) + 1, h = new Float32Array(gx * gy);
+  let lo = Infinity, hi = -Infinity;
+  for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) { const e = w.sec.elev(i * st, j * st, w.wv); h[j * gx + i] = e; lo = Math.min(lo, e); hi = Math.max(hi, e); }
+  // Drawn relief is kept readable: a steep section (Ash rises 830 m) is drawn at
+  // most 450 m high, a flat one (Dust, 21 m) at least 100 m.
+  const range = Math.max(1, hi - lo), ex = range > 450 ? 450 / range : Math.max(relief, 100 / range);
+  for (let k = 0; k < h.length; k++) h[k] = (h[k] - lo) * ex;
+  const t = { W, H, st, gx, gy, h, top: range * ex };
+  t.stream = streams(t);
+  return t;
+}
+// Where the streams run, drawn: the water of the drawn terrain followed downhill at
+// 25 m, so a stream is a thin line that gathers. (The model's own channel field is
+// 100 m wide: drawn, it made ponds against the section's edge.) How full it runs is
+// the season's, in the shader.
+export function streams(t) {
+  const { gx, gy, h, st } = t, n = gx * gy, acc = new Float32Array(n).fill(st * st), order = new Uint32Array(n).map((_, k) => k).sort((a, b) => h[b] - h[a]);
+  for (const k of order) {
+    const i = k % gx, j = (k - i) / gx; let to = -1, best = 0;
+    if (!i || !j || i === gx - 1 || j === gy - 1) continue; // at the edge it leaves the section
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const x = i + di, y = j + dj; if ((!di && !dj) || x < 0 || y < 0 || x >= gx || y >= gy) continue; const s = (h[k] - h[y * gx + x]) / Math.hypot(di, dj) * (0.8 + 0.4 * hash(k * 9 + 3 * dj + di, 5)); if (s > best) { best = s; to = y * gx + x; } }
+    if (to >= 0) acc[to] += acc[k];
+  }
+  const out = new Float32Array(n);
+  for (let k = 0; k < n; k++) out[k] = clamp((Math.log(acc[k]) - Math.log(200000)) / 2) ** 0.5; // from 20 hectares up
+  return out;
+}
+export function heightAt(t, x, y) {
+  const fx = Math.min(t.gx - 1.001, Math.max(0, x / t.st)), fy = Math.min(t.gy - 1.001, Math.max(0, y / t.st));
+  const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * t.gx + i;
+  return (t.h[k] * (1 - u) + t.h[k + 1] * u) * (1 - v) + (t.h[k + t.gx] * (1 - u) + t.h[k + t.gx + 1] * u) * v;
+}
+
+// A square of noise that repeats without a seam: red and green each spread evenly
+// from 0 to 1, so "noise above 1 - c" covers a share c of the ground; blue is grain.
+export function noiseTile(n = 256) {
+  const wrap = (cells, s) => (x, y) => {
+    const fx = x / n * cells, fy = y / n * cells, xi = Math.floor(fx), yi = Math.floor(fy), xf = fx - xi, yf = fy - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const at = (i, j) => hash((i % cells) + 977 * (j % cells), s), a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const even = (f) => { const v = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) v[y * n + x] = f(x, y); const ix = new Uint32Array(n * n).map((_, i) => i).sort((a, b) => v[a] - v[b]), o = new Uint8Array(n * n); ix.forEach((k, r) => { o[k] = Math.floor(256 * r / ix.length); }); return o; };
+  const sum = (...fs) => (x, y) => fs.reduce((s, [f, a]) => s + a * f(x, y), 0);
+  const r = even(sum([wrap(9, 1), 0.5], [wrap(21, 2), 0.3], [wrap(50, 3), 0.2])), g = even(sum([wrap(13, 4), 0.5], [wrap(34, 5), 0.3], [wrap(80, 6), 0.2])), b = even(sum([wrap(64, 7), 0.6], [wrap(128, 8), 0.4]));
+  const out = new Uint8Array(n * n * 4);
+  for (let k = 0; k < n * n; k++) { out[4 * k] = r[k]; out[4 * k + 1] = g[k]; out[4 * k + 2] = b[k]; out[4 * k + 3] = 255; }
+  return { n, data: out };
+}
+
+export function buildPlaces(w, terrain) {
+  const out = {};
+  LAYERS.forEach((layer, li) => {
+    const sp = SPACING[layer] * BIG, nx = Math.floor(w.sec.W / sp), ny = Math.floor(w.sec.H / sp), n = nx * ny;
+    const c = { n, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), u: new Float32Array(n), v: new Float32Array(n), s: new Float32Array(n), rot: new Float32Array(n) };
+    for (let j = 0, k = 0; j < ny; j++) for (let i = 0; i < nx; i++, k++) {
+      c.x[k] = (i + hash(k, 11 + li)) * sp; c.y[k] = (j + hash(k, 21 + li)) * sp; c.z[k] = heightAt(terrain, c.x[k], c.y[k]); // jittered across the whole cell: no row shows
+      c.u[k] = hash(k, 31 + li); c.v[k] = hash(k, 41 + li); c.s[k] = 0.75 + 0.5 * hash(k, 51 + li); c.rot[k] = 6.283 * hash(k, 61 + li);
+    }
+    out[layer] = c;
+  });
+  return out;
+}
+
+// ---- a picture of one season ----
+// How white the ground is at each point: the model's snow in winter; in spring what
+// the melt has not reached yet, longest on the high ground.
+function snowField(w, season, terrain) {
+  const out = new Float32Array(w.N);
+  if (season !== 3 && season !== 0) return out;
+  for (let k = 0; k < w.N; k++) {
+    const high = heightAt(terrain, w.X[k], w.Y[k]) / Math.max(1, terrain.top), mm = w.snow[k];
+    out[k] = season === 3 ? 0.97 * (1 - Math.exp(-mm / 60)) : 0.75 * (1 - Math.exp(-mm / 250)) * clamp(1.5 * high - 0.35);
+  }
+  return out;
+}
+
+// Three textures of four numbers a point: [ground L a b, plant cover], [plant L a b,
+// water], [char, snow, -, -].
+function groundFields(w, season, snow) {
+  const N = w.N, a = new Float32Array(4 * N), b = new Float32Array(4 * N), c = new Float32Array(4 * N), soil = SOILS[w.sectionId] ?? SOILS.dust, wetV = wetlandCover(w), lostAt = w.T.lostAt;
+  const seen = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    let [L, A, B] = soil;
+    const to = (t, by) => { L += by * (t[0] - L); A += by * (t[1] - A); B += by * (t[2] - B); };
+    // Thin soil darkens toward subsoil; ground cut to rock shows by its share.
+    const sd = w.soil[i], thin = sd >= 8 ? 0 : sd <= lostAt * 0.5 ? 0.7 : sd <= lostAt * 1.5 ? 0.25 + 0.45 * (lostAt * 1.5 - sd) / lostAt : 0.25 * (8 - sd) / (8 - lostAt * 1.5);
+    to(G.lost, thin * (1 - w.gone[i])); // ground cut to rock is drawn in the shader, as rock with an edge
+    L *= 1 - 0.1 * Math.min(1, w.moist[i] / 120);
+    to(G.damp, 0.55 * logged(w, i));
+    // Under trees: needles and shade; in autumn, the leaves that came down.
+    let leafy = 0;
+    for (const id of BY_LAYER.canopy) if (!LOOK[id].ever) leafy += w.cover[id][i];
+    for (const id of BY_LAYER.shrub) if (!LOOK[id].ever) leafy += 0.4 * w.cover[id][i];
+    to(G.litter, 0.75 * Math.min(1, w.cS[i] * 1.6));
+    if (season === 2) to(G.leaves, 0.75 * Math.min(1, leafy * 1.5));
+    to(G.wet, 0.5 * Math.min(1, wetV[i] * 1.5) * (season === 3 ? 0.3 : 1));
+    a.set([L, A, B], 4 * i);
+    let tot = 0, l = 0, q = 0, r = 0;
+    for (const id of BY_LAYER.ground) {
+      const v = w.cover[id][i]; if (v <= 1e-4) continue;
+      const k = LABS[id][season], bl = LOOK[id].bloomS === season ? LABS[id].bloom : null, t = bl ? 0.1 : 0; // a stand in flower is a wash of colour, not a sheet
+      l += v * (bl ? lerp(k[0], bl[0], t) : k[0]); q += v * (bl ? lerp(k[1], bl[1], t) : k[1]); r += v * (bl ? lerp(k[2], bl[2], t) : k[2]); tot += v;
+    }
+    a[4 * i + 3] = (1 - Math.exp(-2.4 * Math.min(1, tot))) * (1 - w.gone[i]);
+    if (tot > 1e-4) { b.set([l / tot, q / tot, r / tot], 4 * i); seen[i] = 1; }
+    b[4 * i + 3] = w.chan[i] * (0.6 + 0.4 * logged(w, i)) * (season === 0 ? 1.12 : season === 1 ? 0.96 : 1); // streams run full on the melt
+    c[4 * i] = w.char[i]; c[4 * i + 1] = snow[i]; c[4 * i + 2] = w.gone[i];
+  }
+  // Where nothing grows, take a neighbour's plant colour, so a stand's edge keeps its own.
+  for (let pass = 0; pass < 3; pass++) {
+    const was = seen.slice();
+    for (let j = 0; j < w.ny; j++) for (let x = 0; x < w.nx; x++) {
+      const i = j * w.nx + x; if (was[i]) continue;
+      let n = 0; const s = [0, 0, 0];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = j + dy, k = Y * w.nx + X; if (X < 0 || Y < 0 || X >= w.nx || Y >= w.ny || !was[k]) continue; n++; for (let q = 0; q < 3; q++) s[q] += b[4 * k + q]; }
+      if (n) { for (let q = 0; q < 3; q++) b[4 * i + q] = s[q] / n; seen[i] = 1; }
+    }
+  }
+  for (let i = 0; i < N; i++) if (!seen[i]) for (let q = 0; q < 3; q++) b[4 * i + q] = a[4 * i + q];
+  return [a, b, c];
+}
+
+// Instance buffers by form, nine numbers each: x, height, y, turn, radius, height
+// of the plant, colour.
+function plants(w, season, snow, places) {
+  const acc = Object.fromEntries(FORMS.map((f) => [f, []])), flowers = [], { nx, ny, dx } = w;
+  const read = (f, i, u, v) => { const a = f[i] + (f[i + 1] - f[i]) * u, b = f[i + nx] + (f[i + nx + 1] - f[i + nx]) * u; return a + (b - a) * v; };
+  for (const layer of LAYERS) {
+    const C = places[layer], ids = BY_LAYER[layer].filter((id) => w.cover[id].some((v) => v > 1e-3)), low = layer === 'ground';
+    const cov = ids.map((id) => w.cover[id].map((v, i) => v * (1 - w.gone[i]))), here = new Float32Array(ids.length);
+    for (let k = 0; k < C.n; k++) {
+      const fx = Math.min(nx - 1.001, Math.max(0, C.x[k] / dx - 0.5)), fy = Math.min(ny - 1.001, Math.max(0, C.y[k] / dx - 0.5)), ix = Math.floor(fx), iy = Math.floor(fy), at = iy * nx + ix, fu = fx - ix, fv = fy - iy;
+      let tot = 0;
+      for (let q = 0; q < ids.length; q++) { const c = Math.max(0, read(cov[q], at, fu, fv)); here[q] = c; tot += c; }
+      if (tot <= 0.003 || C.u[k] > 1 - Math.exp(-2.4 * Math.min(1, tot))) continue;
+      const white = season === 3 || season === 0 ? read(snow, at, fu, fv) : 0;
+      if (low && hash(k, 91) < 0.75 * white) continue; // low plants lie under the snow
+      let pick = C.v[k] * tot, q = 0;
+      while (q < ids.length - 1 && pick > here[q]) { pick -= here[q]; q++; }
+      const id = ids[q], L = LOOK[id], base = FORM[id], sz = SIZE[base], bare = season === 3 && !L.ever && BARE[base], form = bare || base;
+      // Size follows how full the stand is; low plants stand short in spring and lie down in winter; new leaf is small.
+      let g = Math.min(1, 0.55 + 0.6 * tot) * C.s[k] * BIG;
+      if (low) g *= [0.8, 1, 0.95, 0.62][season]; else if (season === 0 && !L.ever) g *= 0.92;
+      const shape = 0.82 + 0.36 * hash(k, 81), tone = 0.9 + 0.2 * hash(k, 71);
+      let col = hex(colourIn(id, season));
+      // Trees do not turn all on one day: some still hold summer's green.
+      if (season === 2 && !L.ever) { const s = hex(L.leaf), t = Math.min(1, 0.45 + 0.9 * hash(k, 72)); col = col.map((v, i) => lerp(s[i], v, t)); }
+      acc[form].push(C.x[k], C.z[k], C.y[k], C.rot[k], sz.r * g * shape * (low ? 1.5 : 1), sz.h * g * (low ? 1.25 : 1), col[0] * tone, col[1] * tone, col[2] * tone);
+      if (L.bloom && L.bloomS === season) {
+        const b = hex(L.bloom), many = low ? 1 : 3;
+        for (let m = 0; m < many; m++) { const a = C.rot[k] + 2.1 * m, off = low ? 0 : 0.62 * sz.r * g; flowers.push(C.x[k] + off * Math.cos(a), C.z[k] + sz.h * g * (low ? 1.2 : 0.72 + 0.1 * m), C.y[k] + off * Math.sin(a), 0, sz.r * g * (low ? 0.62 : 0.34), sz.r * g * (low ? 0.8 : 0.26), b[0], b[1], b[2]); }
+      }
+    }
+  }
+  const out = Object.fromEntries(FORMS.map((f) => [f, Float32Array.from(acc[f])]));
+  out.flower = Float32Array.from(flowers);
+  return out;
+}
+
+// Where the animals gather: a few places a turn, weighted by their habitat; how
+// many from the group's strength.
+function gather(w, field, n, seed) {
+  let tot = 0; for (const v of field) tot += Math.max(0, v);
+  const out = [];
+  if (tot > 0) for (let m = 0; m < n; m++) {
+    let r = hash(m + 1000 * w.t, seed) * tot, k = 0;
+    while (k < field.length - 1 && r > Math.max(0, field[k])) { r -= Math.max(0, field[k]); k++; }
+    out.push((k % w.nx + hash(m, seed + 1)) * w.dx, (Math.floor(k / w.nx) + hash(m, seed + 2)) * w.dx);
+  }
+  return out;
+}
+function animals(w, season) {
+  const N = w.N, forage = new Float32Array(N), perch = new Float32Array(N), bloom = new Float32Array(N), a = w.animals;
+  for (const id of IDS) {
+    const p = SPECIES[id], cv = w.cover[id];
+    for (let i = 0; i < N; i++) {
+      if (p.layer !== 'canopy') forage[i] += cv[i] * (p.forage ?? 0) * (1 - w.cS[i]);
+      if (p.layer !== 'ground') perch[i] += cv[i];
+      bloom[i] += cv[i] * (p.flower ?? 0) * (LOOK[id].bloomS === season ? 3 : 1);
+    }
+  }
+  const flying = [0.8, 1, 0.5, 0][season];
+  return {
+    herds: gather(w, forage, a.grz >= 0.05 ? Math.max(1, Math.round(a.grz * 5)) : 0, 301), herdSize: 4,
+    flocks: gather(w, perch, a.brd >= 0.05 ? Math.max(1, Math.round(a.brd * 4)) : 0, 401),
+    bees: gather(w, bloom, Math.ceil(a.pol * 20 * flying), 501), beesPer: 8,
+    packs: a.prd >= 0.05 ? gather(w, forage, Math.max(1, Math.round(a.prd * 2)), 601) : [],
+  };
+}
+
+export function picture(w, season, terrain, places, { fire = false } = {}) {
+  const snow = snowField(w, season, terrain), [a, b, c] = groundFields(w, season, snow);
+  let white = 0; for (const v of snow) white += v;
+  return { season, year: w.year, nx: w.nx, ny: w.ny, a, b, c, plants: plants(w, season, snow, places), animals: animals(w, season), white: white / w.N, fire };
+}
+export const buffersOf = (p) => [p.a.buffer, p.b.buffer, p.c.buffer, ...Object.values(p.plants).map((v) => v.buffer)];

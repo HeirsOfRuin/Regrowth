@@ -1,7 +1,7 @@
 # Vendored: three.js 0.187.0 (MIT, `LICENSE` here)
 
 `three.min.js` is three.js 0.187.0 with its `OrbitControls`, bundled and
-minified into one ES module so the spike needs no build step:
+minified into one ES module so the page needs no build step:
 
 ```
 npm i three@0.187.0 esbuild

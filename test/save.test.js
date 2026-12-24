@@ -1,0 +1,28 @@
+// Saves are contracts: a loaded game plays on exactly as the unsaved one would.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { createWorld, playTurn, digest, pack, unpack, toText, fromText, toOrders, advise } from '../src/engine/index.js';
+
+const go = (w, n, painted = []) => { for (let k = 0; k < n && !w.over; k++) { const p = advise(w, 'shrubland').painted; painted.push(p); playTurn(w, toOrders(w, p)); } return painted; };
+
+test('saved and loaded in any year, a game ends as it would have', () => {
+  const a = createWorld('ash', 4), painted = go(a, 40);
+  const { world: b, painted: p2 } = unpack(structuredClone(pack(a, painted)));
+  assert.equal(digest(a), digest(b)); assert.deepEqual(p2, painted);
+  go(a, 100); go(b, 100);
+  assert.ok(a.over && b.over); assert.equal(digest(a), digest(b)); assert.deepEqual(a.result, b.result);
+});
+
+test('the text code plays back to the same land; a broken one says so', () => {
+  const a = createWorld('ash', 6), painted = go(a, 12), t = toText(a, painted);
+  assert.equal(digest(fromText(t).world), digest(a));
+  assert.throws(() => fromText('hello'), /REGR1/); assert.throws(() => fromText(t.slice(0, 60)), /cut short/);
+});
+
+for (const f of readdirSync(new URL('./fixtures/', import.meta.url))) test(`the shipped save ${f} loads and plays on`, () => {
+  const s = JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${f}`, import.meta.url))));
+  const { world: w } = unpack(s);
+  assert.equal(w.year, 7); go(w, 4); assert.equal(w.year, 9); assert.ok(w.soil.every((v) => v >= 0));
+});

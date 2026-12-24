@@ -5,7 +5,7 @@
   "description": "You are Mother Nature. Bring the land back.",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "check": "npm test",
+    "check": "npm run build && node tools/check-all.mjs",
     "golden": "node test/golden-set.mjs --write",
     "gate": "node sim/gate.mjs 200 100 --as base",
     "gate:fine": "node sim/gate.mjs 100 50 --as fine",
@@ -13,7 +13,11 @@
     "resolution": "node sim/resolution.mjs",
     "checklist": "node sim/checklist.mjs",
     "inert": "node sim/inert.mjs",
-    "trace": "node sim/trace.mjs"
+    "trace": "node sim/trace.mjs",
+    "build": "node tools/bundle.js",
+    "shoot": "node tools/shoot.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

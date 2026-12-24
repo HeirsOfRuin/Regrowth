@@ -1,8 +1,9 @@
 # Regrowth frame: the land in 3D, with plants and animals you can see
 
 Feature frame (game-building workflow, Stage 7 form). Written 2026-12-23.
-**Spiked 2026-12-23 (results at the end); waits on the author's phone test
-and approval.** The timing was the author's to leave open; the recommendation
+**Adopted 2026-12-24, option B:** the author's phone test ran "very smoothly"
+(their words; no frame rate was given). Built as DESIGN §9b says; the spike's
+files are in history at ea0f1d5. The timing was the author's to leave open; the recommendation
 below took "now".
 
 The author, 2026-12-23: "Keep in mind, either now or later, I would love to see
