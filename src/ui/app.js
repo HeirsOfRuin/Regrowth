@@ -242,7 +242,7 @@ function enter(d) { // a world the page has not drawn yet
 async function begin() {
   busy = true; const d = await ask('begin', { seed: 1 + Math.floor(Math.random() * 1e6) });
   app.classList.remove('titled'); $('#title').hidden = true; $('#title').style.display = 'none'; enter(d); paint.told = false;
-  lastReport = { when: 'A mountain blew, and this is what it left', lines: [{ kind: 'lost', text: 'Bare ash. No soil life, almost no nitrogen, and each rain carries more of it away.' }, { kind: 'up', text: 'Two patches lived through it. Sow beside them, or anywhere the land lights up.' }, { kind: 'came', text: 'You have about 46 years. Let quiet ones pass with Years. Then comes the Trial: drought and fire, and your hands off the land.' }] }; sheet('report');
+  lastReport = { when: 'A mountain blew, and this is what it left', lines: [{ kind: 'lost', text: 'Bare ash. No soil life, almost no nitrogen, and each rain carries more of it away.' }, { kind: 'up', text: 'Two patches lived through it. Sow beside them, or anywhere the land lights up.' }, { kind: 'came', text: `You have about ${V.trialWindow[0] - 1} years. Let quiet ones pass with Years. Then comes the Trial: drought and fire, and your hands off the land.` }] }; sheet('report');
 }
 const DO = {
   begin, new: begin, end: endTurn, years, ahead: () => seeOther('ahead'), without: () => seeOther('without'), skip: () => { stopNow = true; skip?.(); }, close: () => { if (other) { back(); sheet(null); } else if (brush) hold(null); else { aim = null; rings = []; drawWash(); sheet(null); } },

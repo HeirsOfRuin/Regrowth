@@ -1,13 +1,13 @@
 // Everything a screen shows, from the world, in one place. The page computes no
 // rule: every number and every word of advice it shows comes from here.
 import { SPECIES } from '../data/species.js';
-import { BIOME, TRIAL, SEASONS } from '../data/tuning.js';
+import { BIOME, SEASONS } from '../data/tuning.js';
 import { clamp } from './num.js';
 import { landMean } from './land.js';
 import { climateFit, suitability } from './life.js';
 import { indices, membership } from './judge.js';
 import { habitat, forageField } from './animals.js';
-import { inTrial, preview, yearWeather } from './weather.js';
+import { inTrial, preview, trialWindow, yearWeather } from './weather.js';
 import { PLANTABLE, aimed, within } from './plans.js';
 import { animalName, whereIs } from './report.js';
 
@@ -77,7 +77,7 @@ export function view(w) {
   return {
     section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t, fires: w.fires, seedReach: w.T.seedReach,
     half: w.season === 0 ? 'the growing half' : 'the resting half',
-    weather: weather(w), trial, trialWindow: [TRIAL.yearMin, TRIAL.yearMax], over: w.over, result: w.result, end: w.over ? verdict(w) : null,
+    weather: weather(w), trial, trialWindow: trialWindow(w), over: w.over, result: w.result, end: w.over ? verdict(w) : null,
     compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover,
   };
 }

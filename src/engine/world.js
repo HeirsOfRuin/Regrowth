@@ -115,7 +115,7 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
     cover: {}, seedbank: {}, young: {}, room: {}, gS: f(), sS: f(), cS: f(),
     eroded: f(), erodedSum: f(), burned: f(), char: f(), shelter: f(), wet: f(), press: f(), windLoss: f(),
     animals: { ...st.animals },
-    year: 1, season: 0, t: 0, held: 0, reachFrom: 0,
+    year: 1, season: 0, t: 0, held: 0, reachFrom: 0, lateBy: 0,
     over: false, result: null, fires: 0, burnedTotal: 0,
   };
   for (const id of SPECIES_IDS) { w.cover[id] = f(); w.seedbank[id] = f(); if (SPECIES[id].layer === 'canopy') { w.young[id] = f(); w.room[id] = f().fill(1); } }

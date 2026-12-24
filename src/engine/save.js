@@ -8,16 +8,17 @@ import { createWorld } from './world.js';
 import { layerSums } from './land.js';
 import { playTurn } from './turn.js';
 import { toOrders } from './orders.js';
+import { putOff, LONG } from './weather.js';
 
 export const SAVE_KEY = 'regrowth.save';
-export const SAVE_V = 1;
+export const SAVE_V = 2;
 const FIELDS = ['soil', 'gone', 'st', 'nit', 'fungi', 'fuel', 'moist', 'snow', 'wt', 'satM', 'eroded', 'erodedSum', 'burned', 'char', 'shelter', 'wet', 'press', 'windLoss', 'lost0'];
 const BY_SPECIES = ['cover', 'seedbank', 'young', 'room'];
 const PLAIN = ['year', 'season', 't', 'held', 'reachFrom', 'over', 'fires', 'burnedTotal', 'lostShare'];
 const copy = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
 export function pack(w, painted = []) {
-  const s = { v: SAVE_V, sec: w.sectionId, seed: w.seed, dx: w.dx, fields: {}, species: {}, animals: { ...w.animals }, result: copy(w.result), lastFire: copy(w.lastFire), painted: copy(painted) };
+  const s = { v: SAVE_V, sec: w.sectionId, seed: w.seed, dx: w.dx, late: w.lateBy, fields: {}, species: {}, animals: { ...w.animals }, result: copy(w.result), lastFire: copy(w.lastFire), painted: copy(painted) };
   for (const f of FIELDS) s.fields[f] = Float64Array.from(w[f]);
   for (const g of BY_SPECIES) { s.species[g] = {}; for (const id in w[g]) s.species[g][id] = Float64Array.from(w[g][id]); }
   for (const k of PLAIN) if (w[k] !== undefined) s[k] = w[k];
@@ -27,11 +28,13 @@ export function pack(w, painted = []) {
 export function migrate(s) {
   if (!s || typeof s.v !== 'number') throw new Error('not a Regrowth save');
   if (s.v > SAVE_V) throw new Error('this save is from a newer version of the game');
-  return s; // version 1 is the first; each later version adds its step here
+  // 2: the Trial moved from years 46-48 to 29-31. A game begun before keeps its own.
+  if (s.v === 1) s = { ...s, v: 2, late: LONG };
+  return s;
 }
 
 export function unpack(raw) {
-  const s = migrate(raw), w = createWorld(s.sec, s.seed, s.dx);
+  const s = migrate(raw), w = putOff(createWorld(s.sec, s.seed, s.dx), s.late);
   for (const f of FIELDS) if (s.fields[f]) w[f].set(s.fields[f]);
   // A species added since the save was made starts with none of it.
   for (const g of BY_SPECIES) for (const id in w[g]) { const a = s.species[g]?.[id]; if (a) w[g][id].set(a); else if (g !== 'room') w[g][id].fill(0); }
@@ -45,7 +48,7 @@ export function unpack(raw) {
 // The text export: the section, the seed and every turn's painted orders.
 const HEAD = 'REGR1.';
 export function toText(w, painted) {
-  const json = JSON.stringify({ sec: w.sectionId, seed: w.seed, turns: painted, from: w.reachFrom });
+  const json = JSON.stringify({ sec: w.sectionId, seed: w.seed, turns: painted, from: w.reachFrom, late: w.lateBy });
   return HEAD + btoa(unescape(encodeURIComponent(json)));
 }
 export function fromText(text) {
@@ -54,7 +57,7 @@ export function fromText(text) {
   let d;
   try { d = JSON.parse(decodeURIComponent(escape(atob(t.slice(HEAD.length))))); } catch { throw new Error('the code is cut short or changed'); }
   if (!Array.isArray(d.turns)) throw new Error('the code is cut short or changed');
-  const w = createWorld(d.sec, d.seed);
+  const w = putOff(createWorld(d.sec, d.seed), d.late ?? LONG); // no `late`: begun under the 50-year rule
   // A turn's seed reaches only so far since 2026-12-24. A code from before says no
   // `from`, and its turns are played by the rule they were played under.
   const reach = w.T.seedReach, from = d.from ?? d.turns.length;

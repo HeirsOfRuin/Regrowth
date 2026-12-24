@@ -21,12 +21,12 @@ word: "Go with recommendations, start Phase 1".
   the lost-ground meter, a shorter turn's end, and a brush that runs dry after
   4 km a turn (KILLGATE, round 11). On the private page, waiting for a second play.
 
+- **The game is about 33 years, not 50** (the author, 2026-12-24). Ash holds
+  (KILLGATE, round 12); Dust and the desert are being measured. The private page
+  still has the 50-year game.
+
 ## Waits on the author
 
-- **The length of the game.** Orders after year 20 hardly change the ending (3 to 7
-  points, inside the noise). A Trial near year 30 keeps Ash's results (55.0-63.3%,
-  60 seeds a cell); recommended, about 33 years in all. Dust and the rest would be
-  measured before the change.
 - A second play of Ash.
 
 ## Open faults

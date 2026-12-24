@@ -2,9 +2,10 @@
 // for a few years, and what should call me back; what would this land be without me,
 // and where is it going. All from the first playtest (docs/SPEC.md, 2026-12-24).
 import { SPECIES } from '../data/species.js';
-import { BIOME, TRIAL } from '../data/tuning.js';
+import { BIOME } from '../data/tuning.js';
 import { createWorld } from './world.js';
 import { playTurn } from './turn.js';
+import { putOff } from './weather.js';
 import { sownShare } from './life.js';
 import { pack, unpack } from './save.js';
 import { shortOf } from './view.js';
@@ -47,7 +48,8 @@ export function news(a, b) {
   if (b.over) return 'It is over.';
   if (a.trial) return null; // once it has begun it is watched to the end
   if (b.trial) return 'The Trial has begun.';
-  if (a.year < TRIAL.yearMin - 1 && b.year >= TRIAL.yearMin - 1) return 'The Trial is close: this is the last of your time.';
+  const last = b.trialWindow[0] - 1;
+  if (a.year < last && b.year >= last) return 'The Trial is close: this is the last of your time.';
   if (crossed(ca.lost, cb.lost, cb.lostMax)) return `${Math.round(100 * cb.lostMax)}% of the ground is gone.`;
   if (crossed(ca.lost, cb.lost, cb.lostMax * 0.5) || crossed(ca.lost, cb.lost, cb.lostMax * 0.75)) return 'The ground is washing away.';
   if (b.fires > a.fires) return 'Fire came.';
@@ -63,7 +65,7 @@ export function news(a, b) {
 // This land if no one had come: the same start and the same weather, no orders.
 // `from` carries on from an earlier answer. It stops where that land gave out.
 export function without(w, from = null) {
-  const g = from && from.t <= w.t ? from : createWorld(w.sectionId, w.seed, w.dx);
+  const g = from && from.t <= w.t ? from : putOff(createWorld(w.sectionId, w.seed, w.dx), w.lateBy);
   while (g.t < w.t && !g.over) playTurn(g, null);
   return g;
 }

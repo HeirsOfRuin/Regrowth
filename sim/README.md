@@ -44,7 +44,7 @@ Options for `gate.mjs`: `--sections ash,dust,desert`, `--policies a,b`,
 
 ## The powers (as of round 8)
 
-A section runs 50 years at two turns a year: a growing half (spring and summer)
+A section runs about 33 years (50 until 2026-12-24) at two turns a year: a growing half (spring and summer)
 and a resting half (autumn and winter). Each turn a policy may: pull a share of
 the rain to a brush, and hold up to 30% of the first season's rain for the
 second; lay the turn's seed of one species in a patch or along a line; call one

@@ -30,6 +30,11 @@ export function yearWeather(w) {
 }
 
 export function inTrial(w) { return w.year >= w.trialYear; }
+// A game begun under the 50-year rule keeps it: its Trial comes `lateBy` years later
+// (17, for the games begun before 2026-12-24) than a new game's on the same land.
+export const LONG = 17;
+export function putOff(w, years) { w.trialYear += years - w.lateBy; w.lateBy = years; return w; }
+export const trialWindow = (w) => [TRIAL.yearMin + w.lateBy, TRIAL.yearMax + w.lateBy];
 
 // Preview of the coming season, as the player sees it before acting.
 export function preview(w) {
@@ -38,6 +43,6 @@ export function preview(w) {
     rain: cl.rain[w.season] * yw.rainMult * (trial ? TRIAL.rainMult : 1),
     wind: cl.wind[w.season] * yw.windMult * (trial ? TRIAL.windMult : 1),
     drought: yw.drought || trial,
-    trialWindow: [TRIAL.yearMin, TRIAL.yearMax],
+    trialWindow: trialWindow(w),
   };
 }

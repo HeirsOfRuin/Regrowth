@@ -2194,4 +2194,19 @@ decides, a rest before year 20 ends after two quiet years, not five.
 **A shorter game works on Ash** (the Trial in years 29 to 31, not 46 to 48):
 savanna 63.3% ±6.2, forest 55.0% ±6.4, shrubland 56.7% ±6.4; stopping at year 20,
 51.7%, 50.0% and 55.0% (each ±6.4 to 6.5). Forest has time to close. The last ten
-years still decide little. The other sections are not measured. Waits on the author.
+years still decide little. Adopted below.
+
+## Round 12 (2026-12-24, open): about 33 years, not 50
+
+The Trial moved to years 29 to 31. Only the length changed: with the old years put
+back, the golden runs end on the old hashes. 200 seeds a plan, 100 m, ±3.5:
+
+| Ash | 50 years (round 10) | 33 years |
+|---|---|---|
+| Savanna | 59.0% | 60.5% |
+| Forest | 50.5% | 55.5% |
+| Shrubland | 56.0% | 56.5% |
+| Forward compass (`reach`) | 48.0% | 53.5% |
+
+Dust and the desert are being measured. Any section that cannot heal in the time
+gets its own Trial years.
