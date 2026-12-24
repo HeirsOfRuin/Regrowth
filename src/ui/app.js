@@ -4,6 +4,7 @@
 import { makeScene } from './scene.js';
 import { registerSW, installPrompt } from './sw-register.js';
 import { LOOK, FORM } from '../render/look.js';
+import { withinReach } from '../engine/reach.js';
 
 const $ = (s) => document.querySelector(s), app = $('#app'), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,7 +74,8 @@ function drawBar() {
 const SHEETS = {
   sow() {
     const p = paint(), n = p.sow.length, sp = V.palette.find((x) => x.id === plant);
-    return [`Sow${sp ? ` ${sp.name}` : ''}`, `<p class="hint">${!sp ? 'Pick a plant. The land that suits it will light up.' : sp.take === 0 ? `It cannot take here yet. It needs ${esc(sp.needs)}.` : n >= MAX ? 'Six strokes is all one turn can hold.' : n ? `${n > 1 ? `Your seed is shared by length across ${n} strokes. ` : ''}A year from now you will hear whether it took.` : `${V.seedKept ? `You have ${V.seedKept + 1} turns of seed saved up. ` : ''}Tap for a patch, or drag a line. Bright ground suits it best.`}</p>
+    return [`Sow${sp ? ` ${sp.name}` : ''}`, `<p class="hint">${!sp ? 'Pick a plant. The land that suits it will light up.' : sp.take === 0 ? `It cannot take here yet. It needs ${esc(sp.needs)}.` : n >= MAX ? 'Six strokes is all one turn can hold.' : n ? `${n > 1 ? `Your seed is shared by length across ${n} strokes. ` : ''}A year from now you will hear whether it took.` : `Tap for a patch, or drag a line. Bright ground suits it best.`}</p>
+      <div class="seed"><span>Seed left</span><span class="meter" style="--c:#3f7a3a"><i style="width:${100 * seedLeft() / V.seedReach}%"></i></span></div>
       <div class="plants">${V.palette.map((x) => `<button class="plant" data-plant="${x.id}" aria-pressed="${x.id === plant}">${sketch(x.id)}<b>${esc(x.name[0].toUpperCase() + x.name.slice(1))}</b>${pips(x.take)}<small>${x.take === 0 ? `Needs ${esc(x.needs)}` : x.holds >= 0.01 ? `On ${Math.round(100 * x.holds)}% of the land` : x.fix ? 'Feeds the soil' : { ground: 'Ground cover', shrub: 'Shrub', canopy: 'Tree' }[x.layer]}</small></button>`).join('')}</div>`];
   },
   rain() {
@@ -137,6 +139,9 @@ function drawWash() {
   if (stroke) s.push({ path: stroke.path, colour: brush === 'rain' ? '#3f8fc4' : tint(plant), wide: stroke.path.length > 1 ? 110 : 330, strength: 0.17 });
   scene.wash(s, rings);
 }
+// How far this turn's seed still goes, by the rule the engine sows by.
+const seedLeft = () => withinReach(paint().sow.map((x) => x.path), V.seedReach).left;
+const gauge = (left) => { const el = $('#sheet .seed i'); if (el) el.style.width = `${100 * left / V.seedReach}%`; };
 const fingers = new Set(); let press = null;
 function touches(dom) {
   dom.addEventListener('pointerdown', (e) => {
@@ -149,6 +154,7 @@ function touches(dom) {
       if (!plant) { say('Pick a plant first.'); return; }
       if (V.palette.find((p) => p.id === plant)?.take === 0) { say('It cannot take here yet.'); return; }
       if (paint().sow.length >= MAX) { say('Six strokes is all one turn can hold. Undo one to move it.'); return; }
+      if (seedLeft() <= 1) { say('This turn\'s seed is all laid. Undo a stroke to move it.'); return; }
       const at = scene.pick(e.clientX, e.clientY); if (at) { stroke = { path: [at] }; drawWash(); }
     }
   });
@@ -157,7 +163,12 @@ function touches(dom) {
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 9) press.moved = true;
     if (!stroke || !press.moved) return;
     const at = scene.pick(e.clientX, e.clientY), was = stroke.path.at(-1);
-    if (at && Math.hypot(at[0] - was[0], at[1] - was[1]) > 70 && stroke.path.length < 60) { stroke.path.push(at); drawWash(); }
+    if (at && Math.hypot(at[0] - was[0], at[1] - was[1]) > 70 && stroke.path.length < 90 && !stroke.dry) {
+      stroke.path.push(at);
+      const { kept, left } = withinReach([...paint().sow.map((x) => x.path), stroke.path], V.seedReach); stroke.path = kept.at(-1);
+      if (left <= 1) { stroke.dry = true; say('The seed has run out.'); }
+      gauge(left); drawWash();
+    }
   });
   const up = async (e) => {
     if (!fingers.delete(e.pointerId)) return;

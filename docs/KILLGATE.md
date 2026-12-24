@@ -2143,7 +2143,7 @@ Round 4 (50 years, 100 turns): 200 seeds of 9 policies on one section take about
 split over two processes each. `ablate.mjs` for one section about 25 minutes;
 `inert.mjs` about a minute. Round 3 (60 turns) took about a quarter of that.
 
-## Round 11 (2026-12-24, open): what the first playtest asked of the numbers
+## Round 11 (2026-12-24): what the first playtest asked of the numbers
 
 The author's game (Ash, seed 733363, to year 21) sowed in long loops, 1 to 6 km a
 stroke, and left 24 of 41 turns empty. No plan had ever done either. All Ash, 60
@@ -2159,15 +2159,39 @@ covering everything wins and where the player sows does not matter.
 | Forest | 50.0% ±6.5 | 61.7% ±6.3 | 78.3% ±5.3 |
 | Shrubland | 53.3% ±6.4 | 61.7% ±6.3 | 70.0% ±5.9 |
 
-Proposed: a turn's seed reaches only so far (a brush that runs dry). `~ink2` and
-`~ink4`, 2 and 4 km, are being measured.
+**Fixed: a turn's seed reaches 4 km of line** (`seedReach`, `src/engine/reach.js`; a
+patch uses 500 m). What fits inside that is no longer better than a placed patch:
+
+| Aim | A patch | 2 km folded round the spot (`~ink2`) | 4 km (`~ink4`) | 4 km a turn, sweeping the section (`~sweep4`) |
+|---|---|---|---|---|
+| Savanna | 58.3% ±6.4 | 45.0% ±6.4 | 53.3% ±6.4 | 55.0% ±6.4 |
+| Forest | 50.0% ±6.5 | 35.0% ±6.2 | 41.7% ±6.4 | 45.0% ±6.4 |
+| Shrubland | 53.3% ±6.4 | 35.0% ±6.2 | 41.7% ±6.4 | 55.0% ±6.4 |
+
+Still true: sweeping does about as well as choosing the plan's spot, so on Ash
+where the player sows is worth less than what and when. The golden runs did not
+move. Codes from before the limit replay without it (the author's own game ends
+on the same land to the last digit).
 
 **Resting from the start restores nothing.** Orders one turn in four from year 1
-(`~rests`): 0% ±1.7 on all three aims, whether or not unsown turns keep their seed
-(`seedStore` 0 or 4). The first years decide.
+(`~rests`): 0% ±1.7 on all three aims. The first years decide.
 
-**Kept seed does not move a plan that sows nearly every turn:** the three aims end
-the same, seed for seed, with `seedStore` 0 and 4.
+**Cut: unsown turns keeping their seed** (`seedStore`). Resting from year 1 it changed
+nothing (4 turns kept); one turn in six after year 10 it moved the aims -5.0 ±3.7,
++1.7 ±1.7 and +6.7 ±3.2 (6 kept): no pattern, for one more rule to explain.
 
-Still being measured: what orders after year 10 are worth (`~stop10`, `~stop20`,
-`~visit10`).
+**Years 10 to 20 decide the section; years 20 to 45 hardly matter.**
+
+| Aim | All 50 years | Nothing after year 20 (`~stop20`) | Nothing after year 10 (`~stop10`) | One turn in six after 10 (`~visit10`) |
+|---|---|---|---|---|
+| Savanna | 58.3% ±6.4 | 53.3% ±6.4 | 0.0% ±1.7 | 8.3% ±3.6 |
+| Forest | 50.0% ±6.5 | 43.3% ±6.4 | 18.3% ±5.0 | 28.3% ±5.8 |
+| Shrubland | 53.3% ±6.4 | 50.0% ±6.5 | 11.7% ±4.1 | 18.3% ±5.0 |
+
+These are fixed plans; a cleverer late move might be worth more. Until the author
+decides, a rest before year 20 ends after two quiet years, not five.
+
+**A shorter game works on Ash** (the Trial in years 29 to 31, not 46 to 48):
+savanna 63.3% ±6.2, forest 55.0% ±6.4, shrubland 56.7% ±6.4; stopping at year 20,
+51.7%, 50.0% and 55.0% (each ±6.4 to 6.5). Forest has time to close. The last ten
+years still decide little. The other sections are not measured. Waits on the author.

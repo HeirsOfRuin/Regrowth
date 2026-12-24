@@ -39,7 +39,9 @@ export function sownReport(w, sown) {
 
 // ---- may I look away? ----
 // What has changed between two views that a player would want to come back for.
-export const REST_YEARS = 5;
+// Orders up to year 20 decide a section and later ones hardly do (KILLGATE, round
+// 11), so before then a rest ends after two years.
+export const REST_YEARS = 5, EARLY_REST = 2, EARLY = 20;
 export function news(a, b) {
   const ca = a.compass, cb = b.compass, crossed = (x, y, bar) => x < bar && y >= bar;
   if (b.over) return 'It is over.';
@@ -52,7 +54,8 @@ export function news(a, b) {
   for (const x of b.animals) { const was = a.animals.find((y) => y.id === x.id); if (x.here !== was.here) return x.here ? `${x.name} came to live here.` : `${x.name} left.`; if (x.ready && !was.ready && x.only && !x.here) return `The land could hold ${x.name.toLowerCase()} now, if you call them.`; }
   for (const x of cb.biomes) { const was = ca.biomes.find((y) => y.id === x.id); if (crossed(was.share, x.share, BIOME.win)) return `${x.name} holds half the land.`; if (was.share >= BIOME.win && x.share < BIOME.win - 0.05) return `${x.name} is slipping.`; if (crossed(was.share, x.share, BIOME.win / 2)) return `${x.name} is taking shape.`; }
   if (a.season === b.season) { const up = b.palette.filter((p) => p.take >= 2 && (a.palette.find((q) => q.id === p.id)?.take ?? 9) === 0); if (up.length) return `The land is ready for ${up[0].name}.`; }
-  if (b.t - a.t >= REST_YEARS * 4) return `${REST_YEARS} quiet years.`.replace(/^5/, 'Five');
+  if (a.year < EARLY && b.t - a.t >= EARLY_REST * 4) return 'Two quiet years. The land still needs you.';
+  if (b.t - a.t >= REST_YEARS * 4) return 'Five quiet years.';
   return null;
 }
 

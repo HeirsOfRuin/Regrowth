@@ -34,6 +34,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const spent = () => page.locator('#bar .sow.spent').count();
   await page.touchscreen.tap(...spot); await page.waitForTimeout(200); check('a tap sows a patch', (await spent()) === 1);
   await page.click('[data-act="undo"]'); check('undo takes it back', (await spent()) === 0);
+  await page.mouse.move(...spot); await page.mouse.down(); for (let k = 1; k < 16; k++) await page.mouse.move(spot[0] + (k % 2 ? 110 : 0), spot[1] + 6 * k, { steps: 10 }); await page.waitForTimeout(150); await shot('2-dry');
+  check('a long scribble runs the seed out', await page.locator('.seed i').evaluate((e) => parseFloat(e.style.width) < 1)); await page.mouse.up(); await page.waitForTimeout(200);
+  await page.touchscreen.tap(...spot); await page.waitForTimeout(200); check('and then nothing more can be laid', (await page.evaluate(() => document.body.innerText)).includes('all laid')); await page.click('[data-act="undo"]'); check('until it is undone', (await spent()) === 0);
   await page.mouse.move(...spot); await page.mouse.down(); await page.mouse.move(spot[0] + 30, spot[1] + 30, { steps: 4 }); await page.mouse.move(spot[0] + 60, spot[1] + 60, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(300);
   check('a drag sows a line', (await spent()) === 1); await shot('3-line');
   // The light must lie under the finger: it was once drawn mirrored, and only a screenshot told.

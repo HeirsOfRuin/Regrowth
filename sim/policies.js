@@ -152,6 +152,17 @@ export function policyOf(name) {
     for (let r = 0; r < n; r++) { const yy = fit(y + 300 * (r - (n - 1) / 2), H), e = [[fit(x - wide / 2, W), yy], [fit(x + wide / 2, W), yy]]; path.push(...(r % 2 ? e.reverse() : e)); }
     return { ...act, seed: { sp: sd.sp, path } };
   };
+  // 'forest~sweep4': the plan's plant along 4 km of one line folded over the whole
+  // section, each turn's piece starting where the last ended.
+  m = /^(\w+)~sweep(\d+)$/.exec(name);
+  if (m && BIOMES.includes(m[1])) return (w) => {
+    const act = POLICIES[m[1]](w), sd = act.seed; if (!sd) return act;
+    const { W, H } = w.sec, rows = [200, 600, 1000, 1400, 1800, 2200].filter((r) => r < H), L = W - 200, all = rows.length * L;
+    const at = (d) => { const r = Math.min(rows.length - 1, Math.floor(d / L)), u = d - r * L; return [r % 2 ? W - 100 - u : 100 + u, rows[r]]; };
+    const from = (Math.floor(w.t / 2) * +m[2] * 1000) % all, to = Math.min(all, from + +m[2] * 1000), path = [at(from)];
+    for (let r = Math.floor(from / L) + 1; r * L < to; r++) path.push([r % 2 ? W - 100 : 100, rows[r - 1]], [r % 2 ? W - 100 : 100, rows[r]]);
+    return { ...act, seed: { sp: sd.sp, path: [...path, at(to - 1e-6)] } };
+  };
   throw new Error(`no plan called ${name}`);
 }
 

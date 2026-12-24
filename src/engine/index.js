@@ -12,7 +12,8 @@ export { membership, compass, diversity, diversityBar, indices, judge } from './
 export { step, playTurn, digest, play } from './turn.js';
 export { PLANTABLE, frontPoint, barePoint, riskPoint, bestAt, ofLayer, gaps, fills, aimPoint, aimed, opening, within } from './plans.js';
 export { sownShare } from './life.js';
-export { toOrders, strokeLength, DAB, MAX_STROKES } from './orders.js';
+export { toOrders, DAB, MAX_STROKES } from './orders.js';
+export { strokeLength, withinReach } from './reach.js';
 export { pack, unpack, toText, fromText, SAVE_KEY, SAVE_V } from './save.js';
 export { mark, report, place, animalName } from './report.js';
 export { view, advise, takeField, holdField, BIOME_NAME } from './view.js';

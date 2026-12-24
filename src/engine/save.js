@@ -13,7 +13,7 @@ export const SAVE_KEY = 'regrowth.save';
 export const SAVE_V = 1;
 const FIELDS = ['soil', 'gone', 'st', 'nit', 'fungi', 'fuel', 'moist', 'snow', 'wt', 'satM', 'eroded', 'erodedSum', 'burned', 'char', 'shelter', 'wet', 'press', 'windLoss', 'lost0'];
 const BY_SPECIES = ['cover', 'seedbank', 'young', 'room'];
-const PLAIN = ['year', 'season', 't', 'held', 'seedKept', 'seedFrom', 'over', 'fires', 'burnedTotal', 'lostShare'];
+const PLAIN = ['year', 'season', 't', 'held', 'reachFrom', 'over', 'fires', 'burnedTotal', 'lostShare'];
 const copy = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
 export function pack(w, painted = []) {
@@ -37,7 +37,7 @@ export function unpack(raw) {
   for (const g of BY_SPECIES) for (const id in w[g]) { const a = s.species[g]?.[id]; if (a) w[g][id].set(a); else if (g !== 'room') w[g][id].fill(0); }
   for (const k of PLAIN) if (s[k] !== undefined) w[k] = s[k];
   Object.assign(w.animals, s.animals); w.result = copy(s.result); if (s.lastFire) w.lastFire = copy(s.lastFire);
-  if (s.seedFrom === undefined) w.seedFrom = (s.painted ?? []).length; // saved before unsown turns kept their seed
+  if (s.reachFrom === undefined) w.reachFrom = (s.painted ?? []).length; // saved before a turn's seed had a limit to its reach
   layerSums(w);
   return { world: w, painted: copy(s.painted ?? []) };
 }
@@ -45,7 +45,7 @@ export function unpack(raw) {
 // The text export: the section, the seed and every turn's painted orders.
 const HEAD = 'REGR1.';
 export function toText(w, painted) {
-  const json = JSON.stringify({ sec: w.sectionId, seed: w.seed, turns: painted, from: w.seedFrom });
+  const json = JSON.stringify({ sec: w.sectionId, seed: w.seed, turns: painted, from: w.reachFrom });
   return HEAD + btoa(unescape(encodeURIComponent(json)));
 }
 export function fromText(text) {
@@ -55,10 +55,10 @@ export function fromText(text) {
   try { d = JSON.parse(decodeURIComponent(escape(atob(t.slice(HEAD.length))))); } catch { throw new Error('the code is cut short or changed'); }
   if (!Array.isArray(d.turns)) throw new Error('the code is cut short or changed');
   const w = createWorld(d.sec, d.seed);
-  // Unsown turns keep their seed since 2026-12-24. A code from before says no
+  // A turn's seed reaches only so far since 2026-12-24. A code from before says no
   // `from`, and its turns are played by the rule they were played under.
-  const store = w.T.seedStore, from = d.from ?? d.turns.length;
-  d.turns.forEach((p, n) => { w.T.seedStore = n < from ? 0 : store; if (!w.over) playTurn(w, toOrders(w, p)); });
-  w.T.seedStore = store; w.seedFrom = from;
+  const reach = w.T.seedReach, from = d.from ?? d.turns.length;
+  d.turns.forEach((p, n) => { w.T.seedReach = n < from ? 0 : reach; if (!w.over) playTurn(w, toOrders(w, p)); });
+  w.T.seedReach = reach; w.reachFrom = from;
   return { world: w, painted: d.turns };
 }

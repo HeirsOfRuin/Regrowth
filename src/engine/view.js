@@ -75,7 +75,7 @@ function animals(w) {
 export function view(w) {
   const x = indices(w), trial = inTrial(w);
   return {
-    section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t, fires: w.fires, seedKept: w.seedKept,
+    section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t, fires: w.fires, seedReach: w.T.seedReach,
     half: w.season === 0 ? 'the growing half' : 'the resting half',
     weather: weather(w), trial, trialWindow: [TRIAL.yearMin, TRIAL.yearMax], over: w.over, result: w.result, end: w.over ? verdict(w) : null,
     compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover,

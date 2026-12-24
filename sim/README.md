@@ -27,8 +27,9 @@ A plan may be cut down by name: `forest-aspen+dfir` is the forest aim without
 those species, `forest!rain` without that power (rain, hold, seed, call, all) or
 habit (pockets, lines). `forest~split` shares each turn's seed with the plan's second
 choice of plant; `~rests` plays one turn in four, `~stop10` nothing after year
-10, `~visit10` one turn in six after it; `~scribble` and `~wide` sow along one long
-folded line.
+10, `~visit10` one turn in six after it; `~ink4` folds 4 km of line round the
+plan's spot, `~sweep4` walks 4 km a turn over the section (`~scribble` and `~wide`
+ask for more than a turn's seed reaches, and are cut short since round 11).
 
 Options for `gate.mjs`: `--sections ash,dust,desert`, `--policies a,b`,
 `--tuning '{"ka":0.13}'`, `--land '{"start":{"nit":0.25}}'`, `--as name` (saves the runs under that prefix). `out/` is output and is not committed.

@@ -37,3 +37,12 @@ test('looking changes nothing: a view, a report and the advice leave the world a
   view(w); report(w, m); for (const b of w.sec.reach) advise(w, b);
   assert.equal(digest(w), was);
 });
+
+test('a turn\'s seed reaches only so far: past it nothing is sown, and the rules and the brush agree', () => {
+  const w = createWorld('ash', 1), row = (y) => [[200, y], [3200, y]];
+  const act = toOrders(w, { sow: [{ sp: 'lupine', path: row(500) }, { sp: 'vetch', path: row(1000) }, { sp: 'lupine', path: row(1500) }] });
+  assert.equal(act.seed.length, 2); // 3 km, then the 1 km left, then none
+  assert.deepEqual(act.seed[1].path.at(-1), [1200, 1000]);
+  const u = createWorld('ash', 1); playTurn(w, act); playTurn(u, { ...act, seed: [{ ...act.seed[0] }, { ...act.seed[1], path: row(1000) }] });
+  assert.equal(digest(w), digest(u));
+});
