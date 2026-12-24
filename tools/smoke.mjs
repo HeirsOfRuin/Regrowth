@@ -15,7 +15,7 @@ const rest = (page) => page.waitForFunction(() => window.__game && !window.__gam
 export async function advanceOnce(page) {
   await rest(page); const was = await year(page);
   if (await page.locator('[data-act="close"]').count() && await page.locator('#sheet').isVisible()) await page.click('[data-act="close"]');
-  await page.click('[data-act="end"]');
+  await page.click(await page.locator('[data-act="end"]').count() ? '[data-act="end"]' : '#bar [data-act="years"]'); // the Trial is watched, not played
   await page.waitForFunction((w) => { const v = window.__game.view(); return !window.__game.busy() && `${v.year}.${v.season}` !== w; }, was, { timeout: 60000 });
   return (await year(page)) !== was;
 }
@@ -52,9 +52,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await page.click('[data-act="compass"]'); await page.waitForSelector('[data-biome]'); await shot('8-compass'); await raw('compass'); await page.click('[data-biome]'); await page.waitForSelector('[data-act="showme"]'); await shot('9-advice'); await raw('advice');
   await page.click('[data-act="showme"]'); await page.waitForTimeout(900); await shot('10-showme'); check('"show me" picks the plant up', (await page.locator('.plant[aria-pressed="true"]').count()) === 1);
   await page.click('[data-act="close"]'); await page.touchscreen.tap(...spot); await page.waitForTimeout(500); await shot('11-place'); await raw('place');
+  await page.click('[data-act="compass"]');
+  for (const which of ['without', 'ahead']) { await page.click(`[data-act="${which}"]`); await page.waitForSelector('.when.other', { timeout: 20000 }); await page.waitForTimeout(300); await shot(`11-${which}`); await raw(which); await page.click('#sheet .big'); check(`${which}: and back to the player's land`, (await year(page)) === now && !(await page.locator('.when.other').count())); await page.click('[data-act="compass"]'); }
   await page.click('[data-act="menu"]'); await shot('12-menu'); await raw('menu'); await page.click('[data-act="sure"]'); check('a new land asks first', await page.locator('[data-act="new"]').isVisible() && (await year(page)) === now); await page.click('[data-act="menu"]'); flush('playing');
   const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent && !b.disabled && (b.offsetHeight < 43 || b.offsetWidth < 43)).map((b) => b.className || b.dataset.act)); check('every button is a finger wide', !small.length, small.join(' '));
   await page.reload(); await page.waitForSelector('[data-act="resume"]', { timeout: 60000 }); check('the game is there after a reload', (await year(page)) === now, now); await page.click('[data-act="resume"]'); check('and plays on', await advanceOnce(page)); flush('reload');
+  const y0 = await page.evaluate(() => window.__game.view().t); await page.click('[data-act="years"]'); await rest(page); const y1 = await page.evaluate(() => window.__game.view().t);
+  check('years pass, and something calls the player back', y1 > y0 && await page.locator('#sheet').isVisible(), `${(y1 - y0) / 4} years: ${await page.locator('#sheet h3').innerText()}`); await shot('12-years'); await raw('years'); flush('years');
   // The Trial and the end, reached by the text code of a game played to year 45 by the compass.
   const code = await page.evaluate(async () => { const g = window.__game; await g.ask('begin', { seed: 3 }); let y = 1; while (y < 46) { const a = await g.ask('advise', { biome: 'forest' }); y = (await g.ask('turn', { paint: a.painted })).view.year; } return g.ask('text'); });
   await page.reload(); await page.waitForSelector('[data-act="resume"]', { timeout: 60000 }); await page.click('[data-act="resume"]'); let ends = 0; while (ends < 14 && !(await page.evaluate(() => window.__game.view().over))) { await advanceOnce(page); ends++; if (await page.evaluate(() => window.__game.view().trial) && ends < 5) await shot('13-trial'); }

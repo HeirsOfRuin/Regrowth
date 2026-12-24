@@ -52,7 +52,7 @@ const RELIEF = [
   ['soil', 'deeper soil', (w, k) => { w.soil[k] = 60; }],
   ['st', 'soil with roots and life in it', (w, k) => { w.st[k] = 0.6; w.fungi[k] = 0.6; }],
 ];
-function shortOf(w, id, k) {
+export function shortOf(w, id, k) {
   const keep = ['nit', 'wet', 'wt', 'soil', 'st', 'fungi'].map((f) => [f, w[f][k]]), base = suitability(w, id, k).est;
   const with_ = (list) => { for (const r of list) r[2](w, k); const v = suitability(w, id, k).est; for (const [f, x] of keep) w[f][k] = x; return v; };
   let best = null, bv = base + 0.02;
@@ -75,7 +75,7 @@ function animals(w) {
 export function view(w) {
   const x = indices(w), trial = inTrial(w);
   return {
-    section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t,
+    section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t, fires: w.fires, seedKept: w.seedKept,
     half: w.season === 0 ? 'the growing half' : 'the resting half',
     weather: weather(w), trial, trialWindow: [TRIAL.yearMin, TRIAL.yearMax], over: w.over, result: w.result, end: w.over ? verdict(w) : null,
     compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover,

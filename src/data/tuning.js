@@ -14,7 +14,7 @@ export const DEFAULT_TUNING = {
   waterTable: 1, beavers: 1, fireSeed: 1, waterlog: 1, climate: 1, sod: 1,
   pockets: 1, youngTrees: 1, basins: 1,
   // Power sizes. handSeed is per turn.
-  rainPullMax: 0.5, handSeed: 90000, birdSigma: 220, handSigma: 200, holdMax: 0.3,
+  rainPullMax: 0.5, handSeed: 90000, seedStore: 0, birdSigma: 220, handSigma: 200, holdMax: 0.3,
   // Calibration.
   kw: 0.006, ka: 0.2, lostAt: 2, bedrockShare: 0.25,
   // The share of what running water takes that comes out of gullies cut to rock,

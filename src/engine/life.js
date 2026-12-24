@@ -103,13 +103,20 @@ export function sownShare(w, sd) {
 // Player-placed seed joins the seed bank before seedlings take. A turn's seed is
 // one fixed amount (handSeed): `act.seed` is one sowing, or a list of them that
 // share it, each by its `part`. However many strokes are painted, no more seed falls.
+// Turns that sow nothing keep their seed, up to `seedStore` turns' worth, for the
+// next sowing: a player who lets quiet years pass must not pay for it (the author's
+// first playtest: 24 of 41 turns were empty, and "I was wishing I could skip a
+// couple years").
 export function sow(w, { act, first }) {
   const { T, N } = w;
-  if (!first || !act?.seed || !(T.handSeed > 0)) return;
-  const list = (Array.isArray(act.seed) ? act.seed : [act.seed]).filter((sd) => SPI[sd.sp]);
+  if (!first || !(T.handSeed > 0)) return;
+  const list = (Array.isArray(act?.seed) ? act.seed : [act?.seed]).filter((sd) => sd && SPI[sd.sp]);
+  if (!list.length) { w.seedKept = Math.min(T.seedStore, w.seedKept + 1); return; }
+  const purse = T.handSeed * (1 + w.seedKept);
+  w.seedKept = 0;
   const all = list.reduce((s, sd) => s + (sd.part ?? 1), 0);
   for (const sd of list) {
-    const wt = sownShare(w, sd), sb = w.seedbank[sd.sp], n = T.handSeed * ((sd.part ?? 1) / all);
+    const wt = sownShare(w, sd), sb = w.seedbank[sd.sp], n = purse * ((sd.part ?? 1) / all);
     for (let i = 0; i < N; i++) sb[i] += n * wt[i] / w.A;
   }
 }

@@ -26,7 +26,9 @@ runs a second on four cores at 100 m, so 200 seeds of one plan take 2 minutes.
 A plan may be cut down by name: `forest-aspen+dfir` is the forest aim without
 those species, `forest!rain` without that power (rain, hold, seed, call, all) or
 habit (pockets, lines). `forest~split` shares each turn's seed with the plan's second
-choice of plant.
+choice of plant; `~rests` plays one turn in four, `~stop10` nothing after year
+10, `~visit10` one turn in six after it; `~scribble` and `~wide` sow along one long
+folded line.
 
 Options for `gate.mjs`: `--sections ash,dust,desert`, `--policies a,b`,
 `--tuning '{"ka":0.13}'`, `--land '{"start":{"nit":0.25}}'`, `--as name` (saves the runs under that prefix). `out/` is output and is not committed.

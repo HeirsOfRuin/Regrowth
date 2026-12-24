@@ -1,6 +1,7 @@
 // What the land says after a turn: at most three lines, each a cause and the lever
 // that changes it (game-building rule 6), read off the fields before and after.
 import { ANIMALS } from '../data/species.js';
+import { BIOME } from '../data/tuning.js';
 import { clamp } from './num.js';
 import { SP } from './traits.js';
 import { landMean, lostShare, logged, sat } from './land.js';
@@ -57,7 +58,11 @@ const WHY = {
 const pct = (v) => (v < 0.01 ? 'under 1%' : `${Math.round(v * 100)}%`);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
-export function report(w, m) {
+// `year` is the mark of the same season a year before, for what spread and fell:
+// every plant thins in the resting half and comes back in the growing one, and
+// against the last turn that read as news every time ("lupine gave way", "lupine
+// spread", 24 turns running in the first playtest).
+export function report(w, m, year = m) {
   const out = [], N = w.N;
   // A fire.
   if (w.fires > m.fires && w.lastFire) out.push({ kind: 'fire', weight: 3 + w.lastFire.share * 10, text: `Fire ran over ${pct(w.lastFire.share)} of the land.`, lever: 'It feeds on dry growth. Grazers thin it, and snowbrush and lodgepole come back from it.', ...at(w, whereIs(w, w.char)) });
@@ -67,16 +72,19 @@ export function report(w, m) {
   for (let k = 0; k < N; k++) { cut[k] = Math.max(0, lostShare(w, k) - m.lost[k]); took[k] = w.erodedSum[k] - m.erodedSum[k]; c += cut[k]; s += took[k]; wind += w.windLoss[k]; }
   c /= N; s /= N;
   let gone = 0; for (let k = 0; k < N; k++) gone += lostShare(w, k) / N;
-  if (c > 0.002) { const p = whereIs(w, peak(cut)); out.push({ kind: 'lost', weight: 2 + c * 200, text: `Running water cut more land down to rock, worst in ${p.text}. ${cap(pct(gone))} is gone now.`, lever: 'It will not come back. Plants on the slope above hold the next piece.', ...at(w, p) }); }
-  else if (s > 0.1) { const p = whereIs(w, peak(took)), mm = Math.max(1, Math.round(s * 10)); out.push({ kind: 'soil', weight: 1 + s, text: `${cap(wind > 0.5 * s * N ? 'wind' : 'water')} took ${mm} mm of soil, most in ${p.text}.`, lever: wind > 0.5 * s * N ? 'Shrubs in a line across the wind would slow it.' : 'Ground cover there holds it: roots stop most of it.', ...at(w, p) }); }
+  let before = 0; for (const v of m.lost) before += v / N;
+  const max = BIOME.lostMax, over = [1, 0.75, 0.5].find((f) => before < max * f && gone >= max * f);
+  if (over) { const p = whereIs(w, peak(cut)); out.push({ kind: 'lost', weight: 20, text: over === 1 ? `${pct(gone)} of the ground is gone. That is more than a restored land may lose.` : `${pct(gone)} of the ground is gone, of the ${pct(max)} a restored land may lose.`, lever: over === 1 ? 'The most this land can do now is hold on through the Trial. Losing less still makes it stronger.' : `It is worst in ${p.text}. Plants on the slope above, sown now, hold the rest.`, ...at(w, p) }); }
+  else if (c > 0.002) { const p = whereIs(w, peak(cut)); out.push({ kind: 'lost', weight: 2 + c * 200, text: `Running water cut more land down to rock, worst in ${p.text}. ${cap(pct(gone))} is gone now.`, lever: 'It will not come back. Plants on the slope above hold the next piece.', ...at(w, p) }); }
+  else if (s > 0.2) { const p = whereIs(w, peak(took)), mm = Math.max(1, Math.round(s * 10)); out.push({ kind: 'soil', weight: 1 + s, text: `${cap(wind > 0.5 * s * N ? 'wind' : 'water')} took ${mm} mm of soil, most in ${p.text}.`, lever: wind > 0.5 * s * N ? 'Shrubs in a line across the wind would slow it.' : 'Ground cover there holds it: roots stop most of it.', ...at(w, p) }); }
   // What spread most, and what fell most.
   let up = null, down = null;
   for (const p of SP) {
-    const d = Float64Array.from(w.cover[p.id], (v, k) => v * (1 - w.gone[k]) - m.cover[p.id][k] * (1 - m.gone[k]));
+    const d = Float64Array.from(w.cover[p.id], (v, k) => v * (1 - w.gone[k]) - year.cover[p.id][k] * (1 - year.gone[k]));
     let g = 0; for (const v of d) g += v; g /= N;
     if (g > 0.004 && (!up || g > up.g)) up = { p, g, d };
     // Every plant thins a little each resting half; only a real fall is news.
-    let was = 0; for (let k = 0; k < N; k++) was += m.cover[p.id][k] * (1 - m.gone[k]) / N;
+    let was = 0; for (let k = 0; k < N; k++) was += year.cover[p.id][k] * (1 - year.gone[k]) / N;
     if (g < -0.006 && -g > 0.15 * was && (!down || g < down.g)) down = { p, g, d };
   }
   if (up) { const now = landMean(w, w.cover[up.p.id]), was = now - up.g, pt = whereIs(w, peak(up.d)); out.push({ kind: 'up', weight: 1 + up.g * 30, sp: up.p.id, text: was < 0.004 ? `${cap(up.p.name)} has taken hold in ${pt.text}.` : `${cap(up.p.name)} spread, most in ${pt.text}. It holds ${pct(now)} of the land.`, lever: null, ...at(w, pt) }); }

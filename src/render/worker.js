@@ -2,13 +2,28 @@
 // out what the screen shows and draws. The page sends what the player painted and
 // asks questions; it computes no rule. Every question carries an id and gets one
 // answer, or an error in words.
-import { createWorld, playTurn, toOrders, view, advise, report, mark, place, takeField, pack, unpack, toText, fromText, inTrial } from '../engine/index.js';
+import { createWorld, playTurn, toOrders, view, advise, report, mark, place, takeField, pack, unpack, toText, fromText, inTrial, markSown, sownReport, news, without, ahead, against } from '../engine/index.js';
 import { buildTerrain, buildPlaces, noiseTile, picture, buffersOf } from './draw.js';
 import { readSave, writeSave } from './store.js';
 
 let w = null, painted = [], terrain = null, places = null;
+let ghost = null;  // this land if no one had come, kept up in idle moments
+let sown = [];     // sowings under a year old, to say whether they took
+let marks = [];    // the land as it stood before each of the last turns
+let span = null;   // years let pass: { v0, from } where they began
 
-function look() { terrain = buildTerrain(w); places = buildPlaces(w, terrain); }
+// The land without the player is played a turn at a time between questions, so it
+// is ready when asked for (a turn costs about 35 ms on a desktop core).
+let idle = 0;
+function keepUp() { clearTimeout(idle); idle = setTimeout(() => { if (!w || (ghost && (ghost.t >= w.t || ghost.over))) return; const g = ghost ?? without({ ...w, t: 0 }); ghost = without({ ...w, t: Math.min(w.t, g.t + 2) }, g); keepUp(); }, 30); }
+// What the turns since mark `from` amount to: how sowings did, then the land.
+function said(from) {
+  const m = marks[from] ?? marks.at(-1), year = marks.slice(from).find((x) => w.t - x.t >= 4 && (w.t - x.t) % 4 === 0) ?? marks.findLast((x) => w.t - x.t === 4) ?? m;
+  return [...took.splice(0), ...report(w, m, year)].slice(0, 3);
+}
+const took = [];
+
+function look() { ghost = null; sown = []; marks = []; span = null; took.length = 0; keepUp(); terrain = buildTerrain(w); places = buildPlaces(w, terrain); }
 function whole() { // everything a page needs to draw a world it has not seen
   look();
   const rest = picture(w, w.season, terrain, places);
@@ -25,15 +40,30 @@ const ASK = {
   },
   async begin({ sec = 'ash', seed }) { w = createWorld(sec, seed); painted = []; const [d, t] = whole(); return [{ ...d, kept: await writeSave(pack(w, painted)) }, t]; },
   async code({ text }) { ({ world: w, painted } = fromText(text)); const [d, t] = whole(); return [{ ...d, kept: await writeSave(pack(w, painted)) }, t]; },
-  async turn({ paint }) {
+  async turn({ paint, resting = false }) {
+    if (!resting) span = null; else if (!span) { marks = marks.slice(-3); span = { v0: view(w), from: marks.length }; }
     const t0 = performance.now(), m = mark(w), s0 = w.season, free = !inTrial(w), order = free ? paint : null;
-    playTurn(w, toOrders(w, order));
+    const orders = toOrders(w, order);
+    marks.push(m); if (!span) marks = marks.slice(-3);
+    sown.push(...markSown(w, orders));
+    playTurn(w, orders);
     painted.push(order);
+    took.push(...sownReport(w, sown)); sown = sown.filter((s) => w.t - s.t < 4);
     const t1 = performance.now(), burnt = w.fires > m.fires;
     // The season that passed (its fires still glowing, its snow still down), then the one beginning.
-    const mid = picture(w, s0 + 1, terrain, places, { fire: burnt && s0 === 0 }), rest = picture(w, w.season, terrain, places);
-    const kept = await writeSave(pack(w, painted));
-    return [{ view: view(w), report: report(w, m), mid, rest, kept, ms: { model: t1 - t0, draw: performance.now() - t1 } }, [...buffersOf(mid), ...buffersOf(rest)]];
+    // While years pass, one picture a year, its summer, until something stops them.
+    const v = view(w), stop = span ? news(span.v0, v) : null, quiet = span && !stop, full = !quiet;
+    const mid = full || s0 === 0 ? picture(w, s0 + 1, terrain, places, { fire: burnt && s0 === 0 }) : null, rest = full ? picture(w, w.season, terrain, places) : null;
+    const lines = full ? said(span ? span.from : marks.length - 1) : null; if (stop) span = null;
+    const kept = await writeSave(pack(w, painted)); keepUp();
+    return [{ view: v, report: lines, stop, mid, rest, kept, ms: { model: t1 - t0, draw: performance.now() - t1 } }, [...(mid ? buffersOf(mid) : []), ...(rest ? buffersOf(rest) : [])]];
+  },
+  // The player called the years to a stop.
+  halt() { const rest = picture(w, w.season, terrain, places), lines = said(span?.from ?? marks.length - 1); span = null; return [{ rest, report: lines }, buffersOf(rest)]; },
+  // Another land to look at: this one if no one had come, or ten years on.
+  other({ which }) {
+    const g = which === 'without' ? (ghost = without(w, ghost)) : ahead(w), o = view(g), pic = picture(g, g.season, terrain, places);
+    return [{ picture: pic, ...against(view(w), o, which) }, buffersOf(pic)];
   },
   place: ({ x, y }) => [place(w, x, y)],
   take: ({ sp }) => { const f = takeField(w, sp); return [f, [f.buffer]]; },

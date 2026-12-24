@@ -125,6 +125,23 @@ export function policyOf(name) {
     const act = POLICIES[m[1]](w), next = act.seed && aimedWithout(m[1], [act.seed.sp])(w).seed;
     return next ? { ...act, seed: [act.seed, next] } : act;
   };
+  // 'forest~rests': the plan's orders one turn in four, nothing between, as a
+  // player who lets years pass. 'forest~scribble' and 'forest~wide' sow the plan's
+  // plant along one long line folded over 1.8 km round the plan's spot, or over
+  // the whole section, as a finger can.
+  m = /^(\w+)~(rests|scribble|wide)$/.exec(name);
+  if (m && BIOMES.includes(m[1])) return (w) => {
+    if (m[2] === 'rests') return Math.floor(w.t / 2) % 4 === 0 ? POLICIES[m[1]](w) : null;
+    const act = POLICIES[m[1]](w), sd = act.seed; if (!sd) return act;
+    const x = sd.x ?? (sd.x1 + sd.x2) / 2, y = sd.y ?? (sd.y1 + sd.y2) / 2, { W, H } = w.sec, fit = (v, hi) => clamp(v, 50, hi - 50);
+    const rows = m[2] === 'wide' ? [200, 600, 1000, 1400, 1800, 2200].filter((r) => r < H) : [y - 600, y - 300, y, y + 300, y + 600].map((r) => fit(r, H)), lo = m[2] === 'wide' ? 100 : fit(x - 900, W), hi = m[2] === 'wide' ? W - 100 : fit(x + 900, W);
+    return { ...act, seed: { sp: sd.sp, path: rows.flatMap((r, k) => (k % 2 ? [[hi, r], [lo, r]] : [[lo, r], [hi, r]])) } };
+  };
+  // 'forest~stop10': the plan's orders through year 10, then nothing at all.
+  // 'forest~visit10': then one turn in six, as a player who lets three years pass
+  // at a time.
+  m = /^(\w+)~(stop|visit)(\d+)$/.exec(name);
+  if (m && BIOMES.includes(m[1])) return (w) => (w.year <= +m[3] || (m[2] === 'visit' && Math.floor(w.t / 2) % 6 === 0) ? POLICIES[m[1]](w) : null);
   throw new Error(`no plan called ${name}`);
 }
 

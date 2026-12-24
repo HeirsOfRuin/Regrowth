@@ -19,7 +19,7 @@ worker.onerror = (e) => { for (const p of waiting.values()) p.no(new Error(e.mes
 const ask = (what, more = {}) => new Promise((ok, no) => { const id = ++ids; waiting.set(id, { ok, no }); worker.postMessage({ id, ask: what, ...more }); });
 
 // ---- state ----
-let V = null, scene = null, busy = true, open = null, brush = null, plant = null, stroke = null, pictures = {}, looking = null, aim = null, rings = [], lastReport = [], canInstall = null, skip = null;
+let V = null, scene = null, busy = true, open = null, brush = null, plant = null, stroke = null, pictures = {}, looking = null, aim = null, rings = [], other = null, stopNow = false, lastReport = [], canInstall = null, skip = null;
 let acts = []; // what was painted this turn, in order: undo takes the last away
 const MAX = 6;
 const paint = () => { const p = { sow: [], rain: null, hold: false, call: null }; for (const a of acts) { if (a.sow) p.sow.push(a.sow); else if ('rain' in a) p.rain = a.rain; else if ('hold' in a) p.hold = a.hold; else if ('call' in a) p.call = a.call; } return p; };
@@ -29,6 +29,7 @@ const ICON = {
   sow: '<path d="M13 23v-9M13 15c-5 0-8-3-8.5-8C10 7 13 10 13 15zM13 13c0-4 2.500-7 8-7.500C21 10 18 13 13 13z" fill="currentColor" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/>',
   rain: '<path d="M13 3.500c4 5 7 8.500 7 12.500a7 7 0 0 1-14 0c0-4 3-7.500 7-12.500z" fill="currentColor"/>',
   call: '<path d="M4 9c3-1 6 1 9 5 3-4 6-6 9-5-2 1-3 3-4 6-1 2-3 4-5 6-2-2-4-4-5-6-1-3-2-5-4-6z" fill="currentColor"/>',
+  years: '<path d="M4 6l8 7-8 7zM13 6l8 7-8 7z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
   undo: '<path d="M9 6L4 11l5 5M5 11h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>',
   x: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>', menu: '<path d="M5 8h14M5 13h14M5 18h14" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
 };
@@ -53,24 +54,26 @@ function say(text, ms = 3200) { const n = $('#note'); n.textContent = text; n.cl
 
 // ---- the top and the bar ----
 function drawTop() {
-  const s = looking ?? V.season, p = pictures[s], w = V.weather, back = looking !== null && looking !== V.season;
+  const s = looking ?? V.season, p = pictures[s], w = V.weather, back = looking !== null && looking !== V.season, c = V.compass, full = Math.min(1, c.lost / c.lostMax);
+  if (other) { $('#top').innerHTML = `<div class="when other"><h2>${other.which === 'without' ? 'Without you' : 'Ten years on'}</h2><p>${other.which === 'without' ? 'Not your land' : 'A guess, not your land yet'}</p></div>`; return; }
   $('#top').innerHTML = `<div class="when"><h2>Year ${back ? p.year : V.year}</h2><p>${back ? `Looking back at ${SEASON[s].toLowerCase()}` : V.over ? 'The section is finished' : `${SEASON[s]}. ${esc(w.rain)}, ${esc(w.wind)}`}</p>
-    <div class="year" role="group" aria-label="Seasons">${SEASON.map((n, k) => `<button data-season="${k}" aria-label="See ${n.toLowerCase()}" aria-current="${k === s}" ${pictures[k] ? '' : 'disabled'}><i class="s${k}"></i></button>`).join('')}</div></div>
+    <div class="year" role="group" aria-label="Seasons">${SEASON.map((n, k) => `<button data-season="${k}" aria-label="See ${n.toLowerCase()}" aria-current="${k === s}" ${pictures[k] ? '' : 'disabled'}><i class="s${k}"></i></button>`).join('')}</div>
+    <div class="loss" aria-label="Ground lost"><span class="meter" style="--c:${full >= 1 ? '#a3431c' : full >= 0.5 ? '#c9781a' : '#8a8172'}"><i style="width:${100 * full}%"></i></span><small>${Math.round(100 * c.lost)}% of the ground lost${full >= 1 ? '' : `, ${Math.round(100 * c.lostMax)}% allowed`}</small></div></div>
     <div class="corner"><button class="dial" data-act="compass" aria-label="The compass: what this land is becoming">${dial(V.compass)}</button><button class="round" data-act="menu" aria-label="Menu">${icon('menu')}</button></div>`;
 }
 function drawBar() {
   const p = paint(), b = $('#bar'), btn = (id, name, spent) => `<button class="${id} ${brush === id ? 'on' : ''} ${spent ? 'spent' : ''}" data-brush="${id}" aria-pressed="${brush === id}">${icon(id)}<span>${name}</span></button>`;
-  if (busy && !V?.over) { b.innerHTML = '<button class="watch" data-act="skip">Watching the seasons turn</button>'; return; }
+  if (busy && !V?.over) { b.innerHTML = `<button class="watch" data-act="skip">${resting ? 'Stop here' : 'Watching the season turn'}</button>`; return; }
   if (V.over) { b.innerHTML = '<button class="watch" data-act="ending">How it ended</button>'; return; }
-  if (V.trial) { b.innerHTML = '<button class="watch end" data-act="end">The Trial: watch the next half-year</button>'; return; }
-  b.innerHTML = btn('sow', 'Sow', p.sow.length) + btn('rain', 'Rain', p.rain || p.hold) + btn('call', 'Call', p.call) + `<button class="undo" data-act="undo" ${acts.length ? '' : 'disabled'}>${icon('undo')}<span>Undo</span></button><button class="end" data-act="end">End turn</button>`;
+  if (V.trial) { b.innerHTML = '<button class="watch end" data-act="years">Watch the Trial</button>'; return; }
+  b.innerHTML = btn('sow', 'Sow', p.sow.length) + btn('rain', 'Rain', p.rain || p.hold) + btn('call', 'Call', p.call) + (acts.length ? `<button class="undo" data-act="undo">${icon('undo')}<span>Undo</span></button>` : `<button class="undo years" data-act="years" aria-label="Let years pass">${icon('years')}<span>Years</span></button>`) + '<button class="end" data-act="end">End turn</button>';
 }
 
 // ---- the sheet ----
 const SHEETS = {
   sow() {
     const p = paint(), n = p.sow.length, sp = V.palette.find((x) => x.id === plant);
-    return [`Sow${sp ? ` ${sp.name}` : ''}`, `<p class="hint">${!sp ? 'Pick a plant. The land that suits it will light up.' : sp.take === 0 ? `It cannot take here yet. It needs ${esc(sp.needs)}.` : n >= MAX ? 'Six strokes is all one turn can hold.' : n ? `Your seed is shared across ${n} stroke${n > 1 ? 's' : ''}. More strokes, thinner seed.` : 'Tap for a patch, or drag a line. Bright ground suits it best.'}</p>
+    return [`Sow${sp ? ` ${sp.name}` : ''}`, `<p class="hint">${!sp ? 'Pick a plant. The land that suits it will light up.' : sp.take === 0 ? `It cannot take here yet. It needs ${esc(sp.needs)}.` : n >= MAX ? 'Six strokes is all one turn can hold.' : n ? `${n > 1 ? `Your seed is shared by length across ${n} strokes. ` : ''}A year from now you will hear whether it took.` : `${V.seedKept ? `You have ${V.seedKept + 1} turns of seed saved up. ` : ''}Tap for a patch, or drag a line. Bright ground suits it best.`}</p>
       <div class="plants">${V.palette.map((x) => `<button class="plant" data-plant="${x.id}" aria-pressed="${x.id === plant}">${sketch(x.id)}<b>${esc(x.name[0].toUpperCase() + x.name.slice(1))}</b>${pips(x.take)}<small>${x.take === 0 ? `Needs ${esc(x.needs)}` : x.holds >= 0.01 ? `On ${Math.round(100 * x.holds)}% of the land` : x.fix ? 'Feeds the soil' : { ground: 'Ground cover', shrub: 'Shrub', canopy: 'Tree' }[x.layer]}</small></button>`).join('')}</div>`];
   },
   rain() {
@@ -87,9 +90,11 @@ const SHEETS = {
       return [b.name, `<p class="hint">Holds ${pc(b.share)} of the land. It wins at ${pc(c.win)}, held through the Trial.</p><ul class="says" style="--c:${COLOUR[b.id]}">${aim.lines.length ? aim.lines.map((l) => `<li>${esc(l.text)}</li>`).join('') : '<li>Your hands are off the land now.</li>'}</ul>${sow ? '<button class="big" data-act="showme">Show me where</button>' : ''}<button class="big plain" data-act="compass">All of the compass</button>`]; }
     const ok = (t, v, bar, good) => `<div><span>${t}</span><b style="color:${good ? '#2f6b34' : '#a3431c'}">${v} <small style="font-weight:400;color:var(--soft)">${bar}</small></b></div>`;
     return ['What this land could be', `<div class="rows">${c.biomes.map((b) => `<button class="row" data-biome="${b.id}"><b>${b.name}</b><small>${b.near >= 1 ? 'Enough to win, if it lasts' : b.share < 0.01 ? (b.grows > 0.35 ? 'Not yet, but this ground would grow it' : 'Not yet. The soil must come first') : `Holds ${pc(b.share)} of the land. Wins at ${pc(c.win)}`}</small><span class="tail">What it needs</span><span class="meter" style="--c:${COLOUR[b.id]}"><i style="width:${Math.max(1, 100 * b.near)}%"></i></span></button>`).join('')}</div>
+      ${V.trial || V.over ? '' : `<div class="pair"><button class="big plain" data-act="ahead">Ten years on</button><button class="big plain" data-act="without">Without you</button></div>`}
       <div class="facts">${ok('Ground lost', pc(c.lost), `of ${pc(c.lostMax)}`, c.lost < c.lostMax)}${ok('Variety', c.diversity.toFixed(1), `of ${c.divBar.toFixed(1)}`, c.diversity >= c.divBar)}${ok('Animals', c.animals, `of ${c.animalBar}`, c.animals >= c.animalBar)}${`<div><span>The Trial</span><b>${V.trial ? 'now' : `years ${V.trialWindow[0]}–${V.trialWindow[1]}`}</b></div>`}</div>`];
   },
-  report: () => [`${lastReport.when}`, `<ul class="says">${lastReport.lines.length ? lastReport.lines.map((l, k) => `<li style="--c:${{ fire: '#c9481a', lost: '#7a4a34', soil: '#7a4a34', up: '#3f7a3a', down: '#a3431c' }[l.kind] ?? '#9a5b1f'}"><button data-line="${k}" ${l.x === undefined ? 'disabled style="opacity:1"' : ''}>${esc(l.text)}${l.lever ? `<small>${esc(l.lever)}</small>` : ''}</button></li>`).join('') : '<li>A quiet half-year. Nothing much changed.</li>'}</ul>`],
+  other: () => [other.line, `<table><tr><th></th><th>Yours now</th><th>${other.which === 'without' ? 'Without you' : 'Ten years on'}</th></tr>${other.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${r.here}</td><td>${r.there}</td></tr>`).join('')}</table><button class="big" data-act="close">Back to your land</button>`],
+  report: () => [`${lastReport.when}`, `<ul class="says">${lastReport.lines.length ? lastReport.lines.map((l, k) => `<li style="--c:${{ fire: '#c9481a', lost: '#7a4a34', soil: '#7a4a34', yours: '#3f7a3a', fail: '#a3431c', up: '#3f7a3a', down: '#a3431c' }[l.kind] ?? '#9a5b1f'}"><button data-line="${k}" ${l.x === undefined ? 'disabled style="opacity:1"' : ''}>${esc(l.text)}${l.lever ? `<small>${esc(l.lever)}</small>` : ''}</button></li>`).join('') : '<li>A quiet half-year. Nothing much changed.</li>'}</ul>`],
   place() {
     const p = SHEETS.at, word = (v, a) => a.find(([t]) => v < t)?.[1] ?? a.at(-1)[1], pc = (v) => (v < 0.01 ? 'none' : `${Math.round(100 * v)}%`);
     return [p.lost > 0.98 ? 'Bare rock' : p.plants[0] ? p.plants.slice(0, 2).map((x) => x.name).join(' and ').replace(/^./, (c) => c.toUpperCase()) : 'Bare ground', `<p class="hint">${p.plants.length ? p.plants.slice(0, 6).map((x) => `${esc(x.name)} ${pc(x.share)}${x.young > 0.5 * x.share ? ' (young)' : ''}`).join(', ') : 'Nothing grows here yet.'}</p>
@@ -97,7 +102,7 @@ const SHEETS = {
   },
   ending() {
     const e = V.end;
-    return [e.head, `<p>${esc(e.body)}</p><ul class="says">${e.bars.map((b) => `<li style="--c:${b.ok ? '#3f7a3a' : '#a3431c'}">${esc(b.text)}<small>${b.ok ? 'Enough' : 'Not enough'}: the Trial asks for ${esc(b.asks)}</small></li>`).join('')}</ul><button class="big" data-act="new">Begin another</button>`];
+    return [e.head, `<p>${esc(e.body)}</p><ul class="says">${e.bars.map((b) => `<li style="--c:${b.ok ? '#3f7a3a' : '#a3431c'}">${esc(b.text)}<small>${b.ok ? 'Enough' : 'Not enough'}: the Trial asks for ${esc(b.asks)}</small></li>`).join('')}</ul><button class="big plain" data-act="without">See it without you</button><button class="big" data-act="new">Begin another</button>`];
   },
   menu: () => ['Menu', `<div class="rows"><button class="row" data-act="copy"><b>Copy this game as text</b><small>Paste it on another device to carry on there</small></button><button class="row" data-act="paste"><b>Open a copied game</b><small>It replaces the one you are playing</small></button><button class="row" data-act="whole"><b>See the whole land</b></button>${canInstall ? '<button class="row" data-act="install"><b>Install on this phone</b><small>Plays with no signal</small></button>' : ios && self === top ? '<div class="row"><b>Install on this phone</b><small>Tap Share, then Add to Home Screen</small></div>' : ''}<button class="row" data-act="sure"><b>Start a new land</b><small>This one will be gone</small></button></div><p class="hint" style="margin-top:10px"><span id="fps"></span></p>`],
   sure: () => ['Start a new land?', `<p>Year ${V.year} of this one will be gone. Copy it from the menu first if you want it back.</p><div class="pair"><button class="big plain" data-act="menu">Keep this one</button><button class="big" data-act="new">Start new</button></div>`],
@@ -105,13 +110,14 @@ const SHEETS = {
   copied: () => ['Copy this game', `<textarea id="code" rows="4" readonly aria-label="Game code">${esc(SHEETS.code)}</textarea><p class="hint">Select it all and copy it.</p>`],
 };
 function sheet(name) {
+  if (other && name !== 'other') back();
   open = name; const s = $('#sheet');
   if (!name) { s.hidden = true; app.classList.remove('lifted'); return; }
   const was = s.querySelector('.plants')?.scrollLeft, [head, body] = SHEETS[name]();
   s.innerHTML = `<header><h3>${esc(head)}</h3><button class="x" data-act="close" aria-label="Close">${icon('x')}</button></header>${body}`; s.hidden = false; if (was === undefined || name !== 'sow') s.scrollTop = 0;
   const row = s.querySelector('.plants'); if (was && row) row.scrollLeft = was;
   app.style.setProperty('--sheet', `${s.offsetHeight}px`); app.classList.add('lifted');
-  if (name === 'menu') { const f = scene.stats(); $('#fps').textContent = `${still ? 'Reduced motion is on.' : `${Math.round(f.fps)} pictures a second (30 is the most).`} ${f.plants.toLocaleString()} plants drawn.`; }
+  if (name === 'menu') { const f = scene.stats(); $('#fps').textContent = `${still ? 'Reduced motion is on.' : `${Math.round(f.fps)} pictures a second (30 is the most).`} ${f.plants.toLocaleString()} plants drawn.${window.__turn ? ` The last half-year took ${(window.__turn.ms / 1000).toFixed(1)} s to work out.` : ''}`; }
 }
 
 // ---- brushes ----
@@ -168,7 +174,7 @@ function painted() { drawWash(); drawBar(); if (open) sheet(open); }
 // ---- a turn ----
 const wait = (ms) => new Promise((ok) => { const t = setTimeout(ok, still ? Math.min(ms, 60) : ms); skip = () => { clearTimeout(t); ok(); }; });
 function see(p, o) { pictures[p.season] = p; looking = null; scene.show(p, o); }
-function back() { looking = null; scene.show(pictures[V.season], { dissolve: 500 }); drawTop(); }
+function back() { looking = null; other = null; scene.show(pictures[V.season], { dissolve: 500 }); drawTop(); }
 async function endTurn() {
   if (busy || V.over) return;
   if (looking !== null) back();
@@ -178,13 +184,43 @@ async function endTurn() {
   acts = []; scene.wash([]);
   const half = a.mid.season;
   // The season that passes: summer, or winter. Then the one beginning.
-  V = { ...a.view, season: half, seasonName: SEASON[half] }; pictures[half] = a.mid; looking = null; scene.show(a.mid, { dissolve: 1100 }); drawTop();
+  V = { ...a.view, season: half, seasonName: SEASON[half] }; pictures[half] = a.mid; looking = null; scene.show(a.mid, { dissolve: V.year <= 2 ? 1100 : 600 }); drawTop();
   $('.when p').textContent = a.mid.fire ? 'Summer. Fire on the land' : SEASON[half];
-  await wait(3200);
-  V = a.view; see(a.rest, { dissolve: 1100 }); busy = false; skip = null; app.classList.remove('passing');
+  await wait(V.year <= 2 ? 2600 : 1300);
+  V = a.view; see(a.rest, { dissolve: V.year <= 2 ? 1100 : 700 }); busy = false; skip = null; app.classList.remove('passing');
   lastReport = { when: half === 1 ? 'After spring and summer' : 'After autumn and winter', lines: a.report }; window.__turn = { ms: a.ms.model + a.ms.draw, kept: a.kept };
-  drawTop(); drawBar(); sheet(V.over ? 'ending' : 'report');
+  landed(a);
+}
+// The land has settled: say what happened, or in a quiet half-year stay out of the way.
+function landed(a) {
+  drawTop(); drawBar();
+  if (V.over) sheet('ending'); else if (a.stop || lastReport.lines.some((l) => l.weight > 2) || V.year <= 2) sheet('report'); else say(lastReport.lines[0]?.text ?? 'A quiet half-year.', 4000);
   if (V.trial && !paint.told) { paint.told = true; say('The Trial has begun. Drought and fire. Your hands are off the land.', 6000); } else if (!a.kept && !endTurn.told) { endTurn.told = true; say('This browser will not keep saves. Copy the game from the menu before you leave.', 7000); }
+}
+
+// Let years pass: turns with no orders, a summer shown for each year, until the
+// worker says something needs the player or the player calls a stop.
+let resting = false;
+async function years() {
+  if (busy || V.over) return;
+  if (looking !== null) back();
+  busy = resting = true; stopNow = false; brush = null; plant = null; aim = null; rings = []; scene.take(null); scene.painting(false); scene.wash([]); sheet(null); app.classList.add('passing'); drawBar();
+  const y0 = V.year; let a = null, end = null;
+  try {
+    while (!end) {
+      const t = performance.now(); a = await ask('turn', { paint: null, resting: true }); window.__turn = { ms: a.ms.model + a.ms.draw, kept: a.kept };
+      if (a.mid) { V = { ...a.view, season: a.mid.season }; pictures[a.mid.season] = a.mid; scene.show(a.mid, { dissolve: 500 }); drawTop(); if (!stopNow) await wait(Math.max(0, 750 - (performance.now() - t))); skip = null; }
+      V = a.view;
+      if (a.stop || V.over) end = a; else if (stopNow) end = { ...a, ...(await ask('halt')), stop: null };
+    }
+  } catch (e) { busy = resting = false; app.classList.remove('passing'); drawBar(); say(`The years stopped: ${e.message}.`, 6000); return; }
+  busy = resting = false; app.classList.remove('passing');
+  const n = V.year - y0; lastReport = { when: end.stop ?? (n ? `${n} year${n > 1 ? 's' : ''} later` : 'Later the same year'), lines: end.report };
+  see(end.rest, { dissolve: 700 }); landed({ ...end, stop: end.stop ?? 'you' });
+}
+async function seeOther(which) {
+  say('Working it out…', 20000);
+  try { const o = await ask('other', { which }); say('', 0); other = { ...o, which }; looking = 'other'; scene.wash([]); scene.frame(); scene.show(o.picture, { dissolve: 700 }); drawTop(); sheet('other'); } catch (e) { say(`That could not be worked out: ${e.message}.`, 5000); }
 }
 
 // ---- starting ----
@@ -195,10 +231,10 @@ function enter(d) { // a world the page has not drawn yet
 async function begin() {
   busy = true; const d = await ask('begin', { seed: 1 + Math.floor(Math.random() * 1e6) });
   app.classList.remove('titled'); $('#title').hidden = true; $('#title').style.display = 'none'; enter(d); paint.told = false;
-  lastReport = { when: 'A mountain blew, and this is what it left', lines: [{ kind: 'lost', text: 'Bare ash. No soil life, almost no nitrogen, and each rain carries more of it away.' }, { kind: 'up', text: 'Two patches lived through it. Sow beside them, or anywhere the land lights up.' }, { kind: 'came', text: 'You have about 46 years. Then comes the Trial: drought and fire, and your hands off the land.' }] }; sheet('report');
+  lastReport = { when: 'A mountain blew, and this is what it left', lines: [{ kind: 'lost', text: 'Bare ash. No soil life, almost no nitrogen, and each rain carries more of it away.' }, { kind: 'up', text: 'Two patches lived through it. Sow beside them, or anywhere the land lights up.' }, { kind: 'came', text: 'You have about 46 years. Let quiet ones pass with Years. Then comes the Trial: drought and fire, and your hands off the land.' }] }; sheet('report');
 }
 const DO = {
-  begin, new: begin, end: endTurn, skip: () => skip?.(), close: () => { if (brush) hold(null); else { aim = null; rings = []; drawWash(); sheet(null); } },
+  begin, new: begin, end: endTurn, years, ahead: () => seeOther('ahead'), without: () => seeOther('without'), skip: () => { stopNow = true; skip?.(); }, close: () => { if (other) { back(); sheet(null); } else if (brush) hold(null); else { aim = null; rings = []; drawWash(); sheet(null); } },
   resume() { app.classList.remove('titled'); $('#title').style.display = 'none'; if (V.over) sheet('ending'); },
   resumesure() { DO.resume(); sheet('sure'); },
   undo() { acts.pop(); painted(); }, compass() { if (brush) hold(null); aim = null; sheet('compass'); }, menu() { if (brush) hold(null); sheet('menu'); }, ending: () => sheet('ending'),

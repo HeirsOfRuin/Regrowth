@@ -16,3 +16,4 @@ export { toOrders, strokeLength, DAB, MAX_STROKES } from './orders.js';
 export { pack, unpack, toText, fromText, SAVE_KEY, SAVE_V } from './save.js';
 export { mark, report, place, animalName } from './report.js';
 export { view, advise, takeField, holdField, BIOME_NAME } from './view.js';
+export { markSown, sownReport, news, without, ahead, against, REST_YEARS } from './watch.js';

@@ -21,6 +21,15 @@ test('the text code plays back to the same land; a broken one says so', () => {
   assert.throws(() => fromText('hello'), /REGR1/); assert.throws(() => fromText(t.slice(0, 60)), /cut short/);
 });
 
+test('a code from before unsown turns kept their seed ends as it did then, and can be carried on', () => {
+  const T = { seedStore: 0 }, a = createWorld('ash', 6, 100, T), painted = [];
+  for (let k = 0; k < 9; k++) { const p = k % 3 ? null : advise(a, 'forest').painted; painted.push(p); playTurn(a, toOrders(a, p)); }
+  const old = `REGR1.${btoa(JSON.stringify({ sec: 'ash', seed: 6, turns: painted }))}`, { world: b, painted: p2 } = fromText(old);
+  assert.equal(digest(b), digest(a));
+  for (let k = 0; k < 4; k++) { const p = k % 2 ? null : advise(b, 'forest').painted; p2.push(p); playTurn(b, toOrders(b, p)); }
+  assert.equal(digest(fromText(toText(b, p2)).world), digest(b));
+});
+
 for (const f of readdirSync(new URL('./fixtures/', import.meta.url))) test(`the shipped save ${f} loads and plays on`, () => {
   const s = JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${f}`, import.meta.url))));
   const { world: w } = unpack(s);

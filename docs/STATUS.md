@@ -16,14 +16,19 @@ word: "Go with recommendations, start Phase 1".
   four seasons drawn, saved, installable and playable offline.
 - **Phase 1 exit, still open:** a turn on a real phone under 1 second. Here it is
   measured on a desktop core only (`node tools/motion.mjs`).
-- **Next: Phase 2,** the calibration round: the author plays Ash.
+- **Phase 2, begun:** the author played Ash to year 21 (SPEC, 2026-12-24). Built
+  from it: Years, sowing results, "Ten years on", "Without you" (`src/engine/watch.js`),
+  the lost-ground meter, a shorter turn's end. The private page does not have
+  them yet.
+- **Being measured:** whether years 10 to 45 matter (`~stop10`, `~visit10`),
+  whether unsown turns should keep their seed (`seedStore`, built, off), whether
+  one long scribble beats a placed sowing (`~scribble`, `~wide`). Resting from
+  year 1 (one turn in four) restores nothing: 0% ±1.7 on each of three Ash plans,
+  60 seeds each, with or without kept seed.
 
 ## Waits on the author
 
-- Play Ash on a phone, one whole land if it holds (100 turns), and say: does the
-  look work in each season; do the brushes do what the finger meant; did the
-  compass's lines help or nag; where did it get dull; does ending a turn feel
-  slow.
+- Nothing until those numbers are in; then a second play of Ash.
 
 ## Open faults
 
