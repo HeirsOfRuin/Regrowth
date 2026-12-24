@@ -34,4 +34,7 @@ word: "Go with recommendations, start Phase 1".
 - Dust shrubland leans on chokecherry and sage (37% to 8% without both).
 - Dust savanna 0% (bur oak too slow on Dust); accepted unless the author wants
   savanna on the plains.
-- `npm run inert` has not been re-run since round 10's rule changes.
+- **Thin on Ash:** every rule, power and plant still changes some run (`npm run
+  inert`, 1,344 runs, 2026-12-24), but saskatoon, chokecherry, aspen and
+  ponderosa each moved only 2 of 8 Ash runs, and no Ash plan sows in lines, so
+  whether a line beats a patch there is unmeasured. Watch for both in Phase 2.
