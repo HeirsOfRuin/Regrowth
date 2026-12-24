@@ -142,6 +142,16 @@ export function policyOf(name) {
   // at a time.
   m = /^(\w+)~(stop|visit)(\d+)$/.exec(name);
   if (m && BIOMES.includes(m[1])) return (w) => (w.year <= +m[3] || (m[2] === 'visit' && Math.floor(w.t / 2) % 6 === 0) ? POLICIES[m[1]](w) : null);
+  // 'forest~ink3': the plan's plant along a line 3 km long in all, folded in rows
+  // 300 m apart round the plan's spot: a brush that runs dry.
+  m = /^(\w+)~ink(\d+)$/.exec(name);
+  if (m && BIOMES.includes(m[1])) return (w) => {
+    const act = POLICIES[m[1]](w), sd = act.seed; if (!sd) return act;
+    const x = sd.x ?? (sd.x1 + sd.x2) / 2, y = sd.y ?? (sd.y1 + sd.y2) / 2, { W, H } = w.sec, fit = (v, hi) => clamp(v, 50, hi - 50);
+    const n = Math.max(1, Math.round(Math.sqrt(+m[2] * 1000 / 300))), wide = (+m[2] * 1000 - 300 * (n - 1)) / n, path = [];
+    for (let r = 0; r < n; r++) { const yy = fit(y + 300 * (r - (n - 1) / 2), H), e = [[fit(x - wide / 2, W), yy], [fit(x + wide / 2, W), yy]]; path.push(...(r % 2 ? e.reverse() : e)); }
+    return { ...act, seed: { sp: sd.sp, path } };
+  };
   throw new Error(`no plan called ${name}`);
 }
 

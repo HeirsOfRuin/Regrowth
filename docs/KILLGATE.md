@@ -2142,3 +2142,32 @@ Round 4 (50 years, 100 turns): 200 seeds of 9 policies on one section take about
 20 minutes on one core at 100 m (Ash: 1,218 core-seconds) and about 65 minutes at 50 m;
 split over two processes each. `ablate.mjs` for one section about 25 minutes;
 `inert.mjs` about a minute. Round 3 (60 turns) took about a quarter of that.
+
+## Round 11 (2026-12-24, open): what the first playtest asked of the numbers
+
+The author's game (Ash, seed 733363, to year 21) sowed in long loops, 1 to 6 km a
+stroke, and left 24 of 41 turns empty. No plan had ever done either. All Ash, 60
+seeds a cell, 100 m.
+
+**One long scribble beats a placed sowing: a fault.** A turn's seed is one amount
+however far it is spread, and a thin sowing takes nearly as well as a thick one, so
+covering everything wins and where the player sows does not matter.
+
+| Aim | A patch at the plan's spot | Folded over 1.8 km round it (`~scribble`) | Over the whole section (`~wide`) |
+|---|---|---|---|
+| Savanna | 58.3% ±6.4 | 68.3% ±6.0 | 76.7% ±5.5 |
+| Forest | 50.0% ±6.5 | 61.7% ±6.3 | 78.3% ±5.3 |
+| Shrubland | 53.3% ±6.4 | 61.7% ±6.3 | 70.0% ±5.9 |
+
+Proposed: a turn's seed reaches only so far (a brush that runs dry). `~ink2` and
+`~ink4`, 2 and 4 km, are being measured.
+
+**Resting from the start restores nothing.** Orders one turn in four from year 1
+(`~rests`): 0% ±1.7 on all three aims, whether or not unsown turns keep their seed
+(`seedStore` 0 or 4). The first years decide.
+
+**Kept seed does not move a plan that sows nearly every turn:** the three aims end
+the same, seed for seed, with `seedStore` 0 and 4.
+
+Still being measured: what orders after year 10 are worth (`~stop10`, `~stop20`,
+`~visit10`).
