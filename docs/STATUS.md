@@ -20,10 +20,8 @@ word: "Go with recommendations, start Phase 1".
   from it: Years, sowing results, "Ten years on", "Without you" (`src/engine/watch.js`),
   the lost-ground meter, a shorter turn's end, and a brush that runs dry after
   4 km a turn (KILLGATE, round 11). On the private page, waiting for a second play.
-
-- **The game is about 33 years, not 50** (the author, 2026-12-24). Ash holds
-  (KILLGATE, round 12); Dust and the desert are being measured. The private page
-  still has the 50-year game.
+- **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
+  12). Ash holds. The desert cannot heal in that time and keeps 50.
 
 ## Waits on the author
 
@@ -33,8 +31,9 @@ word: "Go with recommendations, start Phase 1".
 
 - **Where to sow is worth little on Ash:** sweeping the map 4 km a turn does about as
   well as the plan's spot (45.0-55.0% against 50.0-58.3%, 60 seeds, ±6.4).
-- **Simple play on Dust collapsed**: the compass gardener restores 2.0% ±1.4
-  (100 seeds), 17.0% in round 9 (KILLGATE round 10, open item 1). Left for Phase 3.
+- **Dust is off its target at 33 years:** prairie 61.0% ±3.4 (target 30 to 40%),
+  shrubland 9.5% ±2.1, and simple play restores 7.5% ±1.9 (200 seeds). Tune it in
+  Phase 3, before Dust can be played.
 - **Ash leans 7 to 10 points lower at 50 m** (100 seeds; each inside the noise
   floor, all four the same way). Was 22.
 - Dust shrubland leans on chokecherry and sage (37% to 8% without both).

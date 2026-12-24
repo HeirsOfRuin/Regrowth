@@ -205,8 +205,9 @@ async function endTurn() {
 // The land has settled: say what happened, or in a quiet half-year stay out of the way.
 function landed(a) {
   drawTop(); drawBar();
-  if (V.over) sheet('ending'); else if (a.stop || lastReport.lines.some((l) => l.weight > 2) || V.year <= 2) sheet('report'); else say(lastReport.lines[0]?.text ?? 'A quiet half-year.', 4000);
-  if (V.trial && !paint.told) { paint.told = true; say('The Trial has begun. Drought and fire. Your hands are off the land.', 6000); } else if (!a.kept && !endTurn.told) { endTurn.told = true; say('This browser will not keep saves. Copy the game from the menu before you leave.', 7000); }
+  if (V.over) { say('', 0); sheet('ending'); return; }
+  if (a.stop || lastReport.lines.some((l) => l.weight > 2) || V.year <= 2) sheet('report'); else say(lastReport.lines[0]?.text ?? 'A quiet half-year.', 4000);
+  if (V.trial && paint.told !== V.seed) { paint.told = V.seed; say('The Trial has begun. Drought and fire. Your hands are off the land.', 6000); } else if (!a.kept && !endTurn.told) { endTurn.told = true; say('This browser will not keep saves. Copy the game from the menu before you leave.', 7000); }
 }
 
 // Let years pass: turns with no orders, a summer shown for each year, until the

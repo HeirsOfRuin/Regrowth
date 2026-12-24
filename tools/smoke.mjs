@@ -65,7 +65,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // The Trial and the end, reached by the text code of a game played to year 45 by the compass.
   const code = await page.evaluate(async () => { const g = window.__game; await g.ask('begin', { seed: 3 }); let y = 1; const last = g.view().trialWindow[0]; while (y < last) { const a = await g.ask('advise', { biome: 'forest' }); y = (await g.ask('turn', { paint: a.painted })).view.year; } return g.ask('text'); });
   await page.reload(); await page.waitForSelector('[data-act="resume"]', { timeout: 60000 }); await page.click('[data-act="resume"]'); let ends = 0; while (ends < 14 && !(await page.evaluate(() => window.__game.view().over))) { await advanceOnce(page); ends++; if (await page.evaluate(() => window.__game.view().trial) && ends < 5) await shot('13-trial'); }
-  check('the Trial plays out to an ending', await page.evaluate(() => window.__game.view().over), `${ends} turns`); await page.waitForTimeout(300); await shot('14-end'); await raw('end'); check('the code is text', code.startsWith('REGR1.'), `${code.length} characters`); flush('the end');
+  check('the Trial plays out to an ending', await page.evaluate(() => window.__game.view().over), `${ends} turns`); await page.waitForTimeout(300); check('nothing lies over the ending', !(await page.locator('#note.on').count())); await shot('14-end'); await raw('end'); check('the code is text', code.startsWith('REGR1.'), `${code.length} characters`); flush('the end');
   await browser.close(); await close();
   console.log(`\n${ck.failures ? `${ck.failures} FAILURE(S)` : 'smoke clean'}. Screenshots in ${SHOTS}: look at them.`); process.exit(ck.failures ? 1 : 0);
 }

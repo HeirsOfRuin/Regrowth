@@ -1,6 +1,7 @@
 // The weather of each year and season, and the Trial's. Weather is not a power.
 import { streamFor } from './rng.js';
 import { TRIAL } from '../data/tuning.js';
+import { SECTIONS } from '../data/sections.js';
 import { clamp } from './num.js';
 
 // Wind for this season: weather, not a power. Calming the wind at a brush
@@ -31,10 +32,11 @@ export function yearWeather(w) {
 
 export function inTrial(w) { return w.year >= w.trialYear; }
 // A game begun under the 50-year rule keeps it: its Trial comes `lateBy` years later
-// (17, for the games begun before 2026-12-24) than a new game's on the same land.
-export const LONG = 17;
+// than a new game's on the same land (17 on Ash; none where the long game stayed).
+const window = (sec) => sec.trial ?? [TRIAL.yearMin, TRIAL.yearMax];
+export const late50 = (sectionId) => 46 - window(SECTIONS[sectionId])[0];
 export function putOff(w, years) { w.trialYear += years - w.lateBy; w.lateBy = years; return w; }
-export const trialWindow = (w) => [TRIAL.yearMin + w.lateBy, TRIAL.yearMax + w.lateBy];
+export const trialWindow = (w) => window(w.sec).map((y) => y + w.lateBy);
 
 // Preview of the coming season, as the player sees it before acting.
 export function preview(w) {

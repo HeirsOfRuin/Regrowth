@@ -8,7 +8,7 @@ import { createWorld } from './world.js';
 import { layerSums } from './land.js';
 import { playTurn } from './turn.js';
 import { toOrders } from './orders.js';
-import { putOff, LONG } from './weather.js';
+import { putOff, late50 } from './weather.js';
 
 export const SAVE_KEY = 'regrowth.save';
 export const SAVE_V = 2;
@@ -29,7 +29,7 @@ export function migrate(s) {
   if (!s || typeof s.v !== 'number') throw new Error('not a Regrowth save');
   if (s.v > SAVE_V) throw new Error('this save is from a newer version of the game');
   // 2: the Trial moved from years 46-48 to 29-31. A game begun before keeps its own.
-  if (s.v === 1) s = { ...s, v: 2, late: LONG };
+  if (s.v === 1) s = { ...s, v: 2, late: late50(s.sec) };
   return s;
 }
 
@@ -57,7 +57,7 @@ export function fromText(text) {
   let d;
   try { d = JSON.parse(decodeURIComponent(escape(atob(t.slice(HEAD.length))))); } catch { throw new Error('the code is cut short or changed'); }
   if (!Array.isArray(d.turns)) throw new Error('the code is cut short or changed');
-  const w = putOff(createWorld(d.sec, d.seed), d.late ?? LONG); // no `late`: begun under the 50-year rule
+  const w = putOff(createWorld(d.sec, d.seed), d.late ?? late50(d.sec)); // no `late`: begun under the 50-year rule
   // A turn's seed reaches only so far since 2026-12-24. A code from before says no
   // `from`, and its turns are played by the rule they were played under.
   const reach = w.T.seedReach, from = d.from ?? d.turns.length;

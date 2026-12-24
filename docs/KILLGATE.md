@@ -2196,17 +2196,28 @@ savanna 63.3% ±6.2, forest 55.0% ±6.4, shrubland 56.7% ±6.4; stopping at year
 51.7%, 50.0% and 55.0% (each ±6.4 to 6.5). Forest has time to close. The last ten
 years still decide little. Adopted below.
 
-## Round 12 (2026-12-24, open): about 33 years, not 50
+## Round 12 (2026-12-24): about 33 years, not 50
 
 The Trial moved to years 29 to 31. Only the length changed: with the old years put
 back, the golden runs end on the old hashes. 200 seeds a plan, 100 m, ±3.5:
 
-| Ash | 50 years (round 10) | 33 years |
+| Section and aim | 50 years (round 10) | 33 years |
 |---|---|---|
-| Savanna | 59.0% | 60.5% |
-| Forest | 50.5% | 55.5% |
-| Shrubland | 56.0% | 56.5% |
-| Forward compass (`reach`) | 48.0% | 53.5% |
+| Ash savanna | 59.0% | 60.5% |
+| Ash forest | 50.5% | 55.5% |
+| Ash shrubland | 56.0% | 56.5% |
+| Ash forward compass (`reach`) | 48.0% | 53.5% |
+| Dust prairie | 34.5% | **61.0%** |
+| Dust shrubland (100 seeds at 50 years, ±4.4) | 27.0% | **9.5%** ±2.1 |
+| Desert prairie | 38.5% | **2.5%** ±1.1 |
 
-Dust and the desert are being measured. Any section that cannot heal in the time
-gets its own Trial years.
+- **Ash holds.** Every change is inside the noise.
+- **The desert cannot heal in 33 years, so it keeps 50** (`trial` in
+  `src/data/sections.js`; the Trial in years 46 to 48). Measured again so: 38.5%
+  ±3.4, its golden runs on their old hashes.
+- **Dust is off its target** (30 to 40% for a good plan). Prairie is too easy, as the
+  wind has 17 fewer years to strip the soil (bedrock 17.0% to 10.5%), and shrubland
+  too slow. To be tuned again in Phase 3, before Dust can be played: open.
+- Simple play on Dust: the compass gardener 7.5% ±1.9 (2.0% ±1.4, 100 seeds).
+- On Ash it still restores nothing, but holds the land on 57.5% ±3.5 (35.0% ±4.8, 100
+  seeds).

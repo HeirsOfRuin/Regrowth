@@ -97,6 +97,9 @@ export const SECTIONS = {
     potential: 0.55, // the cover its climate can carry; biomes are judged against it
     name: 'Desert', model: 'Chihuahuan desert grassland, after 1880',
     reach: ['prairie'],
+    // The desert keeps the long game: with the Trial in years 29 to 31 its prairie
+    // aim restored 2.5% of seeds against 38.5% (200 seeds; KILLGATE, round 12).
+    trial: [46, 48],
     W: 4000, H: 2400,
     elev(x, y, wv) {
       let e = 45 * Math.pow(Math.abs(y - 1400) / 1400, 1.2) + 12 * (1 - x / 4000);

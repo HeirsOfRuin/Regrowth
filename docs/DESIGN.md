@@ -93,7 +93,7 @@ drawing row changes to WebGL and Phase 1 moves the ground image to a shader.
 |---|---|
 | Phone first, installable, offline, no accounts, turn-based | All previous builds |
 | Not a tile map: continuous fields, soft brushes, no cell edges at any zoom | SPEC, the author, 2026-12-19 |
-| Two turns a year, about 33 years, the Trial in years 29 to 31 | SPEC, 2026-12-19 and 2026-12-24 |
+| Two turns a year, about 33 years, the Trial in years 29 to 31 (the desert: 50 years, 46 to 48) | SPEC, 2026-12-19 and 2026-12-24 |
 | Victory emergent: any biome held through the Trial, on a compass | SPEC, 2026-12-19 |
 | Deep underneath, simple on top; a map you paint; pleasant colour | SPEC, 2026-12-22 |
 | The compass shows the biomes in reach and what each needs | SPEC, 2026-12-23 |

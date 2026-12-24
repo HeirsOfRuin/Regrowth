@@ -53,6 +53,7 @@ export const DEFAULT_TUNING = {
 
 // The Trial and the judgement.
 // The Trial came in years 46 to 48 until 2026-12-24; the author shortened the game.
+// A section too slow to heal by then says its own years (`trial` in sections.js).
 export const TRIAL = { yearMin: 29, yearMax: 31, recoveryYears: 2, rainMult: 0.35, petMult: 1.2, windMult: 1.2 };
 
 // Biome membership (round 5). Each point of land belongs to each biome by a

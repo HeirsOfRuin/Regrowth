@@ -6,7 +6,7 @@ export { speciesOf } from './traits.js';
 export { createWorld } from './world.js';
 export { capacity, canopyAhead, isLost, lostShare, landMean, sat, logged, wetlandCover, layerSums } from './land.js';
 export { climateFit, rootWet, youngTol, suitability } from './life.js';
-export { inTrial, preview, trialWindow, putOff, LONG } from './weather.js';
+export { inTrial, preview, trialWindow, putOff, late50 } from './weather.js';
 export { habitat } from './animals.js';
 export { membership, compass, diversity, diversityBar, indices, judge } from './judge.js';
 export { step, playTurn, digest, play } from './turn.js';

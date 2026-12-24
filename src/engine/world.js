@@ -39,7 +39,7 @@ export function createWorld(sectionId, seed, dx = 100, tuning = {}) {
     refugia.push({ x: wr.float(300, sec.W - 300), y: wr.float(sec.refugia.yMin, sec.H - 200),
       r: wr.float(sec.refugia.rMin, sec.refugia.rMax) });
   }
-  const trialYear = wr.range(TRIAL.yearMin, TRIAL.yearMax);
+  const trialYear = wr.range(...(sec.trial ?? [TRIAL.yearMin, TRIAL.yearMax]));
   // Basins (round 6): potholes and playas, circles in metres. Drawn after
   // everything else so the rest of the world is as it was.
   wv.basins = (sec.fixedBasins ?? []).map((b) => ({ ...b }));
