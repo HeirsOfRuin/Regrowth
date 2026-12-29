@@ -2224,3 +2224,34 @@ back, the golden runs end on the old hashes. 200 seeds a plan, 100 m, ±3.5:
 - Found on the way: a dry brush could lay one more patch, as strokes are kept in
   whole metres and rounding gave a few back (370 of 2,000 made-up strokes; now 0).
   Under 50 m left is none.
+
+## Round 13 (2026-12-29): trees planted one at a time
+
+The plans now plant trees as the player does: eight a turn in a ring, seed where
+seed takes, saplings where it does not. Ash, with six more plants to choose from.
+
+**How wide a pinch falls decided the savanna.** At 50 m the seed crowded into
+clumps and the savanna plan fell from 60.5% (200 seeds) to 1.7% ±1.7 (60 seeds): the
+canopy at year 28 was 14%, not 16%, and lay in clumps with bare grass between. At
+80 m, with the ring opened from 150 to 200 m, it stands again (68.8% ±8.2, 32 seeds).
+
+**What a planting becomes** (eight a turn for four turns on the best ground, two
+seeds, hectares of that tree at year 28, over the same land without them):
+
+| Tree | Saplings | Pinches of seed |
+|---|---|---|
+| Ponderosa | 16 | 27 |
+| Larch | 30 | 50 |
+| Redcedar | 12 | 10 |
+| Lodgepole | 60 | 141 |
+| Aspen | 160 | 249 |
+
+Measured before saplings were made to root more surely (0.35 to 0.6 at worst).
+A sapling brings 2,500 m² of young crown; at 400 m² it came to about half of that.
+
+**Huckleberry** at first took on open ash, and the shrubland plan sowed it in place
+of better shrubs: 43.8% ±8.8 with it, 62.5% ±8.6 without (32 seeds). Its seedlings
+now need trees over them, a rule trees already had: 56.7% ±6.4 (60 seeds).
+
+**Larch changes no plan's odds:** forest 62.5 and 62.5%, savanna 65.6 and 62.5%
+with and without it (32 seeds, ±8.6).

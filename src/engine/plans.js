@@ -29,6 +29,7 @@ import { speciesOf } from './traits.js';
 import { isLost, landMean, wetlandCover, canopyAhead } from './land.js';
 import { suitability } from './life.js';
 import { membership } from './judge.js';
+import { asTrees } from './planting.js';
 
 // What a player may sow: every species but those out of the palette (round 9).
 export const PLANTABLE = SPECIES_IDS.filter((id) => SPECIES[id].palette !== false);
@@ -277,7 +278,7 @@ export function aimed(aim, banned = null, opts = {}) {
       if (k === 'prd' && a.grz < 0.2) continue;
       if (a[k] < 0.3) { call = { a: k }; break; }
     }
-    return { rain, seed, call, why };
+    return asTrees(w, { rain, seed, call, why });
   };
 }
 

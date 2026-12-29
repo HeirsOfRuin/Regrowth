@@ -7,7 +7,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { FORMS, SIZE, BARK, LIGHT, BIG } from '../render/look.js';
 
-const TREE_FORMS = FORMS.filter((f) => SIZE[f]?.trunk), LOW = ['tuft', 'forb'];
+const TREE_FORMS = FORMS.filter((f) => SIZE[f]?.trunk), LOW = ['tuft', 'forb', 'fern', 'sprout'];
 const CAP = (f) => (LOW.includes(f) ? 26000 : f.startsWith('bush') || f === 'thorn' || f === 'sage' ? 12000 : 6000);
 const HERD = { ash: { kind: 'elk', len: 7 }, dust: { kind: 'bison', len: 8 }, desert: { kind: 'pronghorn', len: 5 } };
 const UP = new THREE.Vector3(0, 1, 0);
@@ -55,6 +55,8 @@ function shape(f) {
     case 'sage': return blob(1, 0.6, 0.3, 0);
     case 'tuft': return blades(9);
     case 'forb': return blades(7);
+    case 'fern': return blades(12);
+    case 'sprout': return blades(4);
     // Winter: the trunk is drawn with the others; these are the branches.
     case 'treeBare': return merge([[0.3, 0.45, 0.75, 0], [0.38, 0.45, 0.7, 2.2], [0.45, 0.42, 0.65, 4.2], [0.55, 0.36, 0.6, 1.1], [0.62, 0.32, 0.5, 3.2], [0.7, 0.28, 0.45, 5.3], [0.7, 0.3, 0.08, 0]].map(([y, l, a, r]) => { const g = branch(0, l, a, r, 0.05); g.scale(2.2, 1, 2.2); g.translate(0, y, 0); return g; }));
     case 'bushBare': return merge([0, 1, 2, 3, 4, 5, 6].map((k) => branch(0, 0.75 + 0.25 * (k % 2), 0.35 + 0.12 * (k % 3), k * 0.9, 0.1)));
@@ -121,7 +123,7 @@ export function makeScene(stage, { still = false } = {}) {
   stage.appendChild(renderer.domElement);
   const fade = document.createElement('canvas'); fade.className = 'fade'; stage.appendChild(fade); // the last picture, dissolving over the new one
   const scene = new THREE.Scene(), hemi = new THREE.HemisphereLight('#fff', '#666', 1.5), sun = new THREE.DirectionalLight('#fff', 2);
-  const camera = new THREE.PerspectiveCamera(36, 1, 20, 40000);
+  const camera = new THREE.PerspectiveCamera(36, 1, 10, 30000);
   scene.add(hemi, sun, sun.target, camera);
   let T = null, ground = null, land = null, controls = null, need = true, live = null, herdKind = null, U = null, now = 0;
   const wind = { value: 0 }, snowCap = { value: 0 };
@@ -144,6 +146,8 @@ export function makeScene(stage, { still = false } = {}) {
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
   const forms = {};
   for (const f of FORMS) { const low = LOW.includes(f); forms[f] = inst(shape(f), plantStuff({ side: low ? THREE.DoubleSide : THREE.FrontSide, vertexColors: low, flatShading: !low }, { sway: low ? 0.12 : 0.03, cap: !low, blade: low }), CAP(f)); }
+  // Trees tapped in this turn, standing before it is played.
+  const ghosts = Object.fromEntries([...TREE_FORMS, 'sprout'].map((f) => [f, inst(forms[f].geometry, forms[f].material, 48)])), ghostTrunks = inst(new THREE.CylinderGeometry(0.07, 0.11, 1, 5, 1).translate(0, 0.5, 0), forms.pine.material, 48);
   const trunks = inst(new THREE.CylinderGeometry(0.07, 0.11, 1, 5, 1).translate(0, 0.5, 0), plantStuff({}, { sway: 0.03 }), 12000);
   const flowers = inst(new THREE.IcosahedronGeometry(1, 0), plantStuff({ emissive: '#333333' }, { sway: 0 }), 24000);
   const shade = inst(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1c2230', transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 16000);
@@ -203,8 +207,8 @@ export function makeScene(stage, { still = false } = {}) {
     const kind = HERD[view.section] ?? HERD.ash;
     if (herdKind !== kind) { if (herd) scene.remove(herd); herd = inst(animal(kind.kind), plantStuff({ vertexColors: true }), 64); herdKind = kind; }
     if (!controls) {
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = !still; controls.dampingFactor = 0.12; controls.minDistance = 160; controls.maxPolarAngle = THREE.MathUtils.degToRad(80);
+      controls = new THREE.OrbitControls(camera, renderer.domElement); controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }; controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+      controls.enableDamping = !still; controls.dampingFactor = 0.12; controls.minDistance = 110; controls.zoomToCursor = true; controls.screenSpacePanning = false; controls.maxPolarAngle = THREE.MathUtils.degToRad(80);
       controls.addEventListener('change', () => { need = true; });
     }
     resize();
@@ -229,6 +233,21 @@ export function makeScene(stage, { still = false } = {}) {
     camera.position.copy(target).addScaledVector(dir, d); controls.target.copy(target); controls.update(); need = true;
     return d;
   }
+  // Down on the land, by a place: low enough that a plant is a thing and the far
+  // side is a view (the author: "It's too distant and removed").
+  const NEAR = 850, LOW_TILT = 21;
+  function near(x, y, dist = NEAR, deg = LOW_TILT) {
+    const off = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(off); s.phi = THREE.MathUtils.degToRad(90 - deg); s.radius = dist;
+    const edge = Math.min(dist * 0.4, 330); x = Math.min(T.W - edge, Math.max(edge, x)); y = Math.min(T.H - edge, Math.max(edge, y)); // or half the view is past the edge
+    off.setFromSpherical(s); const target = new THREE.Vector3(x, heightAt(x, y), y), back = new THREE.Vector3(off.x, 0, off.z).normalize().multiplyScalar(dist * 0.12); target.add(back);
+    ease({ target, pos: target.clone().add(off) });
+  }
+  // The camera stays over the land and above the ground.
+  function keepIn() {
+    const t = controls.target, x = Math.min(T.W, Math.max(0, t.x)), z = Math.min(T.H, Math.max(0, t.z)), y = heightAt(x, z), k = glide ? 1 : 0.2, dx = x - t.x, dz = z - t.z, dy = glide || camera.position.distanceTo(t) > 2500 ? 0 : (y - t.y) * k;
+    if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 0.05) { t.x += dx; t.y += dy; t.z += dz; camera.position.x += dx; camera.position.y += dy; camera.position.z += dz; need = true; }
+    const c = camera.position; if (c.x > 0 && c.z > 0 && c.x < T.W && c.z < T.H) { const lo = heightAt(c.x, c.z) + 45; if (c.y < lo) { c.y = lo; camera.lookAt(t); } }
+  }
   let glide = null;
   // Ease the camera: to a place, or toward overhead while a brush is held.
   function ease(to) { const from = { target: controls.target.clone(), pos: camera.position.clone() }; if (still) { camera.position.copy(to.pos); controls.target.copy(to.target); controls.update(); need = true; return; } glide = { from, to, t0: performance.now(), ms: 700 }; }
@@ -238,6 +257,10 @@ export function makeScene(stage, { still = false } = {}) {
     const down = new THREE.Vector3(off.x, 0, off.z).normalize().multiplyScalar(off.length() * 0.16); target.add(down);
     ease({ target, pos: target.clone().add(off) });
   }
+  // The whole land, from where the camera stands now.
+  function whole() { const a = { target: controls.target.clone(), pos: camera.position.clone() }; frameLand(); const to = { target: controls.target.clone(), pos: camera.position.clone() }; camera.position.copy(a.pos); controls.target.copy(a.target); ease(to); }
+  // Lean over the land to work on it, never less than the player already does.
+  function lean(deg) { const off = camera.position.clone().sub(controls.target), up = 90 - THREE.MathUtils.radToDeg(new THREE.Spherical().setFromVector3(off).phi); if (up < deg) tilt(deg); }
   function tilt(deg) {
     const off = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(off); s.phi = THREE.MathUtils.degToRad(90 - deg);
     ease({ target: controls.target.clone(), pos: controls.target.clone().add(new THREE.Vector3().setFromSpherical(s)) });
@@ -289,6 +312,27 @@ export function makeScene(stage, { still = false } = {}) {
     live = p; shown = total; need = true; placeAnimals(now);
   }
 
+  function plant(list) {
+    const n = {}; let nt = 0;
+    for (const o of list) {
+      const m = ghosts[o.form], k = n[o.form] = (n[o.form] ?? 0) + 1, tr = SIZE[o.form]?.trunk; if (k > 48) continue;
+      P.set(o.x, heightAt(o.x, o.y) - 0.6, o.y); Q.setFromAxisAngle(UP, o.x); S.set(o.r, o.h, o.r); m.setMatrixAt(k - 1, M.compose(P, Q, S)); m.setColorAt(k - 1, C.setRGB(...o.c, THREE.SRGBColorSpace));
+      if (tr && nt < 48) { S.set(o.r * 0.9, o.h * (tr + 0.15), o.r * 0.9); ghostTrunks.setMatrixAt(nt, M.compose(P, Q, S)); ghostTrunks.setColorAt(nt++, bark[o.form]); }
+    }
+    for (const f in ghosts) done(ghosts[f], n[f] ?? 0); done(ghostTrunks, nt); need = true;
+  }
+  // The planted tree under a finger: the nearest whose trunk or crown is within it.
+  function pickTree(cx, cy, reach = 26) {
+    const r = renderer.domElement.getBoundingClientRect(), a = live?.mine ?? [], v = new THREE.Vector3(), v2 = new THREE.Vector3(); let best = null, bd = reach;
+    camera.updateMatrixWorld();
+    for (let k = 0; k < a.length; k += 5) {
+      v.set(a[k + 1], a[k + 2], a[k + 3]).project(camera); v2.set(a[k + 1], a[k + 2] + a[k + 4], a[k + 3]).project(camera); if (v.z > 1) continue;
+      const x0 = r.left + (v.x + 1) / 2 * r.width, y0 = r.top + (1 - v.y) / 2 * r.height, x1 = r.left + (v2.x + 1) / 2 * r.width, y1 = r.top + (1 - v2.y) / 2 * r.height, l2 = (x1 - x0) ** 2 + (y1 - y0) ** 2, u = l2 ? Math.min(1, Math.max(0, ((cx - x0) * (x1 - x0) + (cy - y0) * (y1 - y0)) / l2)) : 0, d = Math.hypot(cx - x0 - u * (x1 - x0), cy - y0 - u * (y1 - y0));
+      if (d < bd) { bd = d; best = a[k]; }
+    }
+    return best;
+  }
+
   function placeAnimals(t) {
     const A = live?.animals; if (!A) return;
     const size = herdKind.len * BIG * 2.2; let n = 0, nw = 0, nb = 0;
@@ -319,7 +363,7 @@ export function makeScene(stage, { still = false } = {}) {
     times.push(t - last); if (times.length > 60) times.shift();
     last = t; now = t;
     if (glide) { const k = Math.min(1, (performance.now() - glide.t0) / glide.ms), s = k * k * (3 - 2 * k); camera.position.lerpVectors(glide.from.pos, glide.to.pos, s); controls.target.lerpVectors(glide.from.target, glide.to.target, s); if (k >= 1) glide = null; }
-    controls.update();
+    controls.update(); keepIn();
     if (!still) { wind.value = t * 0.0014; U.uTime.value = t * 0.001; placeAnimals(t); if (air.visible) moveAir(t); }
     renderer.render(scene, camera); need = false;
   }
@@ -340,17 +384,18 @@ export function makeScene(stage, { still = false } = {}) {
   }
 
   return {
-    setTerrain, show, pick, lookAt, tilt, resize, dom: renderer.domElement, frame: frameLand,
+    setTerrain, show, pick, pickTree, plant, near, whole, lean, middle: () => [Math.min(T.W, Math.max(0, controls.target.x)), Math.min(T.H, Math.max(0, controls.target.z))], lookAt, tilt, resize, dom: renderer.domElement, frame: frameLand,
     setRoom(r) { room = r; },
-    // One finger paints while a brush is held; two always turn and zoom.
-    painting(on) { controls.touches.ONE = on ? -1 : THREE.TOUCH.ROTATE; controls.touches.TWO = on ? THREE.TOUCH.DOLLY_ROTATE : THREE.TOUCH.DOLLY_PAN; controls.mouseButtons.LEFT = on ? -1 : THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; },
+    // One finger moves over the land, two turn and zoom; while a brush paints, one
+    // finger paints and two move and zoom.
+    painting(on) { controls.touches.ONE = on ? -1 : THREE.TOUCH.PAN; controls.touches.TWO = on ? THREE.TOUCH.DOLLY_PAN : THREE.TOUCH.DOLLY_ROTATE; controls.mouseButtons.LEFT = on ? -1 : THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; },
     take(f) { if (f) { const a = new Float32Array(4 * f.length); f.forEach((v, k) => { a[4 * k] = v; }); U.uTake.value.dispose?.(); U.uTake.value = field(live.nx, live.ny, a); } U.uTakeOn.value = f ? 1 : 0; need = true; },
     // strokes: [{ path, colour, wide }] soft light where the brush went; ring: a place pointed out.
     wash(strokes, rings = []) {
       const g = wash.getContext('2d'), k = wash.width / T.W; g.clearRect(0, 0, wash.width, wash.height); g.lineCap = g.lineJoin = 'round';
       for (const s of strokes) for (let n = 6; n >= 1; n--) { g.globalAlpha = s.strength ?? 0.16; g.strokeStyle = s.colour; g.lineWidth = Math.max(2, s.wide * k * n / 3); g.beginPath(); s.path.forEach(([x, y], i) => (i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k))); if (s.path.length === 1) g.lineTo(s.path[0][0] * k + 0.1, s.path[0][1] * k); g.stroke(); }
       g.globalAlpha = 0.95;
-      for (const r of rings) { g.strokeStyle = '#fffdf2'; g.lineWidth = 5; g.setLineDash([16, 12]); g.beginPath(); if (r.path.length > 1) { g.lineWidth = 5; r.path.forEach(([x, y], i) => (i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k))); } else g.arc(r.path[0][0] * k, r.path[0][1] * k, 260 * k, 0, 7); g.stroke(); g.setLineDash([]); }
+      for (const r of rings) { g.strokeStyle = '#fffdf2'; g.lineWidth = 5; g.setLineDash([16, 12]); g.beginPath(); if (r.path.length > 1) { g.lineWidth = 5; r.path.forEach(([x, y], i) => (i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k))); } else { if (r.small) { g.lineWidth = 2; g.setLineDash([]); } g.arc(r.path[0][0] * k, r.path[0][1] * k, (r.small ? 36 : 260) * k, 0, 7); } g.stroke(); g.setLineDash([]); }
       g.globalAlpha = 1; washTex.needsUpdate = true; need = true;
     },
     stats() { const ms = times.reduce((a, v) => a + v, 0) / Math.max(1, times.length); return { fps: 1000 / ms, plants: shown, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },

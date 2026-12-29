@@ -1,6 +1,6 @@
 # Regrowth: status
 
-Updated 2026-12-24.
+Updated 2026-12-29.
 
 ## Stage
 
@@ -19,8 +19,11 @@ word: "Go with recommendations, start Phase 1".
 - **Phase 2, begun:** the author played Ash to year 21 (SPEC, 2026-12-24). Built
   from it: Years, sowing results, "Ten years on", "Without you" (`src/engine/watch.js`),
   the lost-ground meter, a shorter turn's end, and a brush that runs dry after
-  4 km a turn (KILLGATE, round 11). All of it, and the
-  33-year game, is on the private page, waiting for a second play.
+  4 km a turn (KILLGATE, round 11).
+- **Down on the land** (the author, 2026-12-29: "It's too distant and removed";
+  DESIGN §9c): trees planted one at a time or by the pinch and kept as themselves,
+  growth that shows, a low camera, six more Ash plants. The whole gate is being
+  measured again on it (KILLGATE, round 13, has the 32 and 60 seed runs).
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
@@ -38,6 +41,8 @@ word: "Go with recommendations, start Phase 1".
 - **Ash leans 7 to 10 points lower at 50 m** (100 seeds; each inside the noise
   floor, all four the same way). Was 22.
 - Dust shrubland leans on chokecherry and sage (37% to 8% without both).
+- **Of the six new plants, only huckleberry and larch were tested by leaving them
+  out;** larch moved nothing. Run `npm run inert` on all six.
 - Dust savanna 0% (bur oak too slow on Dust); accepted unless the author wants
   savanna on the plains.
 - **Thin on Ash:** every rule, power and plant still changes some run (`npm run

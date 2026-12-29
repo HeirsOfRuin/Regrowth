@@ -34,7 +34,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const spent = () => page.locator('#bar .sow.spent').count();
   await page.touchscreen.tap(...spot); await page.waitForTimeout(200); check('a tap sows a patch', (await spent()) === 1);
   await page.click('[data-act="undo"]'); check('undo takes it back', (await spent()) === 0);
-  await page.mouse.move(...spot); await page.mouse.down(); for (let k = 1; k < 16; k++) await page.mouse.move(spot[0] + (k % 2 ? 110 : 0), spot[1] + 6 * k, { steps: 10 }); await page.waitForTimeout(150); await shot('2-dry');
+  await page.mouse.move(...spot); await page.mouse.down(); for (let k = 1; k < 120; k++) await page.mouse.move(spot[0] + (k % 2 ? 110 : 0), spot[1] + k / 2, { steps: 3 }); await page.waitForTimeout(150); await shot('2-dry');
   check('a long scribble runs the seed out', await page.locator('.seed i').evaluate((e) => parseFloat(e.style.width) < 1)); await page.mouse.up(); await page.waitForTimeout(200);
   await page.touchscreen.tap(...spot); await page.waitForTimeout(200); check('and then nothing more can be laid', (await page.evaluate(() => document.body.innerText)).includes('all laid')); await page.click('[data-act="undo"]'); check('until it is undone', (await spent()) === 0);
   await page.mouse.move(...spot); await page.mouse.down(); await page.mouse.move(spot[0] + 30, spot[1] + 30, { steps: 4 }); await page.mouse.move(spot[0] + 60, spot[1] + 60, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(300);
@@ -43,11 +43,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const under = async () => { const b = (await page.screenshot({ clip: { x: spot[0] + 26, y: spot[1] + 26, width: 8, height: 8 } })).toString('base64'); return page.evaluate(async (s) => { const im = new Image(); im.src = `data:image/png;base64,${s}`; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); }, b); };
   const lit = await under(); await page.click('[data-act="undo"]'); await page.waitForTimeout(300); const bare = await under(); check('the light lies where the finger went', Math.hypot(...lit.map((v, k) => v - bare[k])) > 12, `${lit} against ${bare}`);
   await page.mouse.move(...spot); await page.mouse.down(); await page.mouse.move(spot[0] + 60, spot[1] + 60, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(200);
+  // Trees, one at a time: a tap plants, a moved finger only moves the land.
+  await page.click('[data-kind="canopy"]'); await page.click('[data-plant="aspen"]'); await page.waitForTimeout(500);
+  const left = () => page.locator('.seed i').evaluate((e) => parseFloat(e.style.width)), l0 = await left(); await page.touchscreen.tap(...spot); await page.waitForTimeout(500); const l1 = await left(); check('a tap plants one tree, an eighth of the turn', Math.abs(l0 - l1 - 12.5) < 0.6, `${l0} to ${l1}`); await shot('3-tree'); await raw('tree planting');
+  await page.click('[data-as="seeds"]'); await page.touchscreen.tap(spot[0] + 50, spot[1] + 20); await page.waitForTimeout(500); await shot('3-pinch'); check('a pinch of seed takes another', Math.abs(l1 - (await left()) - 12.5) < 0.6); await page.click('[data-act="undo"]'); check('undo takes back the pinch alone', Math.abs((await left()) - l1) < 0.6);
   await page.click('[data-brush="rain"]'); await page.touchscreen.tap(...spot); await page.waitForTimeout(200); await page.click('[data-act="hold"]'); await page.waitForTimeout(200); await shot('4-rain'); await raw('rain'); check('rain is pulled and held', (await page.locator('#bar .rain.spent').count()) === 1);
   await page.click('[data-brush="call"]'); await shot('5-call'); await raw('call');
   check('ending a turn moves the clock', await advanceOnce(page)); await shot('6-report'); await raw('report');
   const held = await page.evaluate(async () => (await window.__game.ask('place', { x: 2000, y: 1500 })).plants.length >= 0); check('the worker answers', held);
   check('the save was kept', await page.evaluate(() => window.__turn.kept));
+  const mine = await page.evaluate(() => window.__game.ask('tree', { n: 0 })); check('the tree is kept as itself', /aspen/.test(mine?.name ?? '') && /You planted it in spring of year 1/.test(mine.text), mine?.stage);
+  await page.click('[data-act="menu"]'); await page.click('[data-act="mine"]'); await shot('6-mine'); await raw('your trees'); if (await page.locator('[data-mine]').count()) { await page.click('[data-mine]'); await page.waitForTimeout(600); await shot('6-tree'); await raw('a tree'); check('a tree can be visited', (await page.locator('#sheet h3').innerText()).startsWith('Quaking aspen')); }
   let n = 1; for (; n < 5; n++) if (!(await advanceOnce(page))) break;
   check('five turns played by touch', n === 5);
   const seasons = await page.evaluate(() => Object.keys(window.__game.pictures()).length); check('all four seasons were drawn', seasons === 4, `${seasons}`);
@@ -57,6 +63,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await page.click('[data-act="close"]'); await page.touchscreen.tap(...spot); await page.waitForTimeout(500); await shot('11-place'); await raw('place');
   await page.click('[data-act="compass"]');
   for (const which of ['without', 'ahead']) { await page.click(`[data-act="${which}"]`); await page.waitForSelector('.when.other', { timeout: 20000 }); await page.waitForTimeout(300); await shot(`11-${which}`); await raw(which); await page.click('#sheet .big'); check(`${which}: and back to the player's land`, (await year(page)) === now && !(await page.locator('.when.other').count())); await page.click('[data-act="compass"]'); }
+  await page.click('[data-act="whole"]'); await page.waitForTimeout(400); await shot('11-whole'); check('the whole land, and a way back down', await page.locator('[data-act="closer"]').isVisible()); await page.click('[data-act="closer"]'); await page.waitForTimeout(300);
   await page.click('[data-act="menu"]'); await shot('12-menu'); await raw('menu'); await page.click('[data-act="sure"]'); check('a new land asks first', await page.locator('[data-act="new"]').isVisible() && (await year(page)) === now); await page.click('[data-act="menu"]'); flush('playing');
   const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent && !b.disabled && (b.offsetHeight < 43 || b.offsetWidth < 43)).map((b) => b.className || b.dataset.act)); check('every button is a finger wide', !small.length, small.join(' '));
   await page.reload(); await page.waitForSelector('[data-act="resume"]', { timeout: 60000 }); check('the game is there after a reload', (await year(page)) === now, now); await page.click('[data-act="resume"]'); check('and plays on', await advanceOnce(page)); flush('reload');

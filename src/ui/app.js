@@ -20,10 +20,10 @@ worker.onerror = (e) => { for (const p of waiting.values()) p.no(new Error(e.mes
 const ask = (what, more = {}) => new Promise((ok, no) => { const id = ++ids; waiting.set(id, { ok, no }); worker.postMessage({ id, ask: what, ...more }); });
 
 // ---- state ----
-let V = null, scene = null, busy = true, open = null, brush = null, plant = null, stroke = null, pictures = {}, looking = null, aim = null, rings = [], other = null, stopNow = false, lastReport = [], canInstall = null, skip = null;
+let V = null, scene = null, busy = true, open = null, brush = null, plant = null, stroke = null, pictures = {}, looking = null, aim = null, rings = [], other = null, stopNow = false, lastReport = [], canInstall = null, skip = null, as = 'tree', kind = null, close = true;
 let acts = []; // what was painted this turn, in order: undo takes the last away
 const MAX = 6;
-const paint = () => { const p = { sow: [], rain: null, hold: false, call: null }; for (const a of acts) { if (a.sow) p.sow.push(a.sow); else if ('rain' in a) p.rain = a.rain; else if ('hold' in a) p.hold = a.hold; else if ('call' in a) p.call = a.call; } return p; };
+const paint = () => { const p = { sow: [], trees: [], rain: null, hold: false, call: null }; for (const a of acts) { if (a.sow) p.sow.push(a.sow); else if (a.tree) p.trees.push(a.tree); else if ('rain' in a) p.rain = a.rain; else if ('hold' in a) p.hold = a.hold; else if ('call' in a) p.call = a.call; } return p; };
 
 // ---- drawing the small things ----
 const ICON = {
@@ -32,12 +32,13 @@ const ICON = {
   call: '<path d="M4 9c3-1 6 1 9 5 3-4 6-6 9-5-2 1-3 3-4 6-1 2-3 4-5 6-2-2-4-4-5-6-1-3-2-5-4-6z" fill="currentColor"/>',
   years: '<path d="M4 6l8 7-8 7zM13 6l8 7-8 7z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
   undo: '<path d="M9 6L4 11l5 5M5 11h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>',
+  land: '<path d="M2 21l8-13 5 8 3-4 6 9z" fill="currentColor"/>', near: '<path d="M13 24v-7M13 2l7 15H6z" fill="currentColor" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"/>',
   x: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>', menu: '<path d="M5 8h14M5 13h14M5 18h14" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
 };
 const icon = (n) => `<svg viewBox="0 0 26 26" aria-hidden="true">${ICON[n]}</svg>`;
 // A plant, drawn small in this season's colours.
 function sketch(id) {
-  const L = LOOK[id], leaf = L.leaf, f = FORM[id], tree = (d, trunk = '#7a5a42') => `<path d="M28 44V24" stroke="${trunk}" stroke-width="4"/>${d}`, b = L.bloom, dots = (pts) => (b ? pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${b}"/>`).join('') : '');
+  const L = LOOK[id], leaf = L.leaf, f = FORM[id], tree = (d, trunk = '#7a5a42') => `<path d="M28 44V24" stroke="${trunk}" stroke-width="4"/>${d}`, b = L.bloom, dots = (pts) => (b ? pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="${b}" stroke="#0003" stroke-width=".6"/>`).join('') : '');
   const conifer = (w) => tree(`<path d="M28 2L${28 + w * 0.7} 18H${28 - w * 0.7}Z" fill="${leaf}"/><path d="M28 10L${28 + w} 34H${28 - w}Z" fill="${leaf}"/><path d="M28 2V34H${28 - w}Z" fill="#fff" opacity=".12"/>`);
   const body = f === 'pine' ? conifer(13) : f === 'spire' ? conifer(8) : f === 'fir' ? conifer(11)
     : f === 'aspen' ? tree(`<ellipse cx="28" cy="16" rx="11" ry="14" fill="${leaf}"/>`, '#d8d2c4') : f === 'broad' || f === 'oak' ? tree(`<circle cx="20" cy="18" r="10" fill="${leaf}"/><circle cx="36" cy="18" r="10" fill="${leaf}"/><circle cx="28" cy="11" r="10" fill="${leaf}"/>`)
@@ -53,6 +54,8 @@ function dial(c) { // one ring a biome, filling as the land nears the share that
 let noteT = 0;
 function say(text, ms = 3200) { const n = $('#note'); n.textContent = text; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), ms); }
 
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
 // ---- the top and the bar ----
 function drawTop() {
   const s = looking ?? V.season, p = pictures[s], w = V.weather, back = looking !== null && looking !== V.season, c = V.compass, full = Math.min(1, c.lost / c.lostMax);
@@ -60,23 +63,27 @@ function drawTop() {
   $('#top').innerHTML = `<div class="when"><h2>Year ${back ? p.year : V.year}</h2><p>${back ? `Looking back at ${SEASON[s].toLowerCase()}` : V.over ? 'The section is finished' : `${SEASON[s]}. ${esc(w.rain)}, ${esc(w.wind)}`}</p>
     <div class="year" role="group" aria-label="Seasons">${SEASON.map((n, k) => `<button data-season="${k}" aria-label="See ${n.toLowerCase()}" aria-current="${k === s}" ${pictures[k] ? '' : 'disabled'}><i class="s${k}"></i></button>`).join('')}</div>
     <div class="loss" aria-label="Ground lost"><span class="meter" style="--c:${full >= 1 ? '#a3431c' : full >= 0.5 ? '#c9781a' : '#8a8172'}"><i style="width:${100 * full}%"></i></span><small>${Math.round(100 * c.lost)}% of the ground lost${full >= 1 ? '' : `, ${Math.round(100 * c.lostMax)}% allowed`}</small></div></div>
-    <div class="corner"><button class="dial" data-act="compass" aria-label="The compass: what this land is becoming">${dial(V.compass)}</button><button class="round" data-act="menu" aria-label="Menu">${icon('menu')}</button></div>`;
+    <div class="corner"><button class="dial" data-act="compass" aria-label="The compass: what this land is becoming">${dial(V.compass)}</button><button class="round" data-act="menu" aria-label="Menu">${icon('menu')}</button><button class="round" data-act="${close ? 'whole' : 'closer'}" aria-label="${close ? 'See the whole land' : 'Come down to the land'}">${icon(close ? 'land' : 'near')}</button></div>`;
 }
 function drawBar() {
   const p = paint(), b = $('#bar'), btn = (id, name, spent) => `<button class="${id} ${brush === id ? 'on' : ''} ${spent ? 'spent' : ''}" data-brush="${id}" aria-pressed="${brush === id}">${icon(id)}<span>${name}</span></button>`;
   if (busy && !V?.over) { b.innerHTML = `<button class="watch" data-act="skip">${resting ? 'Stop here' : 'Watching the season turn'}</button>`; return; }
   if (V.over) { b.innerHTML = '<button class="watch" data-act="ending">How it ended</button>'; return; }
   if (V.trial) { b.innerHTML = '<button class="watch end" data-act="years">Watch the Trial</button>'; return; }
-  b.innerHTML = btn('sow', 'Sow', p.sow.length) + btn('rain', 'Rain', p.rain || p.hold) + btn('call', 'Call', p.call) + (acts.length ? `<button class="undo" data-act="undo">${icon('undo')}<span>Undo</span></button>` : `<button class="undo years" data-act="years" aria-label="Let years pass">${icon('years')}<span>Years</span></button>`) + '<button class="end" data-act="end">End turn</button>';
+  b.innerHTML = btn('sow', 'Plant', p.sow.length + p.trees.length) + btn('rain', 'Rain', p.rain || p.hold) + btn('call', 'Call', p.call) + (acts.length ? `<button class="undo" data-act="undo">${icon('undo')}<span>Undo</span></button>` : `<button class="undo years" data-act="years" aria-label="Let years pass">${icon('years')}<span>Years</span></button>`) + '<button class="end" data-act="end">End turn</button>';
 }
 
 // ---- the sheet ----
 const SHEETS = {
   sow() {
-    const p = paint(), n = p.sow.length, sp = V.palette.find((x) => x.id === plant);
-    return [`Sow${sp ? ` ${sp.name}` : ''}`, `<p class="hint">${!sp ? 'Pick a plant. The land that suits it will light up.' : sp.take === 0 ? `It cannot take here yet. It needs ${esc(sp.needs)}.` : n >= MAX ? 'Six strokes is all one turn can hold.' : n ? `${n > 1 ? `Your seed is shared by length across ${n} strokes. ` : ''}A year from now you will hear whether it took.` : `Tap for a patch, or drag a line. Bright ground suits it best.`}</p>
-      <div class="seed"><span>Seed left</span><span class="meter" style="--c:#3f7a3a"><i style="width:${100 * seedLeft() / V.seedReach}%"></i></span></div>
-      <div class="plants">${V.palette.map((x) => `<button class="plant" data-plant="${x.id}" aria-pressed="${x.id === plant}">${sketch(x.id)}<b>${esc(x.name[0].toUpperCase() + x.name.slice(1))}</b>${pips(x.take)}<small>${x.take === 0 ? `Needs ${esc(x.needs)}` : x.holds >= 0.01 ? `On ${Math.round(100 * x.holds)}% of the land` : x.fix ? 'Feeds the soil' : { ground: 'Ground cover', shrub: 'Shrub', canopy: 'Tree' }[x.layer]}</small></button>`).join('')}</div>`];
+    const p = paint(), n = p.sow.length + p.trees.length, sp = V.palette.find((x) => x.id === plant), full = room() <= 0, row = V.palette.filter((x) => x.layer === kind);
+    const hint = full ? 'Your hands are empty for this turn. Undo one to move it.' : SHEETS.spoke && n ? SHEETS.spoke : !sp ? 'Pick a plant. The land that suits it will light up.' : sp.take === 0 ? (sp.layer === 'canopy' && as === 'tree' ? `Few would live yet. It needs ${esc(sp.needs)}.` : `It cannot take here yet. It needs ${esc(sp.needs)}.`)
+      : sp.layer === 'canopy' ? (as === 'tree' ? 'Tap where each one should stand.' : 'Tap to scatter a small handful. A few will come up.') : 'Tap for a patch, or drag a line. Bright ground suits it best.';
+    return [sp ? cap(sp.name) : 'Plant', `<p class="hint">${hint}</p>
+      <div class="seed"><span>In your hands</span><span class="meter" style="--c:#3f7a3a"><i style="width:${100 * seedLeft() / V.seedReach}%"></i></span></div>
+      <div class="kinds" role="group" aria-label="Kinds of plant">${[['canopy', 'Trees'], ['shrub', 'Shrubs'], ['ground', 'Low plants']].map(([k, t]) => `<button data-kind="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div>
+      ${kind === 'canopy' ? `<div class="kinds how" role="group" aria-label="How to plant">${[['tree', 'One sapling'], ['seeds', 'A pinch of seed']].map(([k, t]) => `<button data-as="${k}" aria-pressed="${k === as}">${t}</button>`).join('')}</div>` : ''}
+      <div class="plants">${row.map((x) => `<button class="plant" data-plant="${x.id}" aria-pressed="${x.id === plant}">${sketch(x.id)}<b>${esc(cap(x.name))}</b>${pips(x.take)}<small>${x.take === 0 ? 'Not yet' : x.holds >= 0.01 ? `On ${Math.round(100 * x.holds)}% of the land` : x.fix ? 'Feeds the soil' : { ground: 'Ground cover', shrub: 'Shrub', canopy: 'Tree' }[x.layer]}</small></button>`).join('')}</div>`];
   },
   rain() {
     const p = paint(), g = V.season === 0;
@@ -88,7 +95,7 @@ const SHEETS = {
   },
   compass() {
     const c = V.compass, pc = (v) => `${Math.round(100 * v)}%`;
-    if (aim) { const b = c.biomes.find((x) => x.id === aim.biome), sow = aim.painted?.sow[0];
+    if (aim) { const b = c.biomes.find((x) => x.id === aim.biome), sow = aim.painted?.sow[0] ?? aim.painted?.trees[0];
       return [b.name, `<p class="hint">Holds ${pc(b.share)} of the land. It wins at ${pc(c.win)}, held through the Trial.</p><ul class="says" style="--c:${COLOUR[b.id]}">${aim.lines.length ? aim.lines.map((l) => `<li>${esc(l.text)}</li>`).join('') : '<li>Your hands are off the land now.</li>'}</ul>${sow ? '<button class="big" data-act="showme">Show me where</button>' : ''}<button class="big plain" data-act="compass">All of the compass</button>`]; }
     const ok = (t, v, bar, good) => `<div><span>${t}</span><b style="color:${good ? '#2f6b34' : '#a3431c'}">${v} <small style="font-weight:400;color:var(--soft)">${bar}</small></b></div>`;
     return ['What this land could be', `<div class="rows">${c.biomes.map((b) => `<button class="row" data-biome="${b.id}"><b>${b.name}</b><small>${b.near >= 1 ? 'Enough to win, if it lasts' : b.share < 0.01 ? (b.grows > 0.35 ? 'Not yet, but this ground would grow it' : 'Not yet. The soil must come first') : `Holds ${pc(b.share)} of the land. Wins at ${pc(c.win)}`}</small><span class="tail">What it needs</span><span class="meter" style="--c:${COLOUR[b.id]}"><i style="width:${Math.max(1, 100 * b.near)}%"></i></span></button>`).join('')}</div>
@@ -97,6 +104,11 @@ const SHEETS = {
   },
   other: () => [other.line, `<table><tr><th></th><th>Yours now</th><th>${other.which === 'without' ? 'Without you' : 'Ten years on'}</th></tr>${other.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${r.here}</td><td>${r.there}</td></tr>`).join('')}</table><button class="big" data-act="close">Back to your land</button>`],
   report: () => [`${lastReport.when}`, `<ul class="says">${lastReport.lines.length ? lastReport.lines.map((l, k) => `<li style="--c:${{ fire: '#c9481a', lost: '#7a4a34', soil: '#7a4a34', yours: '#3f7a3a', fail: '#a3431c', up: '#3f7a3a', down: '#a3431c' }[l.kind] ?? '#9a5b1f'}"><button data-line="${k}" ${l.x === undefined ? 'disabled style="opacity:1"' : ''}>${esc(l.text)}${l.lever ? `<small>${esc(l.lever)}</small>` : ''}</button></li>`).join('') : '<li>A quiet half-year. Nothing much changed.</li>'}</ul>`],
+  tree() {
+    const t = SHEETS.at;
+    return [`${cap(t.name)}, ${t.stage}`, `<p class="hint">${esc(t.text)}</p>${t.grown === undefined ? '' : `<div class="seed"><span>${t.grown >= 1 ? 'Full grown' : 'Growing'}</span><span class="meter" style="--c:#3f7a3a"><i style="width:${Math.max(3, 100 * t.grown)}%"></i></span></div>`}<div class="facts">${t.facts.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>${V.mine.length ? '<button class="big plain" data-act="mine">All your trees</button>' : ''}`];
+  },
+  mine: () => ['Your trees', V.mine.length ? `<div class="rows">${V.mine.map((r, k) => `<button class="row" data-mine="${k}"><b>${esc(cap(r.name))}</b><small>${esc(r.text)}</small><span class="tail">Go there</span></button>`).join('')}</div>` : '<p class="hint">None standing yet. Under Plant, choose Trees, then tap the land where one should stand.</p>'],
   place() {
     const p = SHEETS.at, word = (v, a) => a.find(([t]) => v < t)?.[1] ?? a.at(-1)[1], pc = (v) => (v < 0.01 ? 'none' : `${Math.round(100 * v)}%`);
     return [p.lost > 0.98 ? 'Bare rock' : p.plants[0] ? p.plants.slice(0, 2).map((x) => x.name).join(' and ').replace(/^./, (c) => c.toUpperCase()) : 'Bare ground', `<p class="hint">${p.plants.length ? p.plants.slice(0, 6).map((x) => `${esc(x.name)} ${pc(x.share)}${x.young > 0.5 * x.share ? ' (young)' : ''}`).join(', ') : 'Nothing grows here yet.'}</p>
@@ -106,7 +118,7 @@ const SHEETS = {
     const e = V.end;
     return [e.head, `<p>${esc(e.body)}</p><ul class="says">${e.bars.map((b) => `<li style="--c:${b.ok ? '#3f7a3a' : '#a3431c'}">${esc(b.text)}<small>${b.ok ? 'Enough' : 'Not enough'}: the Trial asks for ${esc(b.asks)}</small></li>`).join('')}</ul><button class="big plain" data-act="without">See it without you</button><button class="big" data-act="new">Begin another</button>`];
   },
-  menu: () => ['Menu', `<div class="rows"><button class="row" data-act="copy"><b>Copy this game as text</b><small>Paste it on another device to carry on there</small></button><button class="row" data-act="paste"><b>Open a copied game</b><small>It replaces the one you are playing</small></button><button class="row" data-act="whole"><b>See the whole land</b></button>${canInstall ? '<button class="row" data-act="install"><b>Install on this phone</b><small>Plays with no signal</small></button>' : ios && self === top ? '<div class="row"><b>Install on this phone</b><small>Tap Share, then Add to Home Screen</small></div>' : ''}<button class="row" data-act="sure"><b>Start a new land</b><small>This one will be gone</small></button></div><p class="hint" style="margin-top:10px"><span id="fps"></span></p>`],
+  menu: () => ['Menu', `<div class="rows"><button class="row" data-act="mine"><b>Your trees</b><small>${V.mine.length ? `${V.mine.reduce((s, r) => s + r.n, 0)} standing` : 'None yet'}</small></button><button class="row" data-act="copy"><b>Copy this game as text</b><small>Paste it on another device to carry on there</small></button><button class="row" data-act="paste"><b>Open a copied game</b><small>It replaces the one you are playing</small></button>${canInstall ? '<button class="row" data-act="install"><b>Install on this phone</b><small>Plays with no signal</small></button>' : ios && self === top ? '<div class="row"><b>Install on this phone</b><small>Tap Share, then Add to Home Screen</small></div>' : ''}<button class="row" data-act="sure"><b>Start a new land</b><small>This one will be gone</small></button></div><p class="hint" style="margin-top:10px"><span id="fps"></span></p>`],
   sure: () => ['Start a new land?', `<p>Year ${V.year} of this one will be gone. Copy it from the menu first if you want it back.</p><div class="pair"><button class="big plain" data-act="menu">Keep this one</button><button class="big" data-act="new">Start new</button></div>`],
   paste: () => ['Open a copied game', '<textarea id="code" rows="4" placeholder="REGR1.…" aria-label="Game code"></textarea><button class="big" data-act="opencode">Open it</button>'],
   copied: () => ['Copy this game', `<textarea id="code" rows="4" readonly aria-label="Game code">${esc(SHEETS.code)}</textarea><p class="hint">Select it all and copy it.</p>`],
@@ -125,22 +137,27 @@ function sheet(name) {
 // ---- brushes ----
 function hold(b) { // pick a brush up, or put it down
   if (looking !== null) back();
-  brush = b; aim = null; if (b !== 'sow') { plant = null; scene.take(null); }
+  brush = b; aim = null; SHEETS.spoke = null; if (b !== 'sow') { plant = null; scene.take(null); } else kind ??= V.palette[0]?.layer ?? 'ground';
   if (b === null) rings = [];
-  scene.painting(b === 'sow' || b === 'rain'); if (b === 'sow' || b === 'rain') scene.tilt(68);
+  hands(); if ((b === 'sow' || b === 'rain')) scene.lean(48);
   drawBar(); sheet(b); drawWash();
 }
-async function choose(id) { plant = id; sheet('sow'); drawBar(); const f = await ask('take', { sp: id }); if (plant === id && brush === 'sow') scene.take(f); }
+// Trees are set by a tap, so a finger can still move over the land; the rest is painted.
+const hands = () => scene.painting(brush === 'rain' || (brush === 'sow' && kind !== 'canopy'));
+async function choose(id) { plant = id; SHEETS.spoke = null; kind = V.palette.find((x) => x.id === id)?.layer ?? kind; hands(); sheet('sow'); drawBar(); const f = await ask('take', { sp: id }); if (plant === id && brush === 'sow') scene.take(f); }
 const tint = (id) => LOOK[id].bloom ?? LOOK[id].spring;
 function drawWash() {
   const p = paint(), s = [];
   if (p.rain) s.push({ path: [[p.rain.x, p.rain.y]], colour: '#3f8fc4', wide: 700, strength: 0.09 });
   for (const x of p.sow) s.push({ path: x.path, colour: tint(x.sp), wide: x.path.length > 1 ? 110 : 330, strength: 0.17 });
   if (stroke) s.push({ path: stroke.path, colour: brush === 'rain' ? '#3f8fc4' : tint(plant), wide: stroke.path.length > 1 ? 110 : 330, strength: 0.17 });
-  scene.wash(s, rings);
+  for (const t of p.trees) s.push({ path: [[t.x, t.y]], colour: '#fffdf2', wide: t.as === 'seeds' ? 40 : 14, strength: t.as === 'seeds' ? 0.05 : 0.1 });
+  scene.wash(s, rings); scene.plant(acts.flatMap((a) => a.ghosts ?? []));
 }
 // How far this turn's seed still goes, by the rule the engine sows by.
-const seedLeft = () => withinReach(paint().sow.map((x) => x.path), V.seedReach).left;
+// Each tree takes one of the turn's hands, an even share of its seed.
+const seedLeft = () => { const p = paint(), reach = V.seedReach * (1 - p.trees.length / V.hands); return reach < LEAST ? 0 : withinReach(p.sow.map((x) => x.path), reach).left; };
+const room = () => (seedLeft() < LEAST ? 0 : 1);
 const gauge = (left) => { const el = $('#sheet .seed i'); if (el) el.style.width = `${100 * left / V.seedReach}%`; };
 const fingers = new Set(); let press = null;
 function touches(dom) {
@@ -151,6 +168,7 @@ function touches(dom) {
     press = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
     if (busy || V.over || V.trial || looking !== null) return;
     if (brush === 'sow') {
+      if (kind === 'canopy') return; // set on the way up, if the finger did not move
       if (!plant) { say('Pick a plant first.'); return; }
       if (V.palette.find((p) => p.id === plant)?.take === 0) { say('It cannot take here yet.'); return; }
       if (paint().sow.length >= MAX) { say('Six strokes is all one turn can hold. Undo one to move it.'); return; }
@@ -165,7 +183,7 @@ function touches(dom) {
     const at = scene.pick(e.clientX, e.clientY), was = stroke.path.at(-1);
     if (at && Math.hypot(at[0] - was[0], at[1] - was[1]) > 70 && stroke.path.length < 90 && !stroke.dry) {
       stroke.path.push(at);
-      const { kept, left } = withinReach([...paint().sow.map((x) => x.path), stroke.path], V.seedReach); stroke.path = kept.at(-1);
+      const now = paint(), { kept, left } = withinReach([...now.sow.map((x) => x.path), stroke.path], V.seedReach * (1 - now.trees.length / V.hands)); stroke.path = kept.at(-1);
       if (left < LEAST) { stroke.dry = true; say('The seed has run out.'); }
       gauge(left); drawWash();
     }
@@ -174,25 +192,37 @@ function touches(dom) {
     if (!fingers.delete(e.pointerId)) return;
     const p = press; press = null;
     if (e.type === 'pointercancel') { stroke = null; drawWash(); return; }
-    if (stroke) { acts.push({ sow: { sp: plant, path: stroke.path.map(([x, y]) => [Math.round(x), Math.round(y)]) } }); stroke = null; rings = []; painted(); return; }
+    if (stroke) { SHEETS.spoke = null; acts.push({ sow: { sp: plant, path: stroke.path.map(([x, y]) => [Math.round(x), Math.round(y)]) } }); stroke = null; rings = []; painted(); return; }
     if (!p || p.moved || performance.now() - p.t > 600) return;
-    if (brush === 'rain' && !busy) { const at = scene.pick(e.clientX, e.clientY); if (at) { acts.push({ rain: { x: Math.round(at[0]), y: Math.round(at[1]) } }); painted(); } } else if (!brush && !busy && looking === null) { const at = scene.pick(e.clientX, e.clientY); if (at) { SHEETS.at = await ask('place', { x: at[0], y: at[1] }); aim = null; rings = []; sheet('place'); } else if (open) sheet(null); }
+    if (brush === 'sow' && kind === 'canopy' && !busy && !V.over && !V.trial) { await setTree(e.clientX, e.clientY); return; }
+    if (brush === 'rain' && !busy) { const at = scene.pick(e.clientX, e.clientY); if (at) { acts.push({ rain: { x: Math.round(at[0]), y: Math.round(at[1]) } }); painted(); } } else if (!brush && !busy && looking === null) { const n = scene.pickTree(e.clientX, e.clientY); if (n !== null) { await visit(n); return; } const at = scene.pick(e.clientX, e.clientY); if (at) { SHEETS.at = await ask('place', { x: at[0], y: at[1] }); aim = null; rings = []; sheet('place'); } else if (open) sheet(null); }
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
+// One tree, or a pinch of seed, where the finger was. It stands there at once.
+async function setTree(cx, cy) {
+  if (!plant || V.palette.find((x) => x.id === plant)?.layer !== 'canopy') { say('Pick a tree first.'); return; }
+  if (seedLeft() < V.seedReach / V.hands - LEAST) { say('Your hands are empty for this turn. Undo one to move it.'); return; }
+  if (as === 'seeds' && V.palette.find((x) => x.id === plant).take === 0) { say('Its seed cannot take here yet. A sapling might.'); return; }
+  const at = scene.pick(cx, cy); if (!at) return;
+  const tree = { sp: plant, x: Math.round(at[0]), y: Math.round(at[1]), as }, act = { tree, ghosts: [] }; acts.push(act); painted();
+  const s = await ask('spot', { n: paint().trees.length - 1, tree }); if (!acts.includes(act)) return;
+  act.ghosts = s.ghosts; SHEETS.spoke = esc(s.text); painted();
+}
+async function visit(n) { const t = await ask('tree', { n }); if (!t) return; SHEETS.at = t; aim = null; rings = [{ path: [[t.x, t.y]], small: true }]; drawWash(); sheet('tree'); }
 function painted() { drawWash(); drawBar(); if (open) sheet(open); }
 
 // ---- a turn ----
 const wait = (ms) => new Promise((ok) => { const t = setTimeout(ok, still ? Math.min(ms, 60) : ms); skip = () => { clearTimeout(t); ok(); }; });
 function see(p, o) { pictures[p.season] = p; looking = null; scene.show(p, o); }
-function back() { looking = null; other = null; scene.show(pictures[V.season], { dissolve: 500 }); drawTop(); }
+function back() { looking = null; if (other?.close) { close = true; scene.near(...scene.middle()); } other = null; scene.show(pictures[V.season], { dissolve: 500 }); drawTop(); }
 async function endTurn() {
   if (busy || V.over) return;
   if (looking !== null) back();
   busy = true; brush = null; plant = null; aim = null; rings = []; scene.take(null); scene.painting(false); sheet(null); app.classList.add('passing'); drawBar();
   const sent = paint(); let a;
   try { a = await ask('turn', { paint: sent }); } catch (e) { busy = false; app.classList.remove('passing'); drawBar(); say(`That turn did not run: ${e.message}. Try it again.`, 6000); return; } finally { skip = null; }
-  acts = []; scene.wash([]);
+  acts = []; scene.wash([]); scene.plant([]);
   const half = a.mid.season;
   // The season that passes: summer, or winter. Then the one beginning.
   V = { ...a.view, season: half, seasonName: SEASON[half] }; pictures[half] = a.mid; looking = null; scene.show(a.mid, { dissolve: V.year <= 2 ? 1100 : 600 }); drawTop();
@@ -232,13 +262,14 @@ async function years() {
 }
 async function seeOther(which) {
   say('Working it out…', 20000);
-  try { const o = await ask('other', { which }); say('', 0); other = { ...o, which }; looking = 'other'; scene.wash([]); scene.frame(); scene.show(o.picture, { dissolve: 700 }); drawTop(); sheet('other'); } catch (e) { say(`That could not be worked out: ${e.message}.`, 5000); }
+  try { const o = await ask('other', { which }); say('', 0); other = { ...o, which, close }; looking = 'other'; close = false; scene.wash([]); scene.whole(); scene.show(o.picture, { dissolve: 700 }); drawTop(); sheet('other'); } catch (e) { say(`That could not be worked out: ${e.message}.`, 5000); }
 }
 
 // ---- starting ----
 function enter(d) { // a world the page has not drawn yet
-  V = d.view; pictures = {}; acts = []; brush = plant = aim = null; rings = []; lastReport = { when: 'Now', lines: [] };
+  V = d.view; pictures = {}; acts = []; kind = null; close = true; scene.plant([]); brush = plant = aim = null; rings = []; lastReport = { when: 'Now', lines: [] };
   scene.setTerrain(d); see(d.rest, { dissolve: 0 }); scene.wash([]); scene.take(null); scene.painting(false); drawTop(); busy = false; drawBar(); sheet(null);
+  if (!app.classList.contains('titled')) scene.near(...V.home);
 }
 async function begin() {
   busy = true; const d = await ask('begin', { seed: 1 + Math.floor(Math.random() * 1e6) });
@@ -247,15 +278,16 @@ async function begin() {
 }
 const DO = {
   begin, new: begin, end: endTurn, years, ahead: () => seeOther('ahead'), without: () => seeOther('without'), skip: () => { stopNow = true; skip?.(); }, close: () => { if (other) { back(); sheet(null); } else if (brush) hold(null); else { aim = null; rings = []; drawWash(); sheet(null); } },
-  resume() { app.classList.remove('titled'); $('#title').style.display = 'none'; if (V.over) sheet('ending'); },
+  resume() { app.classList.remove('titled'); $('#title').style.display = 'none'; scene.near(...V.home); if (V.over) sheet('ending'); },
   resumesure() { DO.resume(); sheet('sure'); },
-  undo() { acts.pop(); painted(); }, compass() { if (brush) hold(null); aim = null; sheet('compass'); }, menu() { if (brush) hold(null); sheet('menu'); }, ending: () => sheet('ending'),
+  mine() { if (brush) hold(null); sheet('mine'); }, undo() { SHEETS.spoke = null; acts.pop(); painted(); }, compass() { if (brush) hold(null); aim = null; sheet('compass'); }, menu() { if (brush) hold(null); sheet('menu'); }, ending: () => sheet('ending'),
   hold() { acts.push({ hold: !paint().hold }); painted(); },
-  async showme() { const s = aim.painted.sow[0], [x, y] = s.path.length > 1 ? s.path[0].map((v, i) => (v + s.path[1][i]) / 2) : s.path[0]; hold('sow'); rings = [{ path: s.path }]; await choose(s.sp); drawWash(); scene.lookAt(x, y, 2600); },
+  async showme() { const t = aim.painted.trees[0]; if (t) { const l = aim.painted.trees; hold('sow'); as = l.some((o) => o.as === 'seeds') ? 'seeds' : 'tree'; rings = l.map((o) => ({ path: [[o.x, o.y]], small: true })); await choose(t.sp); drawWash(); scene.near(t.x, t.y, 1300, 48); return; }
+    const s = aim.painted.sow[0], [x, y] = s.path.length > 1 ? s.path[0].map((v, i) => (v + s.path[1][i]) / 2) : s.path[0]; hold('sow'); rings = [{ path: s.path }]; await choose(s.sp); drawWash(); scene.near(x, y, 1500, 48); },
   async copy() { const t = await ask('text'); try { await navigator.clipboard.writeText(t); say('Copied.'); } catch { SHEETS.code = t; sheet('copied'); } },
   paste: () => sheet('paste'), sure: () => sheet('sure'),
   async opencode() { const t = $('#code').value; try { say('Playing it back…', 20000); enter(await ask('code', { text: t })); say('Opened.'); } catch (e) { say(`That did not open: ${e.message}.`, 5000); } },
-  whole() { sheet(null); scene.frame(); }, install() { canInstall?.(); },
+  whole() { close = false; drawTop(); scene.whole(); }, closer() { close = true; drawTop(); scene.near(...scene.middle()); }, install() { canInstall?.(); },
 };
 addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -264,7 +296,8 @@ addEventListener('click', async (e) => {
   if (busy) return;
   if (d.brush) hold(brush === d.brush ? null : d.brush);
   else if (d.plant) choose(d.plant);
-  else if (d.call) { acts.push({ call: paint().call === d.call ? null : d.call }); painted(); } else if (d.biome) { aim = await ask('advise', { biome: d.biome }); sheet('compass'); } else if (d.line) { const l = lastReport.lines[+d.line]; if (l.x !== undefined) scene.lookAt(l.x, l.y); } else if (d.season) { const s = +d.season; if (s === V.season) { if (looking !== null) back(); } else if (pictures[s]) { if (brush) hold(null); sheet(null); looking = s; scene.show(pictures[s], { dissolve: 500 }); drawTop(); } }
+  else if (d.kind) { kind = d.kind; plant = null; SHEETS.spoke = null; scene.take(null); hands(); sheet('sow'); $('#sheet .plants').scrollLeft = 0; } else if (d.as) { as = d.as; SHEETS.spoke = null; sheet('sow'); } else if (d.mine) { const r = V.mine[+d.mine]; close = true; drawTop(); scene.near(r.x, r.y, 420, 22); await visit(r.best); }
+  else if (d.call) { acts.push({ call: paint().call === d.call ? null : d.call }); painted(); } else if (d.biome) { aim = await ask('advise', { biome: d.biome }); sheet('compass'); } else if (d.line) { const l = lastReport.lines[+d.line]; if (l.x !== undefined) { close = true; drawTop(); scene.near(l.x, l.y); } } else if (d.season) { const s = +d.season; if (s === V.season) { if (looking !== null) back(); } else if (pictures[s]) { if (brush) hold(null); sheet(null); looking = s; scene.show(pictures[s], { dissolve: 500 }); drawTop(); } }
 });
 
 let ios = false;

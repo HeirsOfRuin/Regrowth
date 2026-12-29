@@ -6,6 +6,7 @@ import { createWorld, play, playTurn, digest, toOrders, advise, sownShare, withi
 import { POLICIES } from '../sim/policies.js';
 
 const paint = (act) => act && {
+  trees: act.trees ?? [],
   sow: act.seed ? [{ sp: act.seed.sp, path: act.seed.x1 !== undefined ? [[act.seed.x1, act.seed.y1], [act.seed.x2, act.seed.y2]] : [[act.seed.x, act.seed.y]] }] : [],
   rain: act.rain?.k ? { x: act.rain.x, y: act.rain.y } : null, hold: !!act.rain?.hold, call: act.call?.a ?? null };
 

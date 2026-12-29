@@ -9,6 +9,7 @@ import { rainfall, runoff, waterTable, moisture } from './water.js';
 import { shelter, erode, buildSoil } from './soil.js';
 import { forageField, stepAnimals } from './animals.js';
 import { sow, growPlants, spreadSeed } from './life.js';
+import { plantTrees } from './planting.js';
 import { fireSeason } from './fire.js';
 import { judge } from './judge.js';
 import { createWorld } from './world.js';
@@ -32,6 +33,7 @@ export function step(w, act) {
   const forageAt = forageField(w);
   stepAnimals(w, act, landMean(w, forageAt));
   sow(w, now);
+  plantTrees(w, now);
   growPlants(w, now, forageAt);
   spreadSeed(w, now);
   buildSoil(w, now);
@@ -66,6 +68,7 @@ export function digest(w) {
   for (const id of Object.keys(w.young)) parts.push(Array.from(w.young[id], (v) => v.toFixed(6)).join(','));
   for (const f of ['soil', 'gone', 'st', 'nit', 'fungi', 'fuel', 'wt']) parts.push(Array.from(w[f], (v) => v.toFixed(6)).join(','));
   parts.push(JSON.stringify(w.animals, (k, v) => (typeof v === 'number' ? +v.toFixed(6) : v)));
+  if (w.trees.length) parts.push(w.trees.map((t) => `${t.sp} ${t.x.toFixed(1)} ${t.y.toFixed(1)} ${t.g.toFixed(4)} ${t.dead ?? ''}`).join(','));
   return parts.join('|');
 }
 

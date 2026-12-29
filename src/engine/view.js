@@ -3,12 +3,14 @@
 import { SPECIES } from '../data/species.js';
 import { BIOME, SEASONS } from '../data/tuning.js';
 import { clamp } from './num.js';
-import { landMean } from './land.js';
+import { landMean, isLost } from './land.js';
 import { climateFit, suitability } from './life.js';
 import { indices, membership } from './judge.js';
 import { habitat, forageField } from './animals.js';
 import { inTrial, preview, trialWindow, yearWeather } from './weather.js';
-import { PLANTABLE, aimed, within } from './plans.js';
+import { PLANTABLE, aimed, within, frontPoint } from './plans.js';
+import { HANDS, cellOf, grown } from './trees.js';
+import { spots, lives } from './planting.js';
 import { animalName, whereIs } from './report.js';
 
 export const BIOME_NAME = { prairie: 'Prairie', savanna: 'Savanna', forest: 'Forest', shrubland: 'Shrubland' };
@@ -19,6 +21,33 @@ function weather(w) {
   const p = preview(w), yw = yearWeather(w), cl = w.sec.climate, share = p.rain / cl.rain[w.season];
   const rain = share < 0.6 ? 'Drought' : share < 0.85 ? 'Dry' : share > 1.2 ? 'Very wet' : share > 1.08 ? 'Wet' : 'Usual rain';
   return { rain, rainShare: share, drought: p.drought, wind: yw.windMult > 1.12 ? 'strong wind' : yw.windMult < 0.88 ? 'light wind' : 'usual wind', windShare: yw.windMult };
+}
+
+// ---- the trees the player planted, one by one ----
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], num = (n) => COUNT[n] ?? `${n}`;
+export const stageOf = (t) => (t.dead !== undefined ? 'dead' : t.g < 0.12 ? 'seedling' : t.g < 0.45 ? 'sapling' : t.g < 1 ? 'young tree' : 'grown tree');
+const DIED = { took: 'It never rooted.', thirst: 'It died of thirst.', drowned: 'Its roots drowned.', shade: 'The trees over it took its light.', eaten: 'It was eaten.', ground: 'The ground went from under it.', fire: 'It burned.' };
+const years = (q) => (q < 4 ? 'under a year' : q < 8 ? 'a year' : `${Math.floor(q / 4)} years`);
+// How tall it truly is, in metres (it is drawn larger than life).
+const tall = (t) => { const m = SPECIES[t.sp].height * Math.min(1.1, t.g) ** 1.2; return m < 0.95 ? `${Math.max(5, Math.round(m * 20) * 5)} cm` : `${m < 3 ? m.toFixed(1) : Math.round(m)} m`; };
+export function tree(w, n) {
+  const t = w.trees[n]; if (!t) return null;
+  const k = cellOf(w, t.x, t.y), p = SPECIES[t.sp], su = suitability(w, t.sp, k), planted = `${t.as === 'seeds' ? 'From seed you scattered' : 'You planted it'} in ${SEASONS[t.t % 4].toLowerCase()} of year ${1 + Math.floor(t.t / 4)}.`;
+  if (t.dead !== undefined) return { x: t.x, y: t.y, name: p.name, stage: 'dead', text: `${planted} ${DIED[t.why]}`, facts: [['Lived', years(t.dead - t.t)], ['Grew to', tall(t)]] };
+  const well = su.grow > 0.6 ? 'thriving' : su.grow > 0.3 ? 'growing' : su.grow > 0.12 ? 'slow' : 'struggling';
+  return { x: t.x, y: t.y, name: p.name, stage: stageOf(t), text: `${planted} ${grown(t) ? 'It is full grown, and seeds the land round it.' : su.grow <= 0.12 ? `It is struggling here. It would do better with ${shortOf(w, t.sp, k)}.` : su.grow <= 0.3 ? 'It grows slowly on this ground.' : 'This ground suits it.'}`,
+    grown: Math.min(1, t.g), facts: [['Age', years(w.t - t.t)], ['Height', tall(t)], ['Doing', well], ['Grown at', `${Math.round(p.height)} m`]] };
+}
+// All of them, by kind: how many stand, and the best grown to go and see.
+function mine(w) {
+  const by = new Map();
+  w.trees.forEach((t, n) => { if (t.dead !== undefined) return; const r = by.get(t.sp) ?? { sp: t.sp, name: SPECIES[t.sp].name, n: 0, grown: 0, best: n }; r.n++; if (grown(t)) r.grown++; if (t.g > w.trees[r.best].g) r.best = n; by.set(t.sp, r); });
+  return [...by.values()].map((r) => { const t = w.trees[r.best]; return { ...r, x: t.x, y: t.y, text: `${cap(num(r.n))} standing, ${r.grown ? `${num(r.grown)} full grown` : 'none full grown yet'}. The tallest is ${tall(t)}.` }; }).sort((a, b) => b.n - a.n);
+}
+// What a planting would do at a place, said as it is made; and where each comes up.
+export function spot(w, n, o) {
+  const k = cellOf(w, o.x, o.y), est = isLost(w, k) ? 0 : suitability(w, o.sp, k).est, c = lives(est, o.as), good = est > 0.3, name = SPECIES[o.sp].name;
+  return { at: spots(w, n, o), est, text: isLost(w, k) ? 'That is bare rock. Nothing will root there.' : good ? `Good ground for ${name}.` : est > 0.08 ? `${cap(name)} may take here. Some will not.` : `Hard ground for ${name}: ${o.as === 'seeds' ? 'seed will hardly take' : 'it will struggle'} without ${shortOf(w, o.sp, k)}.`, chance: c };
 }
 
 // The compass: each biome in this section's reach, how near it is to the share
@@ -72,13 +101,16 @@ function animals(w) {
     only: id === 'brd' || id === 'prd' }));
 }
 
+// Where to stand: by the player's youngest living tree, or where growth is thickest.
+function home(w) { const t = w.trees.findLast((a) => a.dead === undefined); if (t) return [t.x, t.y]; const p = frontPoint(w); return [p.x, p.y]; }
+
 export function view(w) {
   const x = indices(w), trial = inTrial(w);
   return {
     section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t, fires: w.fires, seedReach: w.T.seedReach,
     half: w.season === 0 ? 'the growing half' : 'the resting half',
     weather: weather(w), trial, trialWindow: trialWindow(w), over: w.over, result: w.result, end: w.over ? verdict(w) : null,
-    compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover,
+    compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover, mine: mine(w), hands: HANDS, home: home(w),
   };
 }
 
@@ -92,8 +124,11 @@ const NEED = {
 export function advise(w, biome) {
   const act = aimed(biome)(w), lines = [];
   if (inTrial(w) || w.over) return { biome, lines: [], painted: null };
-  const sd = act.seed, painted = { sow: [], rain: null, hold: false, call: null };
-  if (sd) {
+  const sd = act.seed, painted = { sow: [], trees: act.trees ?? [], rain: null, hold: false, call: null };
+  if (act.trees?.length) {
+    const o = act.trees[0], seeds = act.trees.some((t) => t.as === 'seeds'), at = new Float64Array(w.N); at[cellOf(w, o.x, o.y)] = 1;
+    lines.push({ power: 'sow', sp: o.sp, text: `${seeds ? 'Scatter' : 'Plant'} ${SPECIES[o.sp].name} in ${whereIs(w, at).text}. ${NEED[act.why] ?? ''}`.trim() });
+  } else if (sd) {
     const p = SPECIES[sd.sp], path = sd.x1 !== undefined ? [[sd.x1, sd.y1], [sd.x2, sd.y2]] : [[sd.x, sd.y]];
     const at = new Float64Array(w.N); for (let k = 0; k < w.N; k++) at[k] = Math.exp(-((w.X[k] - path[0][0]) ** 2 + (w.Y[k] - (path.length > 1 ? (path[0][1] + path[1][1]) / 2 : path[0][1])) ** 2) / 2e4);
     painted.sow.push({ sp: sd.sp, path });

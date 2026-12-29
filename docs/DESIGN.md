@@ -321,6 +321,32 @@ as the gate's play does.
   the page through to the ending, the installed build offline, and the page with
   motion on, side by side.
 
+## 9c. Down on the land (2026-12-29)
+
+The author, on the 33-year game: "It's too distant and removed I think".
+
+- **Trees are kept as themselves** (`src/engine/trees.js`, `planting.js`). A tap
+  plants a sapling or scatters a pinch of seed (six seedlings). In the rules a
+  sapling is young cover and a pinch is seed in the bank, so nature and the player
+  share one set of rules. Beside that each is remembered (place, date, growth) and
+  shares the fate of its kind on its ground. The land's numbers do not read the
+  list; it only says which tree lived.
+- **A sapling or a pinch:** a sapling roots where seed cannot yet, and more surely.
+  A pinch covers more ground where seed takes (KILLGATE, round 13).
+- **It stands at once.** The sapling is drawn the moment the land is tapped, with a
+  line on how good the ground is. A tapped tree tells its age, height and how it
+  does; "Your trees" in the menu goes to each kind. The report says which took,
+  which died and of what, and which are full grown. A dead one stands bare a year.
+- **Growth shows.** Every plant comes up small where its cover first reaches and
+  grows as the stand thickens; trees are drawn by how much of their stand is grown.
+  Until now each came up near full size.
+- **The camera** opens 850 m from the ground at a low angle, not over the whole
+  4 km. One finger moves over the land, two turn and zoom (one turned it before).
+- **Six more Ash plants:** pearly everlasting, sword fern, huckleberry,
+  mountain-ash, western larch, western redcedar. From memory, unchecked.
+- **Saves are version 3** (the planted trees). Old games and codes open and play
+  as they did, painted tree strokes included.
+
 ## 11. Questions for the author (answered 2026-12-23: every default)
 
 | # | Question | Default |

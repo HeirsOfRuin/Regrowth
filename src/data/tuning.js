@@ -16,6 +16,12 @@ export const DEFAULT_TUNING = {
   // Power sizes. handSeed is per turn; seedReach is how many metres of line it
   // stretches to (0: no limit).
   rainPullMax: 0.5, handSeed: 90000, seedReach: 4000, birdSigma: 220, handSigma: 200, holdMax: 0.3,
+  // A sapling planted by hand (trees.js): the young crown it brings, in m2 (a drawn
+  // tree stands for a clump, as every drawn plant does), and how well seed must take
+  // before a plan scatters a pinch of seed there instead. A pinch falls pinchSigma
+  // wide; groveGap is how far apart a plan sets the eight things a turn can hold.
+  pinchSigma: 80, groveGap: 200,
+  saplingArea: 2500, seedOver: 0.08,
   // Calibration.
   kw: 0.006, ka: 0.2, lostAt: 2, bedrockShare: 0.25,
   // The share of what running water takes that comes out of gullies cut to rock,

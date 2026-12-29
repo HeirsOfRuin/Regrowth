@@ -38,6 +38,26 @@ export function sownReport(w, sown) {
   return due.length === 1 ? [line(due[0])] : [line(due[0]), line(due.at(-1))];
 }
 
+// What became of the player's own trees since time t0: which took, which died and
+// of what, which are grown.
+const OF = { took: 'never rooted', thirst: 'died of thirst', drowned: 'drowned', shade: 'died in the shade of others', eaten: 'were eaten', ground: 'lost their ground', fire: 'burned' };
+const HELP = { took: 'Bright ground, when you hold the plant, is where it roots.', thirst: 'Rain painted there, or held for summer, carries young trees through.', drowned: 'Alder and willow stand in wet ground.', shade: 'Give young trees open sky.', eaten: 'Wolves keep the grazers moving.', ground: 'Low plants first, to hold the slope.', fire: 'Grown trees stand fire better than young ones.' };
+export function treeReport(w, t0) {
+  const out = [], groups = (list) => { const m = new Map(); for (const t of list) m.set(t.sp, [...(m.get(t.sp) ?? []), t]); return [...m]; }, name = (sp, n) => `${n} ${SPECIES[sp].name}`;
+  for (const [sp, l] of groups(w.trees.filter((t) => t.up >= t0 && t.dead === undefined))) { const t = l[0]; out.push({ kind: 'yours', weight: 9, sp, text: l.length > 1 ? `${name(sp, l.length)} you planted are full grown.` : `The ${SPECIES[sp].name} you planted in year ${1 + Math.floor(t.t / 4)} is full grown.`, lever: 'It seeds the land round it now.', x: t.x, y: t.y }); }
+  for (const [sp, l] of groups(w.trees.filter((t) => t.dead >= t0 && t.t < t0))) {
+    const c = {}; for (const t of l) c[t.why] = (c[t.why] ?? 0) + 1;
+    const why = Object.keys(c).reduce((a, b) => (c[b] > c[a] ? b : a)), left = w.trees.filter((t) => t.sp === sp && t.dead === undefined).length;
+    out.push({ kind: left ? 'down' : 'fail', weight: 4 + l.length / 4, sp, text: l.length > 1 ? `${name(sp, l.length)} you planted ${OF[why]}. ${left ? `${left} still stand${left > 1 ? '' : 's'}.` : 'None are left.'}` : `A ${SPECIES[sp].name} you planted ${OF[why].replace('were', 'was').replace('their', 'its')}.${left ? ` ${left} still stand${left > 1 ? '' : 's'}.` : ''}`, lever: HELP[why], x: l[0].x, y: l[0].y });
+  }
+  // The ones just planted: one line a kind, how many took.
+  for (const [sp, l] of groups(w.trees.filter((t) => t.t === t0))) {
+    const up = l.filter((t) => t.dead === undefined), n = SPECIES[sp].name, at = up[0] ?? l[0];
+    out.push({ kind: up.length ? 'yours' : 'fail', weight: 6, sp, text: !up.length ? `${l.length > 1 ? `None of your ${n}` : `Your ${n} did not`} ${l.length > 1 ? 'took root' : 'take root'}.` : l.length === 1 ? `Your ${n} took root.` : up.length === l.length ? `All ${l.length} of your ${n} took root.` : `${up.length} of your ${l.length} ${n} took root.`, lever: up.length > l.length / 2 ? null : HELP.took, x: at.x, y: at.y });
+  }
+  return out.sort((a, b) => b.weight - a.weight).slice(0, 3);
+}
+
 // ---- may I look away? ----
 // What has changed between two views that a player would want to come back for.
 // Orders up to year 20 decide a section and later ones hardly do (KILLGATE, round

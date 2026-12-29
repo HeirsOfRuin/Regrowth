@@ -2,8 +2,8 @@
 // out what the screen shows and draws. The page sends what the player painted and
 // asks questions; it computes no rule. Every question carries an id and gets one
 // answer, or an error in words.
-import { createWorld, playTurn, toOrders, view, advise, report, mark, place, takeField, pack, unpack, toText, fromText, inTrial, markSown, sownReport, news, without, ahead, against } from '../engine/index.js';
-import { buildTerrain, buildPlaces, noiseTile, picture, buffersOf } from './draw.js';
+import { createWorld, playTurn, toOrders, view, advise, report, mark, place, takeField, pack, unpack, toText, fromText, inTrial, markSown, sownReport, treeReport, tree, spot, news, without, ahead, against } from '../engine/index.js';
+import { buildTerrain, buildPlaces, noiseTile, picture, buffersOf, ghost as sapling } from './draw.js';
 import { readSave, writeSave } from './store.js';
 
 let w = null, painted = [], terrain = null, places = null;
@@ -19,7 +19,7 @@ function keepUp() { clearTimeout(idle); idle = setTimeout(() => { if (!w || (gho
 // What the turns since mark `from` amount to: how sowings did, then the land.
 function said(from) {
   const m = marks[from] ?? marks.at(-1), year = marks.slice(from).find((x) => w.t - x.t >= 4 && (w.t - x.t) % 4 === 0) ?? marks.findLast((x) => w.t - x.t === 4) ?? m;
-  return [...took.splice(0), ...report(w, m, year)].slice(0, 3);
+  return [...took.splice(0), ...treeReport(w, m.t), ...report(w, m, year)].slice(0, 3);
 }
 const took = [];
 
@@ -65,6 +65,8 @@ const ASK = {
     const g = which === 'without' ? (ghost = without(w, ghost)) : ahead(w), o = view(g), pic = picture(g, g.season, terrain, places);
     return [{ picture: pic, ...against(view(w), o, which) }, buffersOf(pic)];
   },
+  spot: ({ n, tree: o }) => { const s = spot(w, n, o); return [{ ...s, ghosts: sapling(o, s.at, w.season) }]; },
+  tree: ({ n }) => [tree(w, n)],
   place: ({ x, y }) => [place(w, x, y)],
   take: ({ sp }) => { const f = takeField(w, sp); return [f, [f.buffer]]; },
   advise: ({ biome }) => [advise(w, biome)],

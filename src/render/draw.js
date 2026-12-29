@@ -15,7 +15,7 @@
 // points, passes the point's own threshold; so a stand fills in as it grows and
 // nothing flickers from turn to turn.
 import { SPECIES } from '../data/species.js';
-import { wetlandCover, logged } from '../engine/index.js';
+import { wetlandCover, logged, grown } from '../engine/index.js';
 import { LOOK, colourIn, SOIL, GROUND, FORM, SIZE, FORMS, BARE, SPACING, BIG } from './look.js';
 
 const IDS = Object.keys(SPECIES), LAYERS = ['canopy', 'shrub', 'ground'];
@@ -161,24 +161,28 @@ function groundFields(w, season, snow) {
 
 // Instance buffers by form, nine numbers each: x, height, y, turn, radius, height
 // of the plant, colour.
-function plants(w, season, snow, places) {
+function plants(w, season, snow, places, terrain) {
   const acc = Object.fromEntries(FORMS.map((f) => [f, []])), flowers = [], { nx, ny, dx } = w;
   const read = (f, i, u, v) => { const a = f[i] + (f[i + 1] - f[i]) * u, b = f[i + nx] + (f[i + nx + 1] - f[i + nx]) * u; return a + (b - a) * v; };
   for (const layer of LAYERS) {
     const C = places[layer], ids = BY_LAYER[layer].filter((id) => w.cover[id].some((v) => v > 1e-3)), low = layer === 'ground';
+    const young = layer === 'canopy' ? ids.map((id) => w.young[id]) : null;
     const cov = ids.map((id) => w.cover[id].map((v, i) => v * (1 - w.gone[i]))), here = new Float32Array(ids.length);
     for (let k = 0; k < C.n; k++) {
       const fx = Math.min(nx - 1.001, Math.max(0, C.x[k] / dx - 0.5)), fy = Math.min(ny - 1.001, Math.max(0, C.y[k] / dx - 0.5)), ix = Math.floor(fx), iy = Math.floor(fy), at = iy * nx + ix, fu = fx - ix, fv = fy - iy;
-      let tot = 0;
+      let tot = 0, full = 0;
       for (let q = 0; q < ids.length; q++) { const c = Math.max(0, read(cov[q], at, fu, fv)); here[q] = c; tot += c; }
-      if (tot <= 0.003 || C.u[k] > 1 - Math.exp(-2.4 * Math.min(1, tot))) continue;
+      if (tot <= 0.003 || C.u[k] > (full = 1 - Math.exp(-2.4 * Math.min(1, tot)))) continue;
       const white = season === 3 || season === 0 ? read(snow, at, fu, fv) : 0;
       if (low && hash(k, 91) < 0.75 * white) continue; // low plants lie under the snow
       let pick = C.v[k] * tot, q = 0;
       while (q < ids.length - 1 && pick > here[q]) { pick -= here[q]; q++; }
       const id = ids[q], L = LOOK[id], base = FORM[id], sz = SIZE[base], bare = season === 3 && !L.ever && BARE[base], form = bare || base;
-      // Size follows how full the stand is; low plants stand short in spring and lie down in winter; new leaf is small.
-      let g = Math.min(1, 0.55 + 0.6 * tot) * C.s[k] * BIG;
+      // A plant comes up small where the cover first reaches it and grows as the stand
+      // thickens past it; a tree is as grown as its stand is, some ahead and some behind.
+      // (Until 2026-12-29 every plant came up near full size, and growth could not be seen.)
+      let g = (0.3 + 0.7 * Math.min(1, (full - C.u[k]) / 0.22)) * C.s[k] * BIG * (L.size ?? 1);
+      if (young) { const c = Math.max(1e-6, w.cover[id][at]), old = 1 - Math.min(1, read(young[q], at, fu, fv) / Math.max(1e-6, read(w.cover[id], at, fu, fv))); g = C.s[k] * BIG * (L.size ?? 1) * treeSize(old > hash(k, 95) ? 0.75 + 0.35 * Math.min(1, 2 * c) : 0.1 + 0.6 * Math.min(1, old + 0.5 * hash(k, 96))); }
       if (low) g *= [0.8, 1, 0.95, 0.62][season]; else if (season === 0 && !L.ever) g *= 0.92;
       const shape = 0.82 + 0.36 * hash(k, 81), tone = 0.9 + 0.2 * hash(k, 71);
       let col = hex(colourIn(id, season));
@@ -186,14 +190,40 @@ function plants(w, season, snow, places) {
       if (season === 2 && !L.ever) { const s = hex(L.leaf), t = Math.min(1, 0.45 + 0.9 * hash(k, 72)); col = col.map((v, i) => lerp(s[i], v, t)); }
       acc[form].push(C.x[k], C.z[k], C.y[k], C.rot[k], sz.r * g * shape * (low ? 1.5 : 1), sz.h * g * (low ? 1.25 : 1), col[0] * tone, col[1] * tone, col[2] * tone);
       if (L.bloom && L.bloomS === season) {
-        const b = hex(L.bloom), many = low ? 1 : 3;
-        for (let m = 0; m < many; m++) { const a = C.rot[k] + 2.1 * m, off = low ? 0 : 0.62 * sz.r * g; flowers.push(C.x[k] + off * Math.cos(a), C.z[k] + sz.h * g * (low ? 1.2 : 0.72 + 0.1 * m), C.y[k] + off * Math.sin(a), 0, sz.r * g * (low ? 0.62 : 0.34), sz.r * g * (low ? 0.8 : 0.26), b[0], b[1], b[2]); }
+        const b = hex(L.bloom), many = low ? 2 : 3;
+        for (let m = 0; m < many; m++) { const a = C.rot[k] + 2.1 * m, off = low ? 0.55 * sz.r * g : 0.62 * sz.r * g; flowers.push(C.x[k] + off * Math.cos(a), C.z[k] + sz.h * g * (low ? 1.15 - 0.3 * m : 0.72 + 0.1 * m), C.y[k] + off * Math.sin(a), 0, sz.r * g * (low ? 0.36 : 0.34), sz.r * g * (low ? 0.95 : 0.26), b[0], b[1], b[2]); }
       }
     }
   }
+  const mine = planted(w, season, snow, terrain, acc, flowers);
   const out = Object.fromEntries(FORMS.map((f) => [f, Float32Array.from(acc[f])]));
   out.flower = Float32Array.from(flowers);
-  return out;
+  return [out, mine];
+}
+
+// How large a tree is drawn at each share of its growth: a seedling is already a
+// thing to see, a sapling a quarter of a tree.
+export const treeSize = (g) => 0.1 + 0.9 * Math.min(1.12, g) ** 0.85;
+// The trees the player planted, each itself: a sprout, a sapling, a tree, or for a
+// year a bare grey (or black) trunk. Returns where each stands, for a finger to find.
+function planted(w, season, snow, terrain, acc, flowers) {
+  const at = [];
+  w.trees.forEach((t, n) => {
+    const base = FORM[t.sp], L = LOOK[t.sp], sz = SIZE[base], dead = t.dead !== undefined, z = heightAt(terrain, t.x, t.y), z1 = hash(n + Math.round(t.x), 7), g = BIG * (L.size ?? 1) * treeSize(t.g) * (0.92 + 0.16 * z1), tone = 0.94 + 0.12 * z1;
+    if (dead && w.t - t.dead > 4) return;
+    const sprout = !dead && t.g < 0.1, form = sprout ? 'sprout' : dead ? 'treeBare' : (season === 3 && !L.ever && BARE[base]) || base;
+    const col = dead ? (t.why === 'fire' ? [0.16, 0.14, 0.13] : [0.56, 0.52, 0.47]) : hex(sprout ? L.spring : colourIn(t.sp, season)), r = sprout ? 12 : sz.r * g * (dead ? 0.8 : 1), h = sprout ? 19 : sz.h * g * (dead ? 0.85 : 1);
+    if (sprout && season === 3) return; // under the snow
+    acc[form].push(t.x, z, t.y, 6.283 * z1, r, h, col[0] * tone, col[1] * tone, col[2] * tone);
+    if (!dead && L.bloom && L.bloomS === season && grown(t)) { const b = hex(L.bloom); for (let m = 0; m < 4; m++) flowers.push(t.x + 0.6 * r * Math.cos(1.6 * m), z + h * (0.6 + 0.08 * m), t.y + 0.6 * r * Math.sin(1.6 * m), 0, r * 0.3, r * 0.24, b[0], b[1], b[2]); }
+    at.push(n, t.x, z, t.y, h);
+  });
+  return Float32Array.from(at);
+}
+// A tree painted this turn, before the turn is played: the same shapes, now.
+export function ghost(o, at, season) {
+  const base = FORM[o.sp], L = LOOK[o.sp], sz = SIZE[base], g = BIG * (L.size ?? 1) * treeSize(0.14), c = hex(o.as === 'seeds' ? L.spring : colourIn(o.sp, L.ever ? season : 0));
+  return at.map(([x, y]) => (o.as === 'seeds' ? { form: 'sprout', x, y, r: 12, h: 19, c } : { form: base, x, y, r: sz.r * g, h: sz.h * g, c }));
 }
 
 // Where the animals gather: a few places a turn, weighted by their habitat; how
@@ -230,6 +260,7 @@ function animals(w, season) {
 export function picture(w, season, terrain, places, { fire = false } = {}) {
   const snow = snowField(w, season, terrain), [a, b, c] = groundFields(w, season, snow);
   let white = 0; for (const v of snow) white += v;
-  return { season, year: w.year, nx: w.nx, ny: w.ny, a, b, c, plants: plants(w, season, snow, places), animals: animals(w, season), white: white / w.N, fire };
+  const [drawn, mine] = plants(w, season, snow, places, terrain);
+  return { season, year: w.year, nx: w.nx, ny: w.ny, a, b, c, plants: drawn, mine, animals: animals(w, season), white: white / w.N, fire };
 }
-export const buffersOf = (p) => [p.a.buffer, p.b.buffer, p.c.buffer, ...Object.values(p.plants).map((v) => v.buffer)];
+export const buffersOf = (p) => [p.a.buffer, p.b.buffer, p.c.buffer, p.mine.buffer, ...Object.values(p.plants).map((v) => v.buffer)];

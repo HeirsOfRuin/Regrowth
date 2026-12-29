@@ -11,14 +11,14 @@ import { toOrders } from './orders.js';
 import { putOff, late50 } from './weather.js';
 
 export const SAVE_KEY = 'regrowth.save';
-export const SAVE_V = 2;
+export const SAVE_V = 3;
 const FIELDS = ['soil', 'gone', 'st', 'nit', 'fungi', 'fuel', 'moist', 'snow', 'wt', 'satM', 'eroded', 'erodedSum', 'burned', 'char', 'shelter', 'wet', 'press', 'windLoss', 'lost0'];
 const BY_SPECIES = ['cover', 'seedbank', 'young', 'room'];
 const PLAIN = ['year', 'season', 't', 'held', 'reachFrom', 'over', 'fires', 'burnedTotal', 'lostShare'];
 const copy = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
 export function pack(w, painted = []) {
-  const s = { v: SAVE_V, sec: w.sectionId, seed: w.seed, dx: w.dx, late: w.lateBy, fields: {}, species: {}, animals: { ...w.animals }, result: copy(w.result), lastFire: copy(w.lastFire), painted: copy(painted) };
+  const s = { v: SAVE_V, sec: w.sectionId, seed: w.seed, dx: w.dx, late: w.lateBy, trees: copy(w.trees), fields: {}, species: {}, animals: { ...w.animals }, result: copy(w.result), lastFire: copy(w.lastFire), painted: copy(painted) };
   for (const f of FIELDS) s.fields[f] = Float64Array.from(w[f]);
   for (const g of BY_SPECIES) { s.species[g] = {}; for (const id in w[g]) s.species[g][id] = Float64Array.from(w[g][id]); }
   for (const k of PLAIN) if (w[k] !== undefined) s[k] = w[k];
@@ -30,6 +30,8 @@ export function migrate(s) {
   if (s.v > SAVE_V) throw new Error('this save is from a newer version of the game');
   // 2: the Trial moved from years 46-48 to 29-31. A game begun before keeps its own.
   if (s.v === 1) s = { ...s, v: 2, late: late50(s.sec) };
+  // 3: trees planted one by one are kept as themselves; there were none before.
+  if (s.v === 2) s = { ...s, v: 3, trees: [] };
   return s;
 }
 
@@ -41,6 +43,7 @@ export function unpack(raw) {
   for (const k of PLAIN) if (s[k] !== undefined) w[k] = s[k];
   Object.assign(w.animals, s.animals); w.result = copy(s.result); if (s.lastFire) w.lastFire = copy(s.lastFire);
   if (s.reachFrom === undefined) w.reachFrom = (s.painted ?? []).length; // saved before a turn's seed had a limit to its reach
+  w.trees = copy(s.trees);
   layerSums(w);
   return { world: w, painted: copy(s.painted ?? []) };
 }

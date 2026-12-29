@@ -3,6 +3,7 @@ import { streamFor } from './rng.js';
 import { clamp, ramp } from './num.js';
 import { SP, BY_LAYER } from './traits.js';
 import { capacity, logged } from './land.js';
+import { burnTrees } from './trees.js';
 
 // Fire crosses ground of this flammability not at all, and this freely.
 const FREE = [0.08, 0.3];
@@ -108,6 +109,7 @@ export function fireSeason(w, wind, forced) {
     w.burned[i] += b;
     w.char[i] = 1 - (1 - w.char[i]) * (1 - b);
   }
+  burnTrees(w, burn, (p, i, old) => 1 - burn[i] * (1 - Math.max(0.05, p.fireTol * (1 - 0.8 * clamp(ladder[i]))) * (old ? 1 : p.youngFire)));
   w.fires++;
   w.burnedTotal += n / N;
   w.lastFire = { t: w.t, share: n / N, forced };

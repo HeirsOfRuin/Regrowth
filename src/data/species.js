@@ -1,4 +1,4 @@
-// The 27 species as trait profiles, and the five animals. No logic and no rule
+// The 33 species as trait profiles, and the five animals. No logic and no rule
 // names a species: every rule reads traits. Every number is judgement, not
 // sourced (docs/SPEC.md); species and their habits are real but from memory,
 // unchecked. Distances in metres, soil in cm.
@@ -96,6 +96,14 @@ export const SPECIES = {
   // (warm to 0.4), as saskatoon is.
   vetch: sp('American vetch', 'fixer', ['ash'], { warm: [0.05, 0.4], r: 0.8, mort: 0.08, est: 0.7, fix: 0.8, soilNeed: 2, shadeTol: 0.3, fireTol: 0.5, droughtSens: 0.5, forage: 0.9, flower: 0.8, sigma0: 35 }),
   fireweed: sp('fireweed', 'fixer', ['ash'], { warm: [0.0, 0.5], fix: 0, mort: 0.05, r: 0.9, est: 0.6, nitNeed: 0.2, soilNeed: 2, sigma0: 90, sigmaW: 10, drift: 12, flower: 1.2, fireTol: 0.6, shadeTol: 0.2, polDep: 0.5, forage: 0.4 }),
+  // Six more for cold wet mountains (the author, 2026-12-29: "I think more plants").
+  // Each does something no other Ash plant does; none is on the land at the start,
+  // so they are the player's to bring. All from memory, unchecked; kept to cold
+  // land (warm to 0.4), so Dust and the desert are as they were.
+  // Everlasting asks almost nothing of bare ash, and feeds late bees.
+  everlasting: sp('pearly everlasting', 'fixer', ['ash'], { warm: [0.05, 0.4], fix: 0, r: 0.7, mort: 0.07, est: 0.6, nitNeed: 0.05, wMin: 0.08, wOpt: 0.45, droughtSens: 0.25, sigma0: 80, sigmaW: 9, drift: 10, polDep: 0.4, forage: 0.2, fireTol: 0.4, fuel: 0.06, bind: 0.7 }),
+  // Sword fern holds the ground under closed trees, where the rest starve.
+  fern: sp('sword fern', 'grass', ['ash'], { warm: [0.05, 0.4], r: 0.4, wMin: 0.3, wOpt: 0.9, droughtSens: 0.5, nitNeed: 0.2, soilNeed: 5, shadeTol: 0.9, sigma0: 40, drift: 5, bird: 0, polDep: 0, forage: 0.15, flower: 0, fireTol: 0.4, fuel: 0.04, height: 1 }),
   // Ground: wetland
   sedge: sp('sedge', 'wetland', ['ash', 'dust'], { warm: [0.0, 1.0], wMin: 0.7, wOpt: 1.4, r: 0.6, forage: 0.5 }),
   // Round 9 (the author, 2026-12-23): cattail, tamarack and beavers leave the
@@ -114,6 +122,10 @@ export const SPECIES = {
   // aim sowed it in place of chokecherry, and it grew half as well (Dust
   // shrubland 5 of 30 seeds against 10). On the plains chokecherry plays it.
   saskatoon: sp('saskatoon', 'shrub', ['ash'], { warm: [0.0, 0.4], fruit: 1, bird: 0.7, fireTol: 0.5, forage: 0.5, wMin: 0.15, wOpt: 0.55, droughtSens: 0.3, flower: 0.8 }),
+  // Huckleberry fruits in the shade of trees, and its seedlings need that shade
+  // (taking on open ash it crowded the shrubs that fire wakes: shrubland 44% of 32
+  // seeds with it, 63% without).
+  huckleberry: sp('huckleberry', 'shrub', ['ash'], { warm: [0.0, 0.4], r: 0.35, shadeTol: 0.8, nurse: 0.75, fruit: 1, bird: 0.8, nitNeed: 0.1, soilNeed: 8, wMin: 0.2, wOpt: 0.65, droughtSens: 0.4, fireTol: 0.5, ladder: 0.5, forage: 0.5, height: 1.2 }),
   chokecherry: sp('chokecherry', 'shrub', ['dust'], { warm: [0.1, 0.7], fruit: 1, bird: 0.7, fireTol: 0.5, forage: 0.4, wMin: 0.12, wOpt: 0.55, droughtSens: 0.3, flower: 0.8 }),
   caragana: sp('caragana', 'shrub', ['dust'], { warm: [0.1, 0.7], r: 0.6, est: 0.5, fix: 0.6, droughtSens: 0.1, wMin: 0.08, wOpt: 0.4, nitNeed: 0, height: 4, fruit: 0.1, bird: 0.05, fireTol: 0.4, flower: 0.6 }),
   ceanothus: sp('snowbrush', 'shrub', ['ash'], { warm: [0.15, 0.45], fix: 0.6, fireSeed: 1, fireTol: 0.2, wMin: 0.15, wOpt: 0.55, droughtSens: 0.3, soilNeed: 2, nitNeed: 0, flower: 0.8, fuel: 0.12, forage: 0.4, bird: 0.1, fruit: 0.1 }),
@@ -143,11 +155,17 @@ export const SPECIES = {
   // 23 of 30). All from memory, unchecked. The living forest beyond Ash's south
   // edge holds it.
   lodgepole: sp('lodgepole pine', 'pioneer', ['ash'], { warm: [0.0, 0.45], r: 0.25, mort: 0.008, fireTol: 0.15, fireSeed: 1, mature: 7, shadeTol: 0.1, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, sigma0: 60, sigmaW: 6, drift: 8, soilNeed: 5, nitNeed: 0.1, stNeed: 0.05, bird: 0.05, fuel: 0.05, height: 25 }),
+  // Mountain-ash: a small tree of berries, for birds before there is a wood.
+  rowan: sp('mountain-ash', 'pioneer', ['ash'], { warm: [0.0, 0.4], r: 0.3, mort: 0.015, mature: 7, shadeTol: 0.3, fruit: 1, flower: 0.6, bird: 0.8, polDep: 0.5, sigma0: 40, sigmaW: 0, drift: 0, soilNeed: 8, nitNeed: 0.15, stNeed: 0.1, wMin: 0.25, wOpt: 0.75, droughtSens: 0.6, fireTol: 0.3, forage: 0.3, height: 8 }),
   cottonwood: sp('plains cottonwood', 'pioneer', ['dust', 'desert'], { warm: [0.3, 0.95], r: 0.45, wMin: 0.5, wOpt: 1.2, reach: 1, drink: 0.8, wetTol: 0.5, beaver: 0.8, sigma0: 140, sigmaW: 16, drift: 26, height: 20 }),
   // Canopy: long-lived trees
   ponderosa: sp('ponderosa pine', 'tree', ['ash', 'dust'], { warm: [0.2, 0.75], r: 0.12, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, fireTol: 0.95, nurse: 0.2, shadeTol: 0.2, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.2, fuel: 0.06, stNeed: 0.15, fungiNeed: 0.2, nitNeed: 0.15, soilNeed: 8, height: 25, fruit: 0.1 }),
   buroak: sp('bur oak', 'tree', ['dust'], { warm: [0.35, 0.75], r: 0.1, wMin: 0.22, wOpt: 0.65, droughtSens: 0.4, root: 2.2, fireTol: 0.95, youngFire: 0.6, nurse: 0.2, shadeTol: 0.4, sigma0: 25, bird: 0.7, fruit: 0.5, nitNeed: 0.25, soilNeed: 10, stNeed: 0.15, fungiNeed: 0.2, height: 18 }),
   dfir: sp('Douglas fir', 'tree', ['ash'], { warm: [0.05, 0.45], r: 0.12, sigma0: 60, sigmaW: 6, drift: 8, bird: 0.15, fireTol: 0.75, shadeTol: 0.5, nurse: 0.3, height: 40, fuel: 0.03 }),
+  // Larch: thick-barked, fire-proof and fast, but only in full sun; gold in autumn.
+  larch: sp('western larch', 'tree', ['ash'], { warm: [0.0, 0.4], r: 0.16, mature: 10, nurse: 0, shadeTol: 0.05, fireTol: 0.9, sigma0: 80, sigmaW: 8, drift: 10, bird: 0.05, fruit: 0, polDep: 0, nitNeed: 0.15, soilNeed: 8, stNeed: 0.1, fungiNeed: 0.15, wMin: 0.28, wOpt: 0.7, droughtSens: 0.5, height: 40 }),
+  // Redcedar comes last, into wet shade, and lives where fire does not.
+  cedar: sp('western redcedar', 'tree', ['ash'], { warm: [0.0, 0.4], r: 0.11, shadeTol: 0.9, nurse: 0.7, fireTol: 0.2, wetTol: 0.4, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.05, fruit: 0, polDep: 0, soilNeed: 12, nitNeed: 0.25, wMin: 0.45, wOpt: 1.1, droughtSens: 0.8, height: 45 }),
   tamarack: sp('tamarack', 'tree', ['ash', 'dust'], { palette: false, warm: [0.0, 0.55], r: 0.14, wetTol: 0.95, wMin: 0.6, wOpt: 1.4, reach: 0.8, shadeTol: 0.1, nurse: 0, fireTol: 0.3, sigma0: 50, sigmaW: 6, drift: 8, bird: 0.05, stNeed: 0.05, fungiNeed: 0.1, nitNeed: 0.1, soilNeed: 6, height: 18 }),
 };
 export const SPECIES_IDS = Object.keys(SPECIES);

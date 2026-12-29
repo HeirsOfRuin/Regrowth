@@ -7,6 +7,7 @@ import { clamp, ramp, mean } from './num.js';
 import { spread } from './spread.js';
 import { SP, BY_LAYER, SPI } from './traits.js';
 import { isLost, landMean, layerSums, logged, sat } from './land.js';
+import { HANDS, treesOf, fates, noteFate, ageTrees } from './trees.js';
 
 // How well a section's climate suits a species (round 5): full inside its warmth
 // range, fading to nothing 0.1 beyond either end.
@@ -69,6 +70,8 @@ export function suitability(w, id, k, canopy = w.cS[k], shrub = w.sS[k]) {
     if (T.structure && p.stNeed > 0) est *= clamp(w.st[k] / p.stNeed);
     if (T.fungi && p.fungiNeed > 0) est *= clamp(w.fungi[k] / p.fungiNeed);
   }
+  // A low plant or a shrub of the woods waits for trees over it.
+  if (p.layer !== 'canopy' && p.nurse > 0 && T.shade) est *= (1 - p.nurse) + p.nurse * clamp(1.5 * canopy);
   // Round 5: dense grass takes the topsoil water woody seedlings need, so a
   // grassland holds itself against shrubs and trees (from memory, unchecked).
   if (p.layer !== 'ground' && T.sod) est *= 1 - 0.5 * clamp(w.gS[k]);
@@ -108,12 +111,13 @@ export function sownShare(w, sd) {
 export function sow(w, { act, first }) {
   const { T, N } = w;
   if (!first || !(T.handSeed > 0)) return;
-  const asked = (Array.isArray(act?.seed) ? act.seed : [act?.seed]).filter((sd) => sd && SPI[sd.sp]);
-  const { kept } = withinReach(asked.map((sd) => sd.path ?? (sd.x1 !== undefined ? [[sd.x1, sd.y1], [sd.x2, sd.y2]] : [[sd.x, sd.y]])), T.seedReach);
+  const share = 1 - treesOf(act).length / HANDS; // trees planted this turn took the rest
+  const asked = share <= 0 ? [] : (Array.isArray(act?.seed) ? act.seed : [act?.seed]).filter((sd) => sd && SPI[sd.sp]);
+  const { kept } = withinReach(asked.map((sd) => sd.path ?? (sd.x1 !== undefined ? [[sd.x1, sd.y1], [sd.x2, sd.y2]] : [[sd.x, sd.y]])), T.seedReach * share);
   const list = asked.map((sd, n) => kept[n] && { ...sd, path: kept[n] }).filter(Boolean);
   const all = list.reduce((s, sd) => s + (sd.part ?? 1), 0);
   for (const sd of list) {
-    const wt = sownShare(w, sd), sb = w.seedbank[sd.sp], n = T.handSeed * ((sd.part ?? 1) / all);
+    const wt = sownShare(w, sd), sb = w.seedbank[sd.sp], n = T.handSeed * share * ((sd.part ?? 1) / all);
     for (let i = 0; i < N; i++) sb[i] += n * wt[i] / w.A;
   }
 }
@@ -124,6 +128,7 @@ export function growPlants(w, { s }, forageAt) {
   const gs = [1, 0.8, 0.4, 0][s], es = [1, 0.5, 0.3, 0][s];
   const grazeOn = T.grazing ? 1 : 0;
   const bvr = T.beavers ? a.bvr : 0;
+  const kept = fates(w); // of the trees the player planted
   for (let i = 0; i < N; i++) {
     const press = grazeOn * clamp(a.grz * 1.5 * forageAt[i] / Math.max(0.05, forage) * (1 - 0.6 * a.prd), 0, 1.5);
     w.press[i] = press;
@@ -135,10 +140,10 @@ export function growPlants(w, { s }, forageAt) {
       const v0 = cv[i], sb = w.seedbank[p.id][i];
       if (v0 === 0 && sb === 0) continue;
       const su = suitability(w, p, i, ca, sh);
-      let m = p.mort;
+      let m = p.mort, thirst = 0;
       if (T.drought && s !== 3) {
         const fw = clamp((rootWet(w, p, i) - p.wMin) / (p.wOpt - p.wMin));
-        if (fw < 0.3) m += 0.3 * (1 - fw / 0.3) * p.droughtSens;
+        if (fw < 0.3) { thirst = 0.3 * (1 - fw / 0.3) * p.droughtSens; m += thirst; }
       }
       if (T.shade && p.layer !== 'canopy') m += 0.3 * Math.max(0, clamp(ca) - 0.4) * (1 - p.shadeTol);
       // Nitrogen-fixers lose their edge once the soil is rich: others outgrow them.
@@ -174,6 +179,8 @@ export function growPlants(w, { s }, forageAt) {
         // room together, so the multiple holds. A stand closes only as young trees
         // grow in. Round 6 let old crowns spread without end (crownRoom 0): a few
         // old trees closed every point, and savanna was reached nowhere.
+        const f = kept.get(p.id);
+        if (f) noteFate(f, i, clamp(m + graze + T.browse * press + shadeY), clamp(m), su.grow, [thirst, 0.35 * lg * (1 - p.wetTol), shadeY, graze + T.browse * press, lost ? 0.3 : 0]);
         const k0 = p.r * gs * su.grow * rich * free, rm = w.room[p.id];
         yN += k0 * yN;
         if (T.youngTrees && T.crownRoom) {
@@ -205,6 +212,7 @@ export function growPlants(w, { s }, forageAt) {
     if (ca > 1) for (const p of BY_LAYER.canopy) { c[p.id][i] /= ca; w.young[p.id][i] /= ca; }
   }
   layerSums(w);
+  if (kept.size) ageTrees(w, s, kept);
 }
 
 // Seed: made by what grows, spread by wind and animals, joined by seed from

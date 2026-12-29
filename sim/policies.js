@@ -6,7 +6,7 @@
 
 import { SPECIES } from '../src/data/species.js';
 import { BIOMES } from '../src/data/tuning.js';
-import { suitability, speciesOf, mean, compass, PLANTABLE, barePoint, bestAt, ofLayer, gaps, fills, aimPoint, aimed, opening, within } from '../src/engine/index.js';
+import { suitability, speciesOf, mean, compass, PLANTABLE, barePoint, bestAt, ofLayer, gaps, fills, aimPoint, aimed, opening, within, asTrees } from '../src/engine/index.js';
 
 const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -23,7 +23,7 @@ export const POLICIES = {
     const p = barePoint(w);
     const layer = w.year <= 10 ? 'ground' : w.year <= 23 ? 'shrub' : 'canopy';
     const id = bestAt(w, p.k, ofLayer(layer, (s) => s.wetTol < 0.5));
-    return { rain: { x: p.x, y: p.y, r: 600, k: 0.3 }, seed: id ? { sp: id, ...p } : null, call: null };
+    return asTrees(w, { rain: { x: p.x, y: p.y, r: 600, k: 0.3 }, seed: id ? { sp: id, x: p.x, y: p.y } : null, call: null });
   },
 
   // The simple gardener (round 7, the author's direction of 2026-12-22: a game
@@ -94,7 +94,7 @@ function garden(w, lean, map = false) {
     if (v > bv) { bv = v; best = { sp: id, x: w.X[k], y: w.Y[k] }; }
   }
   if (map && best) { const pt = aimPoint(w, b, best.sp); best = { sp: best.sp, x: pt.x, y: pt.y }; }
-  return { rain: null, seed: best, call: null };
+  return asTrees(w, { rain: null, seed: best, call: null });
 }
 
 // An aim with some species taken away, for the not-a-checklist test.
@@ -106,7 +106,7 @@ export function aimedWith(aim, opts) { return aimed(aim, null, opts); }
 // with those species taken away; 'forest!rain' is it with a power taken away
 // (rain, hold, seed, call, all) or a part switched off (pockets, lines).
 const STRIP = {
-  rain: (a) => a && { ...a, rain: null }, seed: (a) => a && { ...a, seed: null }, call: (a) => a && { ...a, call: null },
+  rain: (a) => a && { ...a, rain: null }, seed: (a) => a && { ...a, seed: null, trees: null }, call: (a) => a && { ...a, call: null },
   hold: (a) => a && { ...a, rain: a.rain && { ...a.rain, hold: 0 } }, all: () => null,
 };
 export function policyOf(name) {
