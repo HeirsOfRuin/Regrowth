@@ -147,7 +147,8 @@ export function growPlants(w, { s, yw }, forageAt) {
         const fw = clamp((rootWet(w, p, i) - p.wMin) / (p.wOpt - p.wMin));
         if (fw < 0.3) { thirst = 0.3 * (1 - fw / 0.3) * p.droughtSens; m += thirst; }
       }
-      if (gph && p.layer === 'ground') m += 0.015 * gph * (dig ? dig[i] : 1); // roots eaten from below
+      // Roots eaten from below: the ground cover's, and those of shrubs standing in it.
+      if (gph && p.layer !== 'canopy') m += gph * (dig ? dig[i] : 1) * 0.015 * (p.layer === 'ground' ? 1 : clamp(g));
       if (T.shade && p.layer !== 'canopy') m += 0.3 * Math.max(0, clamp(ca) - 0.4) * (1 - p.shadeTol);
       // Nitrogen-fixers lose their edge once the soil is rich: others outgrow them.
       if (p.fix && T.nitrogen) m += 0.15 * Math.max(0, nit - 0.4) * p.fix;

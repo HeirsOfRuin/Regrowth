@@ -2291,3 +2291,22 @@ Aspen among elk is meant to be hard. 3% may be too hard: ask when it is played.
 **The odds hold** with the four in and the Trial asking Ash for three kinds of animal
 (60 seeds each): savanna 60.0% ±6.3, forest 53.3% ±6.4, shrubland 55.0% ±6.4, the plan
 for whatever is in reach 53.3% ±6.4. The bots do not call to a place or drive off yet.
+
+**The whole gate, 200 seeds, found what 60 seeds of four plans had not: Ash prairie fell**
+from 22.5% ±3.0 to 6.0% ±1.7. The bar of three animals was not it (the same 60 runs
+won with two). Gophers ate the grass's roots and made better soil, and shrubs took the
+ground: 27% shrub at the end against 22% without the small game (15 seeds). Squirrels,
+bears and the fungi made no difference. Gophers now eat the roots of shrubs standing in
+grass too, as they do of grass. 200 seeds each:
+
+| Ash plan | Before the animals | With them | Gophers eat shrub roots |
+|---|---|---|---|
+| Prairie | 22.5% ±3.0 | 6.0% ±1.7 | 14.5% ±2.5 |
+| Savanna | 49.5% ±3.5 | 58.5% ±3.5 | 61.5% ±3.4 |
+| Forest | 58.5% ±3.5 | 56.0% ±3.5 | 54.0% ±3.5 |
+| Shrubland | 56.5% ±3.5 | 56.0% ±3.5 | 50.0% ±3.5 |
+| Whatever is in reach | 53.5% ±3.5 | 56.5% ±3.5 | 49.5% ±3.5 |
+
+Dust and the desert have no gophers and came out the same. Simple play still
+restores nothing on Ash (nature, recipe, gardener, compass, with the animals, before
+the fix).

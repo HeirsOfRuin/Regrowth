@@ -26,8 +26,7 @@ word: "Go with recommendations, start Phase 1".
 - **Small things, and animals** (the author, 2026-12-29: "minute detail is highly
   appreciated", "More animals, and maybe even more interaction with them"; DESIGN
   §9d; KILLGATE, round 14): close-up ground, tree rings, a field notebook, four
-  more animals, and herds that can be called to a place or driven off one. The
-  whole gate is being measured again on it.
+  more animals, and herds that can be called to a place or driven off one.
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
@@ -37,8 +36,10 @@ word: "Go with recommendations, start Phase 1".
 
 ## Open faults
 
-- **Ash savanna slipped** from 60.5 to 49.5% ±3.5 (200 seeds) when trees became single
-  plantings. Still about half; not chased.
+- **Ash prairie slipped** from 22.5% ±3.0 to 14.5% ±2.5 (200 seeds) with gophers in.
+  Ash was never prairie country; not chased. Savanna is back at 61.5% ±3.4.
+- **Text codes copied on 2026-12-29 before the gopher fix** play back slightly
+  differently now. Saves are unaffected.
 - **How smoothly a phone draws all this is unmeasured:** up to 0.9 million
   triangles in a spring forest, 14 to 27% more than the version before in spring.
 - **Aspen planted among elk nearly all die** (3% stand after five years, 192 saplings;
