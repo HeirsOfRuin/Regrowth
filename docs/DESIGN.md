@@ -347,6 +347,41 @@ The author, on the 33-year game: "It's too distant and removed I think".
 - **Saves are version 3** (the planted trees). Old games and codes open and play
   as they did, painted tree strokes included.
 
+## 9d. Small things, and animals (2026-12-29)
+
+The author: "minute detail is highly appreciated in this game", then "More animals,
+and maybe even more interaction with them".
+
+- **Close by** (`closeUp` in `src/render/draw.js`). Within 330 m of where the view
+  rests, the worker draws what is too fine for the whole section: stones, short
+  growth, seedlings, fallen leaves in the colours of what dropped them, mushrooms
+  where the soil's fungi are awake. Each is fixed to its spot. Across the whole
+  land: the trees the blast felled, lying away from the mountain and rotting as the
+  years pass, and in winter the herd's tracks. The felled trees are scenery; the
+  rules do not know them.
+- **Plants look like themselves:** lupine's hands of leaflets, fireweed's tall
+  stem, fern fronds, sprawling vetch, flower spikes, berries in their season.
+- **Kneeling** (`src/engine/near.js`): a tapped place opens with up to three short
+  sentences read off its soil, plants and season.
+- **The field notebook** (`src/engine/notebook.js`): the first time each thing
+  happens, dated and placed. It changes nothing on the land.
+- **Tree rings:** each planted tree keeps a ring a year, by its ground and that
+  year's rain, and the scar of a fire. Its card draws them.
+- **Four more animals** (`fauna` a section may have; only Ash does). Gophers turn
+  old soil and fungi up through the ash and eat roots; squirrels bury tree seed;
+  bears carry berry seed far; frogs live in the wet and feed the birds. From
+  memory, unchecked. The Trial asks Ash for three kinds of animal, not two, as
+  gophers come back under any ground cover.
+- **Meeting them.** Tap an animal: it stands still and says what it is doing and
+  what its kind does. Call a kind to a place, or drive a herd off one, and it sets
+  off at once; it keeps to that for eight seasons (`keepsTo` in `animals.js`), and
+  eats, digs, or drops seed there. Bulls carry antlers, but not in spring.
+- **Saves are version 4** (notebook, rings, where animals were called). Older saves
+  and codes play on without the four new kinds, so they end as they would have.
+- **A fault only a screenshot showed:** behind a solid sheet long enough to
+  scroll, Chromium stopped drawing the land above it. The sheet is now a hair
+  see-through, and the smoke test looks for it.
+
 ## 11. Questions for the author (answered 2026-12-23: every default)
 
 | # | Question | Default |

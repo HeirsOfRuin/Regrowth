@@ -41,7 +41,8 @@ export const SECTIONS = {
     // Phase 1, re-tuned on the gully rule: soil 30 to 32 cm (savanna 47% at 30, 63%
     // at 32, 78% at 34; 32 seeds each).
     start: { soil: 32, st: 0, nit: 0.02, fungi: 0, fuel: 0, moist: 0.5, wt: 0,
-      cover: {}, animals: { pol: 0, brd: 0, grz: 0, prd: 0, bvr: 0 } },
+      cover: {}, animals: { pol: 0, brd: 0, grz: 0, prd: 0, bvr: 0, gph: 0.03, sqr: 0, frg: 0, ber: 0 } },
+    // Gophers lived through it, asleep under the snow and the ash (from memory, unchecked).
     // Refugia: survivors under snowbanks and in gullies (judgement).
     // Round 9, the win target (the author, 2026-12-23: a good plan wins about 30
     // to 40% on its home section, Ash the tutorial easier, tuned by damage, never

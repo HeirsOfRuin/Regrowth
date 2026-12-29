@@ -37,7 +37,7 @@ export function noteFate(f, i, young, old, grow, causes) {
 }
 export const grown = (t) => t.g >= 1;
 function falls(w, t, left, why) { t.s *= left; if (left < 0.97 && why) t.why = why; if (t.s < t.u) { t.dead = w.t; } }
-export function ageTrees(w, s, by) {
+export function ageTrees(w, s, by, rain = 1) {
   const pace = [1, 0.8, 0.4, 0][s] / 2.2;
   for (const t of w.trees) {
     if (t.dead !== undefined) continue;
@@ -47,10 +47,12 @@ export function ageTrees(w, s, by) {
     // does not; an old tree goes on a little.
     t.g = grown(t) ? Math.min(1.35, t.g + 0.03 * pace) : t.g + pace / p.mature * (0.35 + 0.65 * clamp(f.grow[i]));
     if (grown(t) && t.up === undefined) t.up = w.t;
+    // Its rings: how good each year was to it (0 to 1, by the ground and the year's rain), one a year, closed at winter.
+    t.ring = (t.ring ?? 0) + pace * clamp(f.grow[i]) * clamp(0.45 + 0.7 * (rain - 0.6), 0.15, 1); if (s === 3) { if (!t.rings) t.from = w.t; (t.rings ??= []).push(Math.round(100 * clamp(t.ring)) / 100); t.ring = 0; }
   }
   // The dead stand a year, to be seen, then are gone.
   if (w.trees.some((t) => t.dead < w.t - 4)) w.trees = w.trees.filter((t) => !(t.dead < w.t - 4));
 }
 export function burnTrees(w, burn, left) {
-  for (const t of w.trees) { if (t.dead !== undefined) continue; const i = cellOf(w, t.x, t.y); if (burn[i]) falls(w, t, left(SPI[t.sp], i, grown(t)), 'fire'); }
+  for (const t of w.trees) { if (t.dead !== undefined) continue; const i = cellOf(w, t.x, t.y); if (burn[i] > 0.3) (t.scars ??= []).push((t.rings ?? []).length); if (burn[i]) falls(w, t, left(SPI[t.sp], i, grown(t)), 'fire'); }
 }

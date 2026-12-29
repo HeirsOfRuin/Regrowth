@@ -15,7 +15,7 @@ export const DEFAULT_TUNING = {
   pockets: 1, youngTrees: 1, basins: 1,
   // Power sizes. handSeed is per turn; seedReach is how many metres of line it
   // stretches to (0: no limit).
-  rainPullMax: 0.5, handSeed: 90000, seedReach: 4000, birdSigma: 220, handSigma: 200, holdMax: 0.3,
+  rainPullMax: 0.5, handSeed: 90000, seedReach: 4000, birdSigma: 220, smallGame: 1, handSigma: 200, holdMax: 0.3,
   // A sapling planted by hand (trees.js): the young crown it brings, in m2 (a drawn
   // tree stands for a clump, as every drawn plant does), and how well seed must take
   // before a plan scatters a pinch of seed there instead. A pinch falls pinchSigma
@@ -90,6 +90,7 @@ export const TRIAL = { yearMin: 29, yearMax: 31, recoveryYears: 2, rainMult: 0.3
 //   desert's bar does not fall (to 1.7) by a tree added to another section.
 export const BIOME = {
   win: 0.5, hold: 0.3, lostMax: 0.1, holdLost: 0.25, diversity: 3.0, divRef: 15, animals: 2,
+  faunaBar: 3, // kinds of animal, where a section has the small game too: gophers come back under any ground cover
   speciesMin: 0.02, animalMin: 0.1,
   forest: { canopy: [0.45, 0.7] },
   savanna: { canopyUp: [0.08, 0.18], canopyDown: [0.35, 0.5], grass: [0.3, 0.55] },

@@ -12,6 +12,7 @@ import { sow, growPlants, spreadSeed } from './life.js';
 import { plantTrees } from './planting.js';
 import { fireSeason } from './fire.js';
 import { judge } from './judge.js';
+import { writeDown } from './notebook.js';
 import { createWorld } from './world.js';
 
 export function step(w, act) {
@@ -58,6 +59,7 @@ export function step(w, act) {
 export function playTurn(w, act) {
   if (w.season % 2 !== 0) throw new Error('a turn starts in spring or autumn');
   for (let k = 0; k < 2 && !w.over; k++) step(w, act);
+  writeDown(w, act);
   return w;
 }
 

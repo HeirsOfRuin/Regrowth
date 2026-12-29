@@ -1,9 +1,12 @@
-// The 33 species as trait profiles, and the five animals. No logic and no rule
+// The 33 species as trait profiles, and the nine kinds of animal. No logic and no rule
 // names a species: every rule reads traits. Every number is judgement, not
 // sourced (docs/SPEC.md); species and their habits are real but from memory,
 // unchecked. Distances in metres, soil in cm.
 
 export const LAYERS = ['ground', 'shrub', 'canopy'];
+// Pollinators, seed birds, grazers, predators, beavers: on every section. A section
+// may name more (`fauna`): gophers, squirrels, frogs, bears (the author, 2026-12-29:
+// "More animals, and maybe even more interaction with them").
 export const ANIMALS = ['pol', 'brd', 'grz', 'prd', 'bvr'];
 
 // ---- species: a life form plus traits (round 5) ----

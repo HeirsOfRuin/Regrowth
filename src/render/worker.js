@@ -2,8 +2,8 @@
 // out what the screen shows and draws. The page sends what the player painted and
 // asks questions; it computes no rule. Every question carries an id and gets one
 // answer, or an error in words.
-import { createWorld, playTurn, toOrders, view, advise, report, mark, place, takeField, pack, unpack, toText, fromText, inTrial, markSown, sownReport, treeReport, tree, spot, news, without, ahead, against } from '../engine/index.js';
-import { buildTerrain, buildPlaces, noiseTile, picture, buffersOf, ghost as sapling } from './draw.js';
+import { createWorld, playTurn, toOrders, view, advise, report, mark, place, takeField, pack, unpack, toText, fromText, inTrial, markSown, sownReport, treeReport, tree, spot, kneel, beast, news, without, ahead, against } from '../engine/index.js';
+import { buildTerrain, buildPlaces, noiseTile, picture, buffersOf, ghost as sapling, closeUp } from './draw.js';
 import { readSave, writeSave } from './store.js';
 
 let w = null, painted = [], terrain = null, places = null;
@@ -21,9 +21,10 @@ function said(from) {
   const m = marks[from] ?? marks.at(-1), year = marks.slice(from).find((x) => w.t - x.t >= 4 && (w.t - x.t) % 4 === 0) ?? marks.findLast((x) => w.t - x.t === 4) ?? m;
   return [...took.splice(0), ...treeReport(w, m.t), ...report(w, m, year)].slice(0, 3);
 }
-const took = [];
+const took = [], unread = [];
+let noted = 0;
 
-function look() { ghost = null; sown = []; marks = []; span = null; took.length = 0; keepUp(); terrain = buildTerrain(w); places = buildPlaces(w, terrain); }
+function look() { ghost = null; sown = []; marks = []; span = null; took.length = 0; unread.length = 0; noted = w.notes.length; keepUp(); terrain = buildTerrain(w); places = buildPlaces(w, terrain); }
 function whole() { // everything a page needs to draw a world it has not seen
   look();
   const rest = picture(w, w.season, terrain, places);
@@ -54,12 +55,14 @@ const ASK = {
     // While years pass, one picture a year, its summer, until something stops them.
     const v = view(w), stop = span ? news(span.v0, v) : null, quiet = span && !stop, full = !quiet;
     const mid = full || s0 === 0 ? picture(w, s0 + 1, terrain, places, { fire: burnt && s0 === 0 }) : null, rest = full ? picture(w, w.season, terrain, places) : null;
+    const fresh = w.notes.slice(noted).map((n) => n.text); noted = w.notes.length;
     const lines = full ? said(span ? span.from : marks.length - 1) : null; if (stop) span = null;
     const kept = await writeSave(pack(w, painted)); keepUp();
-    return [{ view: v, report: lines, stop, mid, rest, kept, ms: { model: t1 - t0, draw: performance.now() - t1 } }, [...(mid ? buffersOf(mid) : []), ...(rest ? buffersOf(rest) : [])]];
+    unread.push(...fresh); const notes = full ? unread.splice(0) : [];
+    return [{ view: v, report: lines, notes, stop, mid, rest, kept, ms: { model: t1 - t0, draw: performance.now() - t1 } }, [...(mid ? buffersOf(mid) : []), ...(rest ? buffersOf(rest) : [])]];
   },
   // The player called the years to a stop.
-  halt() { const rest = picture(w, w.season, terrain, places), lines = said(span?.from ?? marks.length - 1); span = null; return [{ rest, report: lines }, buffersOf(rest)]; },
+  halt() { const rest = picture(w, w.season, terrain, places), lines = said(span?.from ?? marks.length - 1); span = null; return [{ rest, report: lines, notes: unread.splice(0) }, buffersOf(rest)]; },
   // Another land to look at: this one if no one had come, or ten years on.
   other({ which }) {
     const g = which === 'without' ? (ghost = without(w, ghost)) : ahead(w), o = view(g), pic = picture(g, g.season, terrain, places);
@@ -67,7 +70,9 @@ const ASK = {
   },
   spot: ({ n, tree: o }) => { const s = spot(w, n, o); return [{ ...s, ghosts: sapling(o, s.at, w.season) }]; },
   tree: ({ n }) => [tree(w, n)],
-  place: ({ x, y }) => [place(w, x, y)],
+  place: ({ x, y }) => { const p = place(w, x, y); return [{ ...p, near: kneel(w, p.k) }]; },
+  beast: ({ kind, ...at }) => [beast(w, kind, at)],
+  close: ({ x, y, season }) => { const c = closeUp(w, season, terrain, x, y); return [c, Object.values(c).map((v) => v.buffer)]; },
   take: ({ sp }) => { const f = takeField(w, sp); return [f, [f.buffer]]; },
   advise: ({ biome }) => [advise(w, biome)],
   text: () => [toText(w, painted)],

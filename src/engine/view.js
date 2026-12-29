@@ -5,10 +5,11 @@ import { BIOME, SEASONS } from '../data/tuning.js';
 import { clamp } from './num.js';
 import { landMean, isLost } from './land.js';
 import { climateFit, suitability } from './life.js';
-import { indices, membership } from './judge.js';
+import { indices, membership, animalBar } from './judge.js';
 import { habitat, forageField } from './animals.js';
 import { inTrial, preview, trialWindow, yearWeather } from './weather.js';
 import { PLANTABLE, aimed, within, frontPoint } from './plans.js';
+import { written } from './notebook.js';
 import { HANDS, cellOf, grown } from './trees.js';
 import { spots, lives } from './planting.js';
 import { animalName, whereIs } from './report.js';
@@ -30,12 +31,18 @@ const DIED = { took: 'It never rooted.', thirst: 'It died of thirst.', drowned: 
 const years = (q) => (q < 4 ? 'under a year' : q < 8 ? 'a year' : `${Math.floor(q / 4)} years`);
 // How tall it truly is, in metres (it is drawn larger than life).
 const tall = (t) => { const m = SPECIES[t.sp].height * Math.min(1.1, t.g) ** 1.2; return m < 0.95 ? `${Math.max(5, Math.round(m * 20) * 5)} cm` : `${m < 3 ? m.toFixed(1) : Math.round(m)} m`; };
+// Its rings in words: the best and the worst year it had.
+function ringWords(t) {
+  const r = t.rings ?? []; if (r.length < 3) return null;
+  const hi = r.indexOf(Math.max(...r)), lo = r.indexOf(Math.min(...r)), y0 = 1 + Math.floor((t.from ?? t.t) / 4), y = (n) => `year ${y0 + n}`;
+  return `${r[hi] - r[lo] < 0.12 ? 'Its rings are even: no year stands out.' : `Its widest ring is ${y(hi)}, its narrowest ${y(lo)}.`}${t.scars?.length ? ` It carries a burn from ${y(Math.min(t.scars[0], r.length))}.` : ''}`;
+}
 export function tree(w, n) {
   const t = w.trees[n]; if (!t) return null;
   const k = cellOf(w, t.x, t.y), p = SPECIES[t.sp], su = suitability(w, t.sp, k), planted = `${t.as === 'seeds' ? 'From seed you scattered' : 'You planted it'} in ${SEASONS[t.t % 4].toLowerCase()} of year ${1 + Math.floor(t.t / 4)}.`;
-  if (t.dead !== undefined) return { x: t.x, y: t.y, name: p.name, stage: 'dead', text: `${planted} ${DIED[t.why]}`, facts: [['Lived', years(t.dead - t.t)], ['Grew to', tall(t)]] };
+  if (t.dead !== undefined) return { x: t.x, y: t.y, name: p.name, stage: 'dead', text: `${planted} ${DIED[t.why]}`, rings: t.rings ?? [], scars: t.scars ?? [], ring: ringWords(t), facts: [['Lived', years(t.dead - t.t)], ['Grew to', tall(t)]] };
   const well = su.grow > 0.6 ? 'thriving' : su.grow > 0.3 ? 'growing' : su.grow > 0.12 ? 'slow' : 'struggling';
-  return { x: t.x, y: t.y, name: p.name, stage: stageOf(t), text: `${planted} ${grown(t) ? 'It is full grown, and seeds the land round it.' : su.grow <= 0.12 ? `It is struggling here. It would do better with ${shortOf(w, t.sp, k)}.` : su.grow <= 0.3 ? 'It grows slowly on this ground.' : 'This ground suits it.'}`,
+  return { x: t.x, y: t.y, name: p.name, stage: stageOf(t), rings: t.rings ?? [], scars: t.scars ?? [], ring: ringWords(t), text: `${planted} ${grown(t) ? 'It is full grown, and seeds the land round it.' : su.grow <= 0.12 ? `It is struggling here. It would do better with ${shortOf(w, t.sp, k)}.` : su.grow <= 0.3 ? 'It grows slowly on this ground.' : 'This ground suits it.'}`,
     grown: Math.min(1, t.g), facts: [['Age', years(w.t - t.t)], ['Height', tall(t)], ['Doing', well], ['Grown at', `${Math.round(p.height)} m`]] };
 }
 // All of them, by kind: how many stand, and the best grown to go and see.
@@ -57,7 +64,7 @@ function compassView(w, x) {
   const biomes = w.sec.reach.map((id) => ({ id, name: BIOME_NAME[id], share: x.compass[id], near: clamp(x.compass[id] / BIOME.win), grows: within(w, id) }));
   const lead = biomes.reduce((a, b) => (b.share > a.share ? b : a));
   return { biomes, lead: lead.share > 0.02 ? lead.id : null, win: BIOME.win,
-    lost: x.lost, lostMax: BIOME.lostMax, diversity: x.diversity, divBar: x.divBar, animals: x.animals, animalBar: BIOME.animals };
+    lost: x.lost, lostMax: BIOME.lostMax, diversity: x.diversity, divBar: x.divBar, animals: x.animals, animalBar: animalBar(w) };
 }
 
 // The palette: each plant this climate suits, with how well it would take at
@@ -97,8 +104,9 @@ export function shortOf(w, id, k) {
 function animals(w) {
   const K = habitat(w, landMean(w, forageField(w)));
   const need = { pol: 'flowers', brd: 'berries and branches', grz: 'grass and browse', prd: `more ${animalName(w, 'grz')} to hunt` };
-  return ['pol', 'brd', 'grz', 'prd'].map((id) => ({ id, name: cap(animalName(w, id)), now: w.animals[id], can: K[id], ready: K[id] > 0.05, here: w.animals[id] >= BIOME.animalMin, needs: K[id] > 0.05 ? null : need[id],
-    only: id === 'brd' || id === 'prd' }));
+  Object.assign(need, { gph: 'roots under dry ground', sqr: 'trees old enough to bear seed', frg: 'wet ground, with sedge or willow', ber: 'berries' });
+  return ['pol', 'brd', 'grz', 'prd', 'gph', 'sqr', 'frg', 'ber'].filter((id) => w.animals[id] !== undefined).map((id) => ({ id, name: cap(animalName(w, id)), now: w.animals[id], can: K[id], ready: K[id] > 0.05, here: w.animals[id] >= BIOME.animalMin, needs: K[id] > 0.05 ? null : need[id],
+    only: id === 'brd' || id === 'prd' || id === 'ber', settled: w.animals[id] >= 0.05 }));
 }
 
 // Where to stand: by the player's youngest living tree, or where growth is thickest.
@@ -110,7 +118,7 @@ export function view(w) {
     section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t, fires: w.fires, seedReach: w.T.seedReach,
     half: w.season === 0 ? 'the growing half' : 'the resting half',
     weather: weather(w), trial, trialWindow: trialWindow(w), over: w.over, result: w.result, end: w.over ? verdict(w) : null,
-    compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover, mine: mine(w), hands: HANDS, home: home(w),
+    compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover, mine: mine(w), notes: written(w), hands: HANDS, home: home(w),
   };
 }
 
@@ -152,7 +160,7 @@ function verdict(w) {
     { text: `${name} holds ${Math.round(100 * r.compass[r.lead])}% of the land`, asks: `${Math.round(100 * BIOME.win)}%`, ok: r.compass[r.lead] >= BIOME.win },
     { text: `${Math.round(100 * r.lost)}% of the ground lost`, asks: `under ${Math.round(100 * BIOME.lostMax)}%`, ok: r.lost < BIOME.lostMax },
     { text: `As varied as ${r.diversity.toFixed(1)} equal plants`, asks: `${r.divBar.toFixed(1)}`, ok: r.diversity >= r.divBar },
-    { text: `${r.animals} kinds of animal live here`, asks: `${BIOME.animals}`, ok: r.animals >= BIOME.animals },
+    { text: `${r.animals} kinds of animal live here`, asks: `${animalBar(w)}`, ok: r.animals >= animalBar(w) },
   ];
   const head = r.why === 'bedrock' ? 'Down to bedrock' : r.grade === 'restored' ? `${name}, restored` : r.grade === 'holding' ? 'Holding on' : 'The land did not hold';
   const body = r.why === 'bedrock' ? 'Too much of the ground washed away to rock. Next time, cover the slopes before the rain reaches them.'

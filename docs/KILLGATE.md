@@ -2255,3 +2255,39 @@ now need trees over them, a rule trees already had: 56.7% ±6.4 (60 seeds).
 
 **Larch changes no plan's odds:** forest 62.5 and 62.5%, savanna 65.6 and 62.5%
 with and without it (32 seeds, ±8.6).
+
+**The whole gate, 200 seeds a cell** (each restored as its own biome, ± one standard
+error; the last such run, before planted trees, in brackets):
+
+| Section | Prairie | Savanna | Forest | Shrubland |
+|---|---|---|---|---|
+| Ash | 22.5% ±3.0 | 49.5% ±3.5 (60.5) | 58.5% ±3.5 (55.5) | 56.5% ±3.5 (56.5) |
+| Dust | 61.0% ±3.4 (61.0) | 0% (0) | 0% | 9.5% ±2.1 (9.5) |
+| Desert | 38.5% ±3.4 (38.5) | 0% | 0% | 0% |
+
+- **Ash savanna slipped 11 points,** just past the noise (the difference is ±4.9). It
+  is still inside the band the author accepted (about half). Not chased.
+- No simple play restores Ash (nature, recipe, gardener, compass: 0 of 200 each).
+
+## Round 14 (2026-12-29): gophers, squirrels, frogs, bears, and herds that listen
+
+**The four new animals are small on the odds, by design:** with them against without,
+40 seeds each: savanna 65.0 against 62.5%, forest 57.5 against 60.0%, shrubland 57.5
+against 60.0% (each ±7.8; every paired change inside the noise). Dust and the desert
+do not have them and end on their old hashes.
+
+**Driving a herd off is a real lever for planted trees.** Eight aspen saplings set on
+the best ground of a year 10 savanna, counted five years on (24 seeds, 192 saplings
+each):
+
+| | Still standing |
+|---|---|
+| Nothing done | 6 (3.1%) |
+| Wolves called every turn | 13 (6.8%) |
+| Herd driven off every two years | 37 (19.3%) |
+
+Aspen among elk is meant to be hard. 3% may be too hard: ask when it is played.
+
+**The odds hold** with the four in and the Trial asking Ash for three kinds of animal
+(60 seeds each): savanna 60.0% ±6.3, forest 53.3% ±6.4, shrubland 55.0% ±6.4, the plan
+for whatever is in reach 53.3% ±6.4. The bots do not call to a place or drive off yet.

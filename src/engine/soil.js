@@ -1,5 +1,6 @@
 // Soil: what wind and water take from it, and what roots, litter, fixers and dung
 // build. Shelter is here because the wind it stops is the wind that strips.
+import { keepsTo } from './animals.js';
 import { clamp } from './num.js';
 import { spread } from './spread.js';
 import { SP, BY_LAYER } from './traits.js';
@@ -78,8 +79,11 @@ export function buildSoil(w, { s }) {
       roots[i] += v * p.roots; litter[i] += v * p.litter; fix[i] += v * p.fix; use[i] += v * (1 - p.fix); fuelM[i] += v * p.fuel;
     }
   }
+  // Gophers turn old soil up through the ash, and the fungus threads with it.
+  const gph = T.smallGame ? w.animals.gph ?? 0 : 0, dig = gph ? keepsTo(w, 'gph') : null;
   for (let i = 0; i < N; i++) {
     const tot = clamp(gS[i] + sS[i] + cS[i]);
+    if (gph && s !== 3) { const g = gph * clamp(gS[i]) * (dig ? dig[i] : 1); w.st[i] = clamp(w.st[i] + 0.012 * g * (1 - w.st[i])); w.fungi[i] = clamp(w.fungi[i] + 0.02 * g * (1 - w.fungi[i])); }
     // The black of a burn (char, the share of the point) greens over in about a
     // year. Only the view reads it.
     if (s === 0 || s === 1) w.char[i] *= 0.4;

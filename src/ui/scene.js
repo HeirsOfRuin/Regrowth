@@ -7,9 +7,11 @@
 import * as THREE from '../vendor/three.min.js';
 import { FORMS, SIZE, BARK, LIGHT, BIG } from '../render/look.js';
 
-const TREE_FORMS = FORMS.filter((f) => SIZE[f]?.trunk), LOW = ['tuft', 'forb', 'fern', 'sprout'];
-const CAP = (f) => (LOW.includes(f) ? 26000 : f.startsWith('bush') || f === 'thorn' || f === 'sage' ? 12000 : 6000);
+const TREE_FORMS = FORMS.filter((f) => SIZE[f]?.trunk), LOW = ['tuft', 'forb', 'fern', 'rye', 'reed', 'mat', 'lupine', 'stalk', 'sprout'], FLAT = ['log', 'print', 'mound'];
+const CAP = (f) => (f === 'sprout' || FLAT.includes(f) ? 2000 : LOW.includes(f) ? 20000 : f.startsWith('bush') || f === 'thorn' || f === 'sage' ? 12000 : 6000);
 const HERD = { ash: { kind: 'elk', len: 7 }, dust: { kind: 'bison', len: 8 }, desert: { kind: 'pronghorn', len: 5 } };
+// Who is who in a herd, in the order near.js names them: only bulls carry antlers.
+const ROLE = { elk: ['cow', 'bull', 'cow', 'calf', 'bull', 'cow'], bison: ['cow', 'bull', 'calf'], pronghorn: ['cow', 'bull', 'calf'] };
 const UP = new THREE.Vector3(0, 1, 0);
 
 // ---- shapes: low-poly, one unit across and high, standing on 0 ----
@@ -41,6 +43,41 @@ function blades(n) {
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); // lit as the ground is, or grass goes black against it
   return g;
 }
+// Leaves with a bend in them: up from the root, over, and down at the tip.
+function fronds(n, { out = 1, up = 1, tip = 0.45, w = 0.2, at = 0.55 } = {}) {
+  const p = [], c = [];
+  for (let b = 0; b < n; b++) {
+    const a = (b / n) * Math.PI * 2 + 0.3 * (b % 3), k = 0.8 + 0.2 * ((b * 5) % 3) / 2, ca = Math.cos(a), sa = Math.sin(a), mx = ca * out * at * k, mz = sa * out * at * k, my = up * (0.8 + 0.2 * (b % 2)), tx = ca * out * k, tz = sa * out * k;
+    p.push(0, 0, 0, mx + w * sa, my, mz - w * ca, mx - w * sa, my, mz + w * ca, mx - w * sa, my, mz + w * ca, mx + w * sa, my, mz - w * ca, tx, tip, tz);
+    for (const v of [0.55, 0.95, 0.95, 0.95, 0.95, 1.18]) c.push(v, v, v);
+  }
+  return lit(p, c);
+}
+// Stems lying out along the ground, set with small paired leaves: vetch and clover.
+function sprawl(n, pairs) {
+  const p = [], c = [];
+  for (let b = 0; b < n; b++) for (let l = 0; l < pairs; l++) {
+    const a = b / n * 6.283 + 0.25 * Math.sin(l * 1.7 + b), d = 0.16 + 0.8 * l / pairs, y = 0.25 + 0.55 * Math.sin(3 * (l + 1) / pairs) * (0.7 + 0.3 * (b % 2)), side = l % 2 ? 1 : -1, ca = Math.cos(a), sa = Math.sin(a), x = ca * d, z = sa * d, r = 0.3, tx = x + r * (ca * 0.5 - sa * side), tz = z + r * (sa * 0.5 + ca * side), v = 0.7 + 0.5 * l / pairs;
+    p.push(x - 0.13 * ca, y, z - 0.13 * sa, tx, y + 0.16, tz, x + 0.16 * ca, y + 0.05, z + 0.16 * sa); for (let q = 0; q < 3; q++) c.push(v, v, v);
+  }
+  return lit(p, c);
+}
+// A stem with narrow leaves all the way up it.
+function stem(n) {
+  const p = [], c = [];
+  for (let b = 0; b < 2; b++) { const w = 0.07, x = b ? w : 0, z = b ? 0 : w; p.push(-x, 0, -z, x, 0, z, 0, 1, 0); c.push(0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 1, 1, 1); }
+  for (let b = 0; b < n; b++) { const a = b * 2.4, y = 0.12 + 0.68 * b / n, l = 0.95 - 0.5 * b / n, ca = Math.cos(a), sa = Math.sin(a), w = 0.16; p.push(0, y, 0, ca * l * 0.5 + w * sa, y + 0.1, sa * l * 0.5 - w * ca, ca * l, y + 0.05, sa * l); const v = 0.75 + 0.35 * b / n; c.push(v, v, v, v, v, v, v, v, v); }
+  return lit(p, c);
+}
+// Hands of leaflets on short stalks: lupine.
+function palms(n) {
+  const p = [], c = [];
+  for (let h = 0; h < n; h++) { const a = h * 2.4, d = 0.25 + 0.5 * ((h * 3) % n) / n, x = d * Math.cos(a), z = d * Math.sin(a), y = 0.3 + 0.4 * ((h * 5) % n) / n; for (let l = 0; l < 6; l++) { const q = l / 6 * 6.283 + h, r = 0.36, cq = Math.cos(q), sq = Math.sin(q); p.push(x, y, z, x + r * cq + 0.09 * sq, y + 0.12, z + r * sq - 0.09 * cq, x + r * cq - 0.09 * sq, y + 0.12, z + r * sq + 0.09 * cq); const v = 0.8 + 0.3 * y; c.push(v * 0.8, v * 0.8, v * 0.8, v * 1.15, v * 1.15, v * 1.15, v * 1.15, v * 1.15, v * 1.15); } }
+  return lit(p, c);
+}
+function lit(p, c) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); return g;
+}
 function shape(f) {
   const t = SIZE[f]?.trunk ?? 0;
   switch (f) {
@@ -55,7 +92,15 @@ function shape(f) {
     case 'sage': return blob(1, 0.6, 0.3, 0);
     case 'tuft': return blades(9);
     case 'forb': return blades(7);
-    case 'fern': return blades(12);
+    case 'fern': return fronds(9, { w: 0.2 });
+    case 'rye': return fronds(9, { out: 0.95, tip: 0.8, w: 0.07, at: 0.4 });
+    case 'reed': return fronds(8, { out: 0.5, tip: 1.05, w: 0.08, at: 0.45, up: 0.7 });
+    case 'mat': return sprawl(6, 7);
+    case 'lupine': return palms(8);
+    case 'stalk': return stem(11);
+    case 'log': return merge([new THREE.CylinderGeometry(0.28, 0.5, 1, 6, 1).rotateZ(-Math.PI / 2).translate(0, 0.35, 0), new THREE.ConeGeometry(0.75, 0.05, 6, 1).rotateZ(Math.PI / 2).translate(-0.5, 0.35, 0)]);
+    case 'print': return new THREE.CylinderGeometry(1, 1, 0.1, 6, 1).scale(1, 1, 0.7);
+    case 'mound': return new THREE.ConeGeometry(1, 1, 7, 1).translate(0, 0.4, 0);
     case 'sprout': return blades(4);
     // Winter: the trunk is drawn with the others; these are the branches.
     case 'treeBare': return merge([[0.3, 0.45, 0.75, 0], [0.38, 0.45, 0.7, 2.2], [0.45, 0.42, 0.65, 4.2], [0.55, 0.36, 0.6, 1.1], [0.62, 0.32, 0.5, 3.2], [0.7, 0.28, 0.45, 5.3], [0.7, 0.3, 0.08, 0]].map(([y, l, a, r]) => { const g = branch(0, l, a, r, 0.05); g.scale(2.2, 1, 2.2); g.translate(0, y, 0); return g; }));
@@ -65,13 +110,25 @@ function shape(f) {
 const ell = (sx, sy, sz, x, y, z) => new THREE.IcosahedronGeometry(1, 1).scale(sx, sy, sz).translate(x, y, z);
 const box = (sx, sy, sz, x, y, z, rz = 0) => new THREE.BoxGeometry(sx, sy, sz).rotateZ(rz).translate(x, y, z);
 const legs = (h, x, z, w, c) => [[-x, -z], [-x, z], [x, -z], [x, z]].map(([a, b]) => [box(w, h, w, a, h / 2, b), c]);
-function animal(kind) { // about 1 long, facing +x
+function animal(kind, plain = false) { // plain: without antlers or horns; about 1 long, facing +x
   const parts = kind === 'bison' ? [[ell(0.42, 0.24, 0.21, -0.05, 0.56, 0), '#7a5a42'], [ell(0.26, 0.28, 0.22, 0.2, 0.68, 0), '#553e2e'], [ell(0.13, 0.13, 0.11, 0.44, 0.44, 0), '#3e2e22'], [box(0.03, 0.08, 0.24, 0.46, 0.56, 0), '#e8dfca'], ...legs(0.36, 0.22, 0.09, 0.07, '#3e2e22')]
     : kind === 'elk' ? [[ell(0.36, 0.17, 0.15, 0, 0.62, 0), '#c4935f'], [ell(0.13, 0.1, 0.13, -0.32, 0.62, 0), '#f3e4c8'], [box(0.1, 0.32, 0.11, 0.34, 0.82, 0, -0.5), '#5a3e2c'], [ell(0.13, 0.07, 0.07, 0.46, 0.97, 0), '#5a3e2c'],
-      [box(0.03, 0.34, 0.03, 0.38, 1.16, 0.09, 0.4), '#efe6d4'], [box(0.03, 0.34, 0.03, 0.38, 1.16, -0.09, 0.4), '#efe6d4'], [box(0.22, 0.03, 0.03, 0.31, 1.24, 0.12), '#efe6d4'], [box(0.22, 0.03, 0.03, 0.31, 1.24, -0.12), '#efe6d4'], [box(0.18, 0.03, 0.03, 0.44, 1.12, 0.1), '#efe6d4'], [box(0.18, 0.03, 0.03, 0.44, 1.12, -0.1), '#efe6d4'], ...legs(0.48, 0.22, 0.08, 0.05, '#4a3626')]
+      [box(0.03, 0.34, 0.03, 0.38, 1.16, 0.09, 0.4), '#efe6d4'], [box(0.03, 0.34, 0.03, 0.38, 1.16, -0.09, 0.4), '#efe6d4'], [box(0.22, 0.03, 0.03, 0.31, 1.24, 0.12), '#efe6d4'], [box(0.22, 0.03, 0.03, 0.31, 1.24, -0.12), '#efe6d4'], [box(0.18, 0.03, 0.03, 0.44, 1.12, 0.1), '#efe6d4'], [box(0.18, 0.03, 0.03, 0.44, 1.12, -0.1), '#efe6d4'], ...legs(0.48, 0.22, 0.08, 0.05, '#4a3626'), [box(0.05, 0.14, 0.05, 0.36, 1.05, 0.1, 0.5), '#8a6444'], [box(0.05, 0.14, 0.05, 0.36, 1.05, -0.1, 0.5), '#8a6444']]
       : kind === 'pronghorn' ? [[ell(0.32, 0.14, 0.13, 0, 0.56, 0), '#d0965a'], [ell(0.26, 0.07, 0.12, 0, 0.47, 0), '#f2ead8'], [box(0.07, 0.24, 0.08, 0.3, 0.74, 0, -0.4), '#d0965a'], [ell(0.1, 0.06, 0.06, 0.4, 0.86, 0), '#2e2620'], [box(0.02, 0.12, 0.02, 0.38, 0.95, 0.04), '#1e1a16'], [box(0.02, 0.12, 0.02, 0.38, 0.95, -0.04), '#1e1a16'], ...legs(0.42, 0.2, 0.07, 0.04, '#b07c48')]
         : [[ell(0.34, 0.13, 0.12, 0, 0.5, 0), '#96938c'], [ell(0.13, 0.1, 0.1, 0.38, 0.57, 0), '#807d75'], [box(0.12, 0.04, 0.05, 0.52, 0.53, 0), '#4a4844'], [box(0.05, 0.08, 0.03, 0.36, 0.68, 0.05), '#6e6b64'], [box(0.05, 0.08, 0.03, 0.36, 0.68, -0.05), '#6e6b64'], [box(0.3, 0.06, 0.06, -0.42, 0.5, 0, 0.5), '#6e6b64'], ...legs(0.36, 0.2, 0.07, 0.045, '#5e5c56')];
+  if (plain) parts.splice(...{ bison: [3, 1], elk: [4, 6], pronghorn: [4, 2] }[kind]);
   return merge(parts.map((p) => p[0]), parts.map((p) => p[1]));
+}
+// The small ones, about 1 long, facing +x.
+function small(kind) {
+  const parts = kind === 'gopher' ? [[ell(0.42, 0.26, 0.26, 0, 0.26, 0), '#8a6444'], [ell(0.2, 0.19, 0.2, 0.36, 0.36, 0), '#96704e'], [box(0.05, 0.12, 0.1, 0.55, 0.26, 0), '#f3ead2'], [ell(0.05, 0.05, 0.05, 0.47, 0.44, 0.12), '#1c1512'], [ell(0.05, 0.05, 0.05, 0.47, 0.44, -0.12), '#1c1512'], [box(0.14, 0.06, 0.08, 0.32, 0.06, 0.2), '#e8c9a8'], [box(0.14, 0.06, 0.08, 0.32, 0.06, -0.2), '#e8c9a8']]
+    : kind === 'squirrel' ? [[ell(0.3, 0.22, 0.17, 0, 0.26, 0), '#a5552d'], [ell(0.15, 0.14, 0.13, 0.3, 0.46, 0), '#b0602f'], [ell(0.12, 0.13, 0.12, 0.14, 0.2, 0), '#f1dfc4'], [box(0.05, 0.1, 0.04, 0.26, 0.62, 0.07), '#8a4624'], [box(0.05, 0.1, 0.04, 0.26, 0.62, -0.07), '#8a4624'], [ell(0.13, 0.32, 0.12, -0.34, 0.5, 0), '#c0703a'], [ell(0.14, 0.13, 0.11, -0.22, 0.8, 0), '#d08a52'], [ell(0.03, 0.03, 0.03, 0.4, 0.5, 0.09), '#181210'], [ell(0.03, 0.03, 0.03, 0.4, 0.5, -0.09), '#181210']]
+      : kind === 'frog' ? [[ell(0.38, 0.2, 0.27, 0, 0.22, 0), '#5d9a3e'], [ell(0.24, 0.13, 0.22, 0.24, 0.24, 0), '#6fae48'], [ell(0.08, 0.08, 0.08, 0.28, 0.42, 0.14), '#e9cf5a'], [ell(0.08, 0.08, 0.08, 0.28, 0.42, -0.14), '#e9cf5a'], [ell(0.24, 0.1, 0.1, -0.16, 0.12, 0.28), '#4c8434'], [ell(0.24, 0.1, 0.1, -0.16, 0.12, -0.28), '#4c8434']]
+        : [[ell(0.42, 0.26, 0.23, -0.04, 0.5, 0), '#3a2f29'], [ell(0.22, 0.24, 0.2, 0.24, 0.52, 0), '#43362e'], [ell(0.15, 0.14, 0.14, 0.48, 0.62, 0), '#43362e'], [ell(0.09, 0.07, 0.08, 0.62, 0.57, 0), '#b08a62'], [ell(0.05, 0.06, 0.03, 0.42, 0.76, 0.1), '#2c231e'], [ell(0.05, 0.06, 0.03, 0.42, 0.76, -0.1), '#2c231e'], ...legs(0.36, 0.24, 0.12, 0.13, '#2f2620')];
+  return merge(parts.map((p) => p[0]), parts.map((p) => p[1]));
+}
+function beeSkin() { // round, gold, two dark bands
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 32; g.beginPath(); g.ellipse(16, 17, 14, 11, 0, 0, 7); g.clip(); g.fillStyle = '#ffc928'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#2b2016'; g.fillRect(12, 0, 5, 32); g.fillRect(22, 0, 10, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function birdShape() {
   const g = new THREE.BufferGeometry();
@@ -145,17 +202,25 @@ export function makeScene(stage, { still = false } = {}) {
   }
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
   const forms = {};
-  for (const f of FORMS) { const low = LOW.includes(f); forms[f] = inst(shape(f), plantStuff({ side: low ? THREE.DoubleSide : THREE.FrontSide, vertexColors: low, flatShading: !low }, { sway: low ? 0.12 : 0.03, cap: !low, blade: low }), CAP(f)); }
+  for (const f of FORMS) { const low = LOW.includes(f); forms[f] = inst(shape(f), plantStuff({ side: low ? THREE.DoubleSide : THREE.FrontSide, vertexColors: low, flatShading: !low }, { sway: low ? 0.12 : FLAT.includes(f) ? 0 : 0.03, cap: !low && f !== 'print', blade: low }), CAP(f)); }
   // Trees tapped in this turn, standing before it is played.
   const ghosts = Object.fromEntries([...TREE_FORMS, 'sprout'].map((f) => [f, inst(forms[f].geometry, forms[f].material, 48)])), ghostTrunks = inst(new THREE.CylinderGeometry(0.07, 0.11, 1, 5, 1).translate(0, 0.5, 0), forms.pine.material, 48);
   const trunks = inst(new THREE.CylinderGeometry(0.07, 0.11, 1, 5, 1).translate(0, 0.5, 0), plantStuff({}, { sway: 0.03 }), 12000);
   const flowers = inst(new THREE.IcosahedronGeometry(1, 0), plantStuff({ emissive: '#333333' }, { sway: 0 }), 24000);
+  const spikes = inst(new THREE.ConeGeometry(1, 1, 5, 1, true).translate(0, 0.5, 0), plantStuff({ emissive: '#2a2a2a' }, { sway: 0 }), 24000);
+  // The small stuff round where the player is looking (draw.js closeUp).
+  const leafGeo = new THREE.CircleGeometry(1, 5).rotateX(-Math.PI / 2).translate(0, 0.35, 0), nearBy = {
+    blade: inst(blades(5), forms.tuft.material, 4000), stone: inst(new THREE.IcosahedronGeometry(1, 0).scale(1, 0.7, 0.85).translate(0, 0.25, 0), forms.mound.material, 3000), leaf: inst(leafGeo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 4000),
+    mushroom: inst(merge([new THREE.CylinderGeometry(0.22, 0.3, 0.7, 5).translate(0, 0.35, 0), new THREE.SphereGeometry(1, 7, 4, 0, 6.283, 0, 1.6).scale(1, 0.55, 1).translate(0, 0.6, 0)], ['#ffffff', '#ffffff']), forms.mound.material, 800), sprout: inst(forms.sprout.geometry, forms.tuft.material, 1200),
+  };
   const shade = inst(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1c2230', transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 16000);
   shade.renderOrder = 1;
   const wolves = inst(animal('wolf'), plantStuff({ vertexColors: true }), 16), birds = inst(birdShape(), new THREE.MeshLambertMaterial({ color: '#46403a', side: THREE.DoubleSide }), 64);
-  let herd = null;
+  let herd = null, does = null;
+  const kin = Object.fromEntries([['gph', 'gopher', 40], ['sqr', 'squirrel', 24], ['frg', 'frog', 24], ['ber', 'bear', 6]].map(([id, k, n]) => [id, inst(small(k), plantStuff({ vertexColors: true }), n)]));
+  const wings = inst(new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2).translate(0, 0, 0.8), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 120);
   const beeGeo = new THREE.BufferGeometry(); beeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 400), 3)); beeGeo.setDrawRange(0, 0);
-  const bees = new THREE.Points(beeGeo, new THREE.PointsMaterial({ color: '#ffcf2e', size: 2.4 * BIG })); bees.frustumCulled = false; scene.add(bees);
+  const bees = new THREE.Points(beeGeo, new THREE.PointsMaterial({ map: beeSkin(), size: 1.9 * BIG, alphaTest: 0.5 })); bees.frustumCulled = false; scene.add(bees);
   // What falls past the eye: snow in winter, a few gold leaves in autumn.
   const airGeo = new THREE.BufferGeometry(), AIR = 260, air0 = new Float32Array(3 * AIR);
   for (let k = 0; k < AIR; k++) air0.set([Math.random(), Math.random(), Math.random()], 3 * k);
@@ -205,7 +270,7 @@ export function makeScene(stage, { still = false } = {}) {
     land.add(new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     let mid = 0; for (const v of h) mid += v / h.length; T.mid = mid;
     const kind = HERD[view.section] ?? HERD.ash;
-    if (herdKind !== kind) { if (herd) scene.remove(herd); herd = inst(animal(kind.kind), plantStuff({ vertexColors: true }), 64); herdKind = kind; }
+    if (herdKind !== kind) { if (herd) scene.remove(herd, does); herd = inst(animal(kind.kind), plantStuff({ vertexColors: true }), 64); does = inst(animal(kind.kind, true), herd.material, 64); herdKind = kind; }
     if (!controls) {
       controls = new THREE.OrbitControls(camera, renderer.domElement); controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }; controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
       controls.enableDamping = !still; controls.dampingFactor = 0.12; controls.minDistance = 110; controls.zoomToCursor = true; controls.screenSpacePanning = false; controls.maxPolarAngle = THREE.MathUtils.degToRad(80);
@@ -289,10 +354,10 @@ export function makeScene(stage, { still = false } = {}) {
     let nt = 0, nf = 0, ns = 0, total = 0;
     const slope = new THREE.Vector3(), lay = new THREE.Quaternion(), turn = new THREE.Quaternion(), along = -Math.atan2(-sz, -sx), long = Math.min(1.15, 0.7 / Math.tan(e));
     for (const f of FORMS) {
-      const b = p.plants[f], m = forms[f], n = Math.min(m.instanceMatrix.count, b.length / 9), low = LOW.includes(f), from = f === 'treeBare' ? 'broad' : f, tr = SIZE[from]?.trunk;
+      const b = p.plants[f], m = forms[f], n = Math.min(m.instanceMatrix.count, b.length / 9), low = LOW.includes(f) || FLAT.includes(f), from = f === 'treeBare' ? 'broad' : f, tr = SIZE[from]?.trunk;
       for (let k = 0; k < n; k++) {
         const o = 9 * k, r = b[o + 4], h = b[o + 5];
-        P.set(b[o], b[o + 1] - 0.6, b[o + 2]); Q.setFromAxisAngle(UP, b[o + 3]); S.set(r, h, r); m.setMatrixAt(k, M.compose(P, Q, S));
+        P.set(b[o], b[o + 1] - 0.6, b[o + 2]); Q.setFromAxisAngle(UP, b[o + 3]); if (f === 'log') S.set(r, h, h); else S.set(r, h, r); m.setMatrixAt(k, M.compose(P, Q, S));
         m.setColorAt(k, C.setRGB(Math.min(1, b[o + 6]), Math.min(1, b[o + 7]), Math.min(1, b[o + 8]), THREE.SRGBColorSpace));
         if (tr && nt < 12000) { const bareT = f === 'treeBare'; S.set(r * 0.9, h * (bareT ? 0.82 : tr + 0.15), r * 0.9); trunks.setMatrixAt(nt, M.compose(P, Q, S)); trunks.setColorAt(nt++, bareT ? C : bark[f]); }
         if (!low && ns < 16000) { // a shadow lying on the slope, away from the sun
@@ -306,10 +371,11 @@ export function makeScene(stage, { still = false } = {}) {
     }
     const fb = p.plants.flower;
     for (let k = 0; k < fb.length / 9 && nf < 24000; k++) { const o = 9 * k; P.set(fb[o], fb[o + 1], fb[o + 2]); S.set(fb[o + 4], fb[o + 5], fb[o + 4]); flowers.setMatrixAt(nf, M.compose(P, Q.identity(), S)); flowers.setColorAt(nf++, C.setRGB(fb[o + 6], fb[o + 7], fb[o + 8], THREE.SRGBColorSpace)); }
-    done(trunks, nt); done(flowers, nf); done(shade, ns); shade.material.opacity = p.season === 3 ? 0.13 : 0.2;
+    const sb = p.plants.spike, nk = Math.min(24000, sb.length / 9); for (let k = 0; k < nk; k++) { const o = 9 * k; P.set(sb[o], sb[o + 1], sb[o + 2]); S.set(sb[o + 4], sb[o + 5], sb[o + 4]); spikes.setMatrixAt(k, M.compose(P, Q.identity(), S)); spikes.setColorAt(k, C.setRGB(Math.min(1, sb[o + 6]), Math.min(1, sb[o + 7]), Math.min(1, sb[o + 8]), THREE.SRGBColorSpace)); }
+    done(spikes, nk); done(trunks, nt); done(flowers, nf); done(shade, ns); shade.material.opacity = p.season === 3 ? 0.13 : 0.2;
     air.visible = !still && ((p.season === 3 && p.white > 0.05) || (p.season === 2 && nt > 300));
     air.material.color.set(p.season === 3 ? '#ffffff' : '#eab23c'); air.material.size = p.season === 3 ? 0.55 : 0.5; airGeo.setDrawRange(0, p.season === 3 ? AIR : 26);
-    live = p; shown = total; need = true; placeAnimals(now);
+    live = p; shown = total; asked = null; stir = null; need = true; placeAnimals(now);
   }
 
   function plant(list) {
@@ -333,21 +399,82 @@ export function makeScene(stage, { still = false } = {}) {
     return best;
   }
 
+  // Where each animal stands this moment, for a finger to find: kind, which one, x, height, y, how tall.
+  let spots = [], held = null, stir = null; const lag = {};
+  // Walking, then standing, then walking: a slow angle that nearly stops now and then.
+  const amble = (t, s) => t + 0.92 * Math.sin(t * s) / s;
+  // An animal looked at stands still until it is let go.
+  function clock(id, m, t) { const k = id + m; if (held && held.id === id && held.m === m) { lag[k] = t - held.t; return held.t; } return t - (lag[k] ?? 0); }
+  // Called, they start over at once; driven off, they run. The turn settles the rest.
+  function moved(id, x, y, t) {
+    if (!stir || stir.id !== id) return [x, y, 0];
+    const dx = stir.x - x, dy = stir.y - y, d = Math.max(1, Math.hypot(dx, dy)), s = Math.max(0, t - stir.t0) / 1000;
+    if (stir.away) { if (d > 700) return [x, y, 0]; const go = Math.min(420, 95 * s) * (1 - Math.exp(-s)); return [x - dx / d * go, y - dy / d * go, go < 415 ? Math.atan2(-dy, -dx) : 0]; }
+    const go = Math.min(d * 0.8, 70 * s); return [x + dx / d * go, y + dy / d * go, go < d * 0.8 - 1 ? Math.atan2(dy, dx) : 0];
+  }
+  const over = (x, y) => x > 0 && y > 0 && x < T.W && y < T.H;
   function placeAnimals(t) {
     const A = live?.animals; if (!A) return;
-    const size = herdKind.len * BIG * 2.2; let n = 0, nw = 0, nb = 0;
-    for (let h = 0; h < A.herds.length / 2; h++) for (let m = 0; m < A.herdSize + (h % 3) && n < 64; m++) {
-      const a = m * 2.4 + h, rr = (18 + 26 * ((m * 37) % 5) / 5) * BIG * 0.7, go = a + t * 0.00004 * (1 + (m % 3)), x = A.herds[2 * h] + rr * Math.cos(go), y = A.herds[2 * h + 1] + rr * Math.sin(go), young = m % 4 === 3 ? 0.65 : 1;
-      P.set(x, heightAt(x, y), y); Q.setFromAxisAngle(UP, -(go + Math.PI / 2)); S.set(size * young, size * young * (1 + 0.03 * Math.sin(t * 0.003 + m)), size * young); herd.setMatrixAt(n++, M.compose(P, Q, S));
-    }
-    for (let p = 0; p < A.packs.length / 2; p++) for (let m = 0; m < 3; m++) { const a = t * 0.00006 + m * 0.5 + p, x = A.packs[2 * p] + 90 * Math.cos(a), y = A.packs[2 * p + 1] + 90 * Math.sin(a); P.set(x, heightAt(x, y), y); Q.setFromAxisAngle(UP, -(a + Math.PI / 2)); S.setScalar(size * 0.62); wolves.setMatrixAt(nw++, M.compose(P, Q, S)); }
-    for (let f = 0; f < A.flocks.length / 2; f++) for (let m = 0; m < 7; m++) {
-      const a = t * 0.00025 + m * 0.18 + f * 2, R = 70 * BIG, x = A.flocks[2 * f] + R * Math.cos(a) + 12 * (m % 3), y = A.flocks[2 * f + 1] + R * Math.sin(a) + 10 * m, bs = 10 * BIG;
-      P.set(x, heightAt(x, y) + 45 * BIG + 6 * m, y); Q.setFromAxisAngle(UP, -(a + Math.PI / 2)); S.set(bs, bs * (0.3 + 0.6 * (1 + Math.sin(t * 0.012 + m * 1.7))), bs); birds.setMatrixAt(nb++, M.compose(P, Q, S));
-    }
+    const size = herdKind.len * BIG * 2.2, roles = ROLE[herdKind.kind]; let n = 0, nd = 0, nBull = 0, nw = 0, nb = 0; spots = [];
+    const put = (mesh, k, id, m, x, y, up, turn, sx, sy, tall) => { const h = heightAt(x, y) + up; P.set(x, h, y); Q.setFromAxisAngle(UP, -turn); S.set(sx, sy, sx); mesh.setMatrixAt(k, M.compose(P, Q, S)); spots.push({ id, m, x, y, h, tall }); };
+    for (let h = 0; h < A.herds.length / 2; h++) { const [hx, hy, run] = moved('grz', A.herds[2 * h], A.herds[2 * h + 1], t); for (let m = 0; m < A.herdSize + (h % 3) && n < 64; m++) {
+      const u = clock('grz', n, t), a = m * 2.4 + h, rr = (18 + 26 * ((m * 37) % 5) / 5) * BIG * 0.7, go = a + amble(u, 0.0005 + 0.0001 * (m % 4)) * 0.00004 * (1 + (m % 3)), x = hx + rr * Math.cos(go), y = hy + rr * Math.sin(go), role = roles[n % roles.length], young = role === 'calf' ? 0.62 : role === 'bull' ? 1.08 : 0.96,
+        bare = role !== 'bull' || (live.season === 0 && herdKind.kind === 'elk'); // elk drop their antlers in spring
+      if (over(x, y)) { put(bare ? does : herd, bare ? nd++ : nBull++, 'grz', n, x, y, run ? 3 * Math.abs(Math.sin(t * 0.012 + m)) : 0, run || go + Math.PI / 2, size * young, size * young * (1 + 0.03 * Math.sin(u * 0.003 + m)), size * young * 1.3); n++; }
+    } }
+    for (let p = 0; p < A.packs.length / 2; p++) { const [px, py, run] = moved('prd', A.packs[2 * p], A.packs[2 * p + 1], t); for (let m = 0; m < 3; m++) { const a = clock('prd', nw, t) * 0.00006 + m * 0.5 + p, x = px + 90 * Math.cos(a), y = py + 90 * Math.sin(a); if (over(x, y) && nw < 16) { put(wolves, nw, 'prd', nw, x, y, 0, run || a + Math.PI / 2, size * 0.62, size * 0.62, size * 0.5); nw++; } } }
+    // Gophers come up, look about and go down again. Squirrels dart and stop. Frogs hop.
+    const each = (id, list, len, how) => { let k = 0; for (let i = 0; i < list.length / 2; i++) { const [x0, y0, run] = moved(id, list[2 * i], list[2 * i + 1], t), u = clock(id, i, t) * 0.001 + i * 2.7, [dx, dy, up, face] = how(u, i), x = x0 + dx, y = y0 + dy, sz = len * BIG; if (over(x, y) && k < kin[id].instanceMatrix.count) put(kin[id], k++, id, i, x, y, up * sz, run || face, sz, sz, sz * 0.8); } done(kin[id], k); };
+    each('gph', A.diggers, 3.2, (u, i) => { const c = u % 9; return [0, 0, c < 5.5 ? 0.25 * Math.min(1, c * 2) - 0.02 * Math.sin(u * 9) : 0.25 - 1.2 * Math.min(1, (c - 5.5) * 2) + (c > 8.5 ? (c - 8.5) * 1.8 : 0), i + Math.floor(u / 1.8) * 1.3]; });
+    each('sqr', A.squirrels, 3.4, (u, i) => { const leg = Math.floor(u / 2.6), f = Math.min(1, (u % 2.6) / 0.8), at = (n) => [26 * Math.sin(n * 2.3 + i), 26 * Math.cos(n * 1.7 + i)], [ax, ay] = at(leg), [bx, by] = at(leg + 1); return [ax + (bx - ax) * f, ay + (by - ay) * f, f < 1 ? 0.25 * Math.abs(Math.sin(f * 12.6)) : 0, Math.atan2(by - ay, bx - ax)]; });
+    each('frg', A.frogs, 2.4, (u, i) => { const leg = Math.floor(u / 4), f = Math.min(1, (u % 4) / 0.6), at = (n) => [14 * Math.sin(n * 1.9 + i), 14 * Math.cos(n * 2.6 + i)], [ax, ay] = at(leg), [bx, by] = at(leg + 1); return [ax + (bx - ax) * f, ay + (by - ay) * f, 0.9 * Math.sin(Math.PI * f) * (f < 1 ? 1 : 0), Math.atan2(by - ay, bx - ax)]; });
+    each('ber', A.bears, 7 * 1.9, (u, i) => { const a = amble(u, 0.6) * 0.05 + i; return [45 * Math.cos(a), 45 * Math.sin(a), 0, a + Math.PI / 2]; });
+    for (let f = 0; f < A.flocks.length / 2; f++) { const [fx, fy] = moved('brd', A.flocks[2 * f], A.flocks[2 * f + 1], t); for (let m = 0; m < 7 && nb < 64; m++) {
+      const u = clock('brd', nb, t), a = u * 0.00025 + m * 0.18 + f * 2, R = 70 * BIG, x = fx + R * Math.cos(a) + 12 * (m % 3), y = fy + R * Math.sin(a) + 10 * m, bs = 10 * BIG;
+      put(birds, nb, 'brd', nb, x, y, 45 * BIG + 6 * m, a + Math.PI / 2, bs, bs * (0.3 + 0.6 * (1 + Math.sin(t * 0.012 + m * 1.7))), 4); nb++;
+    } }
     const bp = beeGeo.attributes.position, nbe = Math.min(400, (A.bees.length / 2) * A.beesPer);
-    for (let b = 0; b < nbe; b++) { const s = Math.floor(b / A.beesPer), j = b % A.beesPer, a = t * 0.004 * (1 + (j % 3) * 0.4) + j, x = A.bees[2 * s] + (20 + 6 * j) * Math.cos(a), y = A.bees[2 * s + 1] + (20 + 6 * j) * Math.sin(a * 1.3); bp.setXYZ(b, x, heightAt(x, y) + 14 + 4 * Math.sin(a * 2), y); }
-    bp.needsUpdate = true; beeGeo.setDrawRange(0, nbe); done(herd, n); done(wolves, nw); done(birds, nb);
+    for (let b = 0; b < nbe; b++) { const s = Math.floor(b / A.beesPer), j = b % A.beesPer, a = t * 0.004 * (1 + (j % 3) * 0.4) + j, [bx, by] = moved('pol', A.bees[2 * s], A.bees[2 * s + 1], t), x = bx + (20 + 6 * j) * Math.cos(a), y = by + (20 + 6 * j) * Math.sin(a * 1.3), h = heightAt(x, y) + 14 + 4 * Math.sin(a * 2); bp.setXYZ(b, x, h, y); if (j === 0) spots.push({ id: 'pol', m: 0, x, y, h: h - 2, tall: 4 }); }
+    // Butterflies: two wings each, over the same flowers.
+    let nv = 0; for (let b = 0; b < A.bees.length / 2 && nv < 118; b++) {
+      const u = t * 0.0007 + b * 1.9, [bx, by] = moved('pol', A.bees[2 * b], A.bees[2 * b + 1], t), x = bx + 40 * Math.sin(u) + 9 * Math.sin(u * 5.1), y = by + 40 * Math.cos(u * 0.8) + 9 * Math.cos(u * 4.3), face = u + 1.2, flap = 0.25 + 1.0 * Math.abs(Math.sin(t * 0.011 + b)); if (!over(x, y)) continue;
+      for (const side of [1, -1]) { P.set(x, heightAt(x, y) + 13 + 5 * Math.sin(u * 3), y); Q.setFromAxisAngle(UP, -face); turnWing.setFromAxisAngle(ALONG, -side * flap); Q.multiply(turnWing); S.set(2.1, 1, 2.5 * side); wings.setMatrixAt(nv, M.compose(P, Q, S)); wings.setColorAt(nv++, C.set(WING[b % WING.length])); }
+    }
+    bp.needsUpdate = true; beeGeo.setDrawRange(0, nbe); done(herd, nBull); done(does, nd); done(wolves, nw); done(birds, nb); done(wings, nv);
+  }
+  const turnWing = new THREE.Quaternion(), ALONG = new THREE.Vector3(1, 0, 0), WING = ['#e8892a', '#f3e9c8', '#7fa7dd', '#f0c93a'];
+  // The animal under a finger.
+  function pickBeast(cx, cy, reach = 24) {
+    const r = renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(), v2 = new THREE.Vector3(); let best = null, bd = 1;
+    camera.updateMatrixWorld();
+    for (const s of spots) {
+      v.set(s.x, s.h + s.tall / 2, s.y).project(camera); if (v.z > 1) continue; v2.set(s.x, s.h + s.tall, s.y).project(camera);
+      const half = Math.abs(v2.y - v.y) / 2 * r.height, d = Math.hypot(cx - r.left - (v.x + 1) / 2 * r.width, cy - r.top - (1 - v.y) / 2 * r.height) / Math.max(reach, half + 8);
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best && { id: best.id, m: best.m, x: best.x, y: best.y };
+  }
+
+  // ---- close by ----
+  // Asked for again when the view has settled somewhere new, and after each picture.
+  let asked = null, settled = null, centre = null;
+  function whereNear() {
+    const t = controls.target, c = camera.position, d = c.distanceTo(t); if (d > 1250) return null;
+    const dx = c.x - t.x, dz = c.z - t.z, f = Math.max(1, Math.hypot(dx, dz)), by = Math.min(260, d * 0.36); return [t.x + dx / f * by, t.z + dz / f * by];
+  }
+  function watchNear() {
+    if (glide || !settled) return; const at = whereNear();
+    if (asked === (at ? `${Math.round(at[0] / 70)},${Math.round(at[1] / 70)}` : 'far')) return;
+    asked = at ? `${Math.round(at[0] / 70)},${Math.round(at[1] / 70)}` : 'far'; settled(at);
+  }
+  function closeBy(c, at) {
+    centre = at;
+    for (const f in nearBy) {
+      const m = nearBy[f], b = c?.[f] ?? [], n = Math.min(m.instanceMatrix.count, b.length / 9);
+      for (let k = 0; k < n; k++) { const o = 9 * k, d = Math.hypot(b[o] - at[0], b[o + 2] - at[1]) / 330, s = Math.min(1, Math.max(0.05, 3.2 * (1 - d))); P.set(b[o], b[o + 1] - 0.3, b[o + 2]); Q.setFromAxisAngle(UP, b[o + 3]); S.set(b[o + 4] * s, b[o + 5] * s, b[o + 4] * s); m.setMatrixAt(k, M.compose(P, Q, S)); m.setColorAt(k, C.setRGB(Math.min(1, b[o + 6]), Math.min(1, b[o + 7]), Math.min(1, b[o + 8]), THREE.SRGBColorSpace)); }
+      done(m, n);
+    }
+    need = true;
   }
   function moveAir(t) {
     const p = airGeo.attributes.position, z = -70, hh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 70, hw = hh * camera.aspect, slow = live.season === 3 ? 0.05 : 0.035;
@@ -363,7 +490,7 @@ export function makeScene(stage, { still = false } = {}) {
     times.push(t - last); if (times.length > 60) times.shift();
     last = t; now = t;
     if (glide) { const k = Math.min(1, (performance.now() - glide.t0) / glide.ms), s = k * k * (3 - 2 * k); camera.position.lerpVectors(glide.from.pos, glide.to.pos, s); controls.target.lerpVectors(glide.from.target, glide.to.target, s); if (k >= 1) glide = null; }
-    controls.update(); keepIn();
+    controls.update(); keepIn(); watchNear();
     if (!still) { wind.value = t * 0.0014; U.uTime.value = t * 0.001; placeAnimals(t); if (air.visible) moveAir(t); }
     renderer.render(scene, camera); need = false;
   }
@@ -384,7 +511,11 @@ export function makeScene(stage, { still = false } = {}) {
   }
 
   return {
-    setTerrain, show, pick, pickTree, plant, near, whole, lean, middle: () => [Math.min(T.W, Math.max(0, controls.target.x)), Math.min(T.H, Math.max(0, controls.target.z))], lookAt, tilt, resize, dom: renderer.domElement, frame: frameLand,
+    setTerrain, show, pick, pickTree, pickBeast, plant, near, closeBy,
+    onSettle(f) { settled = f; }, hold(b) { held = b && { ...b, t: (now || 0) - (lag[b.id + b.m] ?? 0) }; },
+    // stir: { id, x, y, away }: that kind sets off for the place, or away from it.
+    stir(o) { if (JSON.stringify(o) === stir?.key) return; stir = o && { ...o, key: JSON.stringify(o), t0: still ? -1e6 : now }; if (live) placeAnimals(now); need = true; },
+    beasts: () => spots, live: () => live, whole, lean, middle: () => [Math.min(T.W, Math.max(0, controls.target.x)), Math.min(T.H, Math.max(0, controls.target.z))], lookAt, tilt, resize, dom: renderer.domElement, frame: frameLand,
     setRoom(r) { room = r; },
     // One finger moves over the land, two turn and zoom; while a brush paints, one
     // finger paints and two move and zoom.

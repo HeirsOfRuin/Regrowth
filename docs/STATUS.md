@@ -22,8 +22,12 @@ word: "Go with recommendations, start Phase 1".
   4 km a turn (KILLGATE, round 11).
 - **Down on the land** (the author, 2026-12-29: "It's too distant and removed";
   DESIGN §9c): trees planted one at a time or by the pinch and kept as themselves,
-  growth that shows, a low camera, six more Ash plants. The whole gate is being
-  measured again on it (KILLGATE, round 13, has the 32 and 60 seed runs).
+  growth that shows, a low camera, six more Ash plants (KILLGATE, round 13).
+- **Small things, and animals** (the author, 2026-12-29: "minute detail is highly
+  appreciated", "More animals, and maybe even more interaction with them"; DESIGN
+  §9d; KILLGATE, round 14): close-up ground, tree rings, a field notebook, four
+  more animals, and herds that can be called to a place or driven off one. The
+  whole gate is being measured again on it.
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
@@ -33,6 +37,12 @@ word: "Go with recommendations, start Phase 1".
 
 ## Open faults
 
+- **Ash savanna slipped** from 60.5 to 49.5% ±3.5 (200 seeds) when trees became single
+  plantings. Still about half; not chased.
+- **How smoothly a phone draws all this is unmeasured:** up to 0.9 million
+  triangles in a spring forest, 14 to 27% more than the version before in spring.
+- **Aspen planted among elk nearly all die** (3% stand after five years, 192 saplings;
+  19% with the herd driven off). May be too hard.
 - **Where to sow is worth little on Ash:** sweeping the map 4 km a turn does about as
   well as the plan's spot (45.0-55.0% against 50.0-58.3%, 60 seeds, ±6.4).
 - **Dust is off its target at 33 years:** prairie 61.0% ±3.4 (target 30 to 40%),

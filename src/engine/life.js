@@ -7,6 +7,7 @@ import { clamp, ramp, mean } from './num.js';
 import { spread } from './spread.js';
 import { SP, BY_LAYER, SPI } from './traits.js';
 import { isLost, landMean, layerSums, logged, sat } from './land.js';
+import { keepsTo } from './animals.js';
 import { HANDS, treesOf, fates, noteFate, ageTrees } from './trees.js';
 
 // How well a section's climate suits a species (round 5): full inside its warmth
@@ -123,14 +124,15 @@ export function sow(w, { act, first }) {
 }
 
 // Death, growth, then seedlings from the seed bank.
-export function growPlants(w, { s }, forageAt) {
+export function growPlants(w, { s, yw }, forageAt) {
   const { T, N, cover: c, gS, sS, cS } = w, a = w.animals, forage = landMean(w, forageAt);
   const gs = [1, 0.8, 0.4, 0][s], es = [1, 0.5, 0.3, 0][s];
   const grazeOn = T.grazing ? 1 : 0;
   const bvr = T.beavers ? a.bvr : 0;
+  const herd = keepsTo(w, 'grz'), pack = keepsTo(w, 'prd'), dig = keepsTo(w, 'gph'), gph = T.smallGame ? a.gph ?? 0 : 0;
   const kept = fates(w); // of the trees the player planted
   for (let i = 0; i < N; i++) {
-    const press = grazeOn * clamp(a.grz * 1.5 * forageAt[i] / Math.max(0.05, forage) * (1 - 0.6 * a.prd), 0, 1.5);
+    const press = grazeOn * clamp(a.grz * 1.5 * forageAt[i] / Math.max(0.05, forage) * (herd ? herd[i] : 1) * (1 - 0.6 * (pack ? clamp(a.prd * pack[i]) : a.prd)), 0, 1.5);
     w.press[i] = press;
     const lg = logged(w, i), lost = isLost(w, i), nit = w.nit[i];
     let g = gS[i], sh = sS[i], ca = cS[i], grownCa = 0;
@@ -145,6 +147,7 @@ export function growPlants(w, { s }, forageAt) {
         const fw = clamp((rootWet(w, p, i) - p.wMin) / (p.wOpt - p.wMin));
         if (fw < 0.3) { thirst = 0.3 * (1 - fw / 0.3) * p.droughtSens; m += thirst; }
       }
+      if (gph && p.layer === 'ground') m += 0.015 * gph * (dig ? dig[i] : 1); // roots eaten from below
       if (T.shade && p.layer !== 'canopy') m += 0.3 * Math.max(0, clamp(ca) - 0.4) * (1 - p.shadeTol);
       // Nitrogen-fixers lose their edge once the soil is rich: others outgrow them.
       if (p.fix && T.nitrogen) m += 0.15 * Math.max(0, nit - 0.4) * p.fix;
@@ -212,7 +215,7 @@ export function growPlants(w, { s }, forageAt) {
     if (ca > 1) for (const p of BY_LAYER.canopy) { c[p.id][i] /= ca; w.young[p.id][i] /= ca; }
   }
   layerSums(w);
-  if (kept.size) ageTrees(w, s, kept);
+  if (kept.size) ageTrees(w, s, kept, yw?.rainMult ?? 1);
 }
 
 // Seed: made by what grows, spread by wind and animals, joined by seed from
@@ -221,7 +224,10 @@ export function spreadSeed(w, { s, wind }) {
   const { T, N, cover: c, sS, cS } = w, a = w.animals;
   const perch = new Float64Array(N);
   for (let i = 0; i < N; i++) perch[i] = T.perch ? clamp(sS[i] + cS[i]) + 0.1 : 1;
-  const pm = mean(perch);
+  const roost = keepsTo(w, 'brd'); if (roost) for (let i = 0; i < N; i++) perch[i] *= roost[i];
+  const pm = mean(perch), bees = keepsTo(w, 'pol');
+  // Squirrels bury tree seed they never come back for; bears carry berries far.
+  const sqr = T.smallGame ? a.sqr ?? 0 : 0, ber = T.smallGame ? a.ber ?? 0 : 0, cache = keepsTo(w, 'sqr'), bear = keepsTo(w, 'ber');
   for (const p of SP) {
     const sb = w.seedbank[p.id], cv = c[p.id];
     for (let i = 0; i < N; i++) sb[i] *= s === 3 ? 0.7 : 0.5;
@@ -237,17 +243,22 @@ export function spreadSeed(w, { s, wind }) {
     const yv = w.young[p.id];
     for (let i = 0; i < N; i++) {
       const adult = yv ? cv[i] - 0.8 * yv[i] : cv[i]; // young trees make little seed (round 6)
-      const v = adult * (1 - w.gone[i]) * p.fec[s] * polF * clamp(w.wet[i] / p.wOpt, 0.2, 1); made[i] = v; tot += v;
+      const v = adult * (1 - w.gone[i]) * p.fec[s] * (bees && T.pollination ? 1 - p.polDep + p.polDep * clamp(a.pol * bees[i]) : polF) * clamp(w.wet[i] / p.wOpt, 0.2, 1); made[i] = v; tot += v;
     }
     if (tot < 1e-9 && !anyEdge) continue;
     const birdShare = T.birds ? p.bird * a.brd : 0;
+    const buried = p.layer === 'canopy' ? 0.3 * sqr : 0, eaten = p.fruit ? 0.3 * p.fruit * ber : 0;
     const sigma = p.sigma0 + p.sigmaW * wind.speed;
     const drift = p.drift * wind.speed;
     const local = spread(w, made, sigma, drift * wind.ux, drift * wind.uy, edge);
-    for (let i = 0; i < N; i++) sb[i] += local[i] * (1 - birdShare);
+    for (let i = 0; i < N; i++) sb[i] += local[i] * (1 - birdShare) * (1 - buried - eaten);
     if (birdShare > 0 && tot > 1e-9) {
       const pool = spread(w, made, T.birdSigma, 0, 0, null);
       for (let i = 0; i < N; i++) sb[i] += pool[i] * birdShare * perch[i] / pm;
+    }
+    if (buried + eaten > 0 && tot > 1e-9) {
+      const far = spread(w, made, T.birdSigma * (eaten ? 1.6 : 0.8), 0, 0, null), go = eaten ? bear : cache;
+      for (let i = 0; i < N; i++) sb[i] += far[i] * (1 - birdShare) * (0.8 * buried + eaten) * (go ? go[i] : 1);
     }
   }
 }

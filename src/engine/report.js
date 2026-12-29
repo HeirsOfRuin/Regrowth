@@ -1,6 +1,5 @@
 // What the land says after a turn: at most three lines, each a cause and the lever
 // that changes it (game-building rule 6), read off the fields before and after.
-import { ANIMALS } from '../data/species.js';
 import { BIOME } from '../data/tuning.js';
 import { clamp } from './num.js';
 import { SP } from './traits.js';
@@ -13,7 +12,7 @@ const mark = (w) => ({
 });
 export { mark };
 
-export const ANIMAL_NAME = { pol: 'bees and butterflies', brd: 'seed birds', grz: 'elk', prd: 'wolves', bvr: 'beavers' };
+export const ANIMAL_NAME = { pol: 'bees and butterflies', brd: 'seed birds', grz: 'elk', prd: 'wolves', bvr: 'beavers', gph: 'gophers', sqr: 'squirrels', frg: 'frogs', ber: 'bears' };
 const GRAZER = { ash: 'elk', dust: 'bison', desert: 'pronghorn' };
 export const animalName = (w, k) => (k === 'grz' ? GRAZER[w.sectionId] ?? 'elk' : ANIMAL_NAME[k]);
 
@@ -90,19 +89,19 @@ export function report(w, m, year = m) {
   if (up) { const now = landMean(w, w.cover[up.p.id]), was = now - up.g, pt = whereIs(w, peak(up.d)); out.push({ kind: 'up', weight: 1 + up.g * 30, sp: up.p.id, text: was < 0.004 ? `${cap(up.p.name)} has taken hold in ${pt.text}.` : `${cap(up.p.name)} spread, most in ${pt.text}. It holds ${pct(now)} of the land.`, lever: null, ...at(w, pt) }); }
   if (down) { const drop = down.d.map((v) => -v), why = causeOf(w, down.p, drop), pt = whereIs(w, peak(drop)); out.push({ kind: 'down', weight: 1.2 + -down.g * 30, sp: down.p.id, text: `${cap(down.p.name)} ${WHY[why][0]} in ${pt.text}.`, lever: WHY[why][1], ...at(w, pt) }); }
   // Animals come and gone.
-  for (const k of ANIMALS) {
+  for (const k in w.animals) {
     const a = m.animals[k], b = w.animals[k], n = animalName(w, k);
     if (a < 0.1 && b >= 0.1) out.push({ kind: 'came', weight: 2.5, text: `${cap(n)} have come back to live here.`, lever: null });
     else if (a >= 0.1 && b < 0.1) out.push({ kind: 'left', weight: 2.5, text: `${cap(n)} have gone.`, lever: LEFT[k] });
   }
   return out.sort((x, y) => y.weight - x.weight).slice(0, 3);
 }
-const LEFT = { pol: 'They need flowers.', brd: 'They need berries and branches to perch on.', grz: 'They need grass and browse.', prd: 'They need grazers to hunt.', bvr: 'They need willow by a stream.' };
+const LEFT = { pol: 'They need flowers.', brd: 'They need berries and branches to perch on.', grz: 'They need grass and browse.', prd: 'They need grazers to hunt.', bvr: 'They need willow by a stream.', gph: 'They need roots to eat under dry ground.', sqr: 'They need trees old enough to bear seed.', frg: 'They need wet ground with sedge or willow.', ber: 'They need berries.' };
 const at = (w, p) => ({ x: p.x, y: p.y });
 
 // One place, in full: what a tap on the land shows.
 export function place(w, x, y) {
   const i = Math.min(w.nx - 1, Math.max(0, Math.floor(x / w.dx))), j = Math.min(w.ny - 1, Math.max(0, Math.floor(y / w.dx))), k = j * w.nx + i;
   const plants = SP.map((p) => ({ id: p.id, name: p.name, layer: p.layer, share: w.cover[p.id][k] * (1 - w.gone[k]), young: w.young[p.id] ? w.young[p.id][k] * (1 - w.gone[k]) : 0 })).filter((p) => p.share >= 0.01).sort((a, b) => b.share - a.share);
-  return { x, y, plants, soil: w.soil[k], lost: lostShare(w, k), nit: w.nit[k], wet: w.wet[k], fungi: w.fungi[k], st: w.st[k], sat: sat(w, k), slope: w.slope[k], fuel: w.fuel[k], shelter: w.shelter[k], chan: w.chan[k], elev: w.elev[k] };
+  return { x, y, k, plants, soil: w.soil[k], lost: lostShare(w, k), nit: w.nit[k], wet: w.wet[k], fungi: w.fungi[k], st: w.st[k], sat: sat(w, k), slope: w.slope[k], fuel: w.fuel[k], shelter: w.shelter[k], chan: w.chan[k], elev: w.elev[k] };
 }

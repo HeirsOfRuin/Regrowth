@@ -1,6 +1,6 @@
 // What the player painted, as the orders the rules take: { rain, seed, call }, the
 // same the bots send. The page never builds an order; it sends what was painted:
-//   { sow: [{ sp, path: [[x, y], ...] }], trees: [{ sp, x, y, as: 'tree' | 'seeds' }], rain: { x, y } | null, hold: true | false, call: 'pol' | null }
+//   { sow: [{ sp, path: [[x, y], ...] }], trees: [{ sp, x, y, as: 'tree' | 'seeds' }], rain: { x, y } | null, hold: true | false, call: 'pol' | null, where: { x, y, away } | none }
 import { SPI } from './traits.js';
 import { HANDS } from './trees.js';
 import { strokeLength, withinReach, PATCH } from './reach.js';
@@ -23,5 +23,6 @@ export function toOrders(w, painted) {
   const seed = strokes.map((s, n) => kept[n] && (kept[n].length < 2 ? { sp: s.sp, x: kept[n][0][0], y: kept[n][0][1], part: 1 } : { sp: s.sp, path: kept[n], part: Math.max(1, strokeLength(kept[n]) / PATCH) })).filter(Boolean);
   const r = painted.rain && inside([painted.rain.x, painted.rain.y]);
   const rain = r || painted.hold ? { x: r ? r[0] : 0, y: r ? r[1] : 0, r: PULL.r, k: r ? PULL.k : 0, hold: painted.hold ? w.T.holdMax : 0 } : null;
-  return { rain, ...(trees.length ? { trees } : {}), seed: seed.length && trees.length < HANDS ? seed : null, call: painted.call ? { a: painted.call } : null };
+  const at = painted.where && inside([painted.where.x, painted.where.y]); // where they were called to, or driven from
+  return { rain, ...(trees.length ? { trees } : {}), seed: seed.length && trees.length < HANDS ? seed : null, call: painted.call ? { a: painted.call, ...(at ? { x: at[0], y: at[1], away: !!painted.where.away } : {}) } : null };
 }

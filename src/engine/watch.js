@@ -41,7 +41,7 @@ export function sownReport(w, sown) {
 // What became of the player's own trees since time t0: which took, which died and
 // of what, which are grown.
 const OF = { took: 'never rooted', thirst: 'died of thirst', drowned: 'drowned', shade: 'died in the shade of others', eaten: 'were eaten', ground: 'lost their ground', fire: 'burned' };
-const HELP = { took: 'Bright ground, when you hold the plant, is where it roots.', thirst: 'Rain painted there, or held for summer, carries young trees through.', drowned: 'Alder and willow stand in wet ground.', shade: 'Give young trees open sky.', eaten: 'Wolves keep the grazers moving.', ground: 'Low plants first, to hold the slope.', fire: 'Grown trees stand fire better than young ones.' };
+const HELP = { took: 'Bright ground, when you hold the plant, is where it roots.', thirst: 'Rain painted there, or held for summer, carries young trees through.', drowned: 'Alder and willow stand in wet ground.', shade: 'Give young trees open sky.', eaten: 'Tap the herd to drive it off, or call wolves.', ground: 'Low plants first, to hold the slope.', fire: 'Grown trees stand fire better than young ones.' };
 export function treeReport(w, t0) {
   const out = [], groups = (list) => { const m = new Map(); for (const t of list) m.set(t.sp, [...(m.get(t.sp) ?? []), t]); return [...m]; }, name = (sp, n) => `${n} ${SPECIES[sp].name}`;
   for (const [sp, l] of groups(w.trees.filter((t) => t.up >= t0 && t.dead === undefined))) { const t = l[0]; out.push({ kind: 'yours', weight: 9, sp, text: l.length > 1 ? `${name(sp, l.length)} you planted are full grown.` : `The ${SPECIES[sp].name} you planted in year ${1 + Math.floor(t.t / 4)} is full grown.`, lever: 'It seeds the land round it now.', x: t.x, y: t.y }); }
@@ -86,6 +86,7 @@ export function news(a, b) {
 // `from` carries on from an earlier answer. It stops where that land gave out.
 export function without(w, from = null) {
   const g = from && from.t <= w.t ? from : putOff(createWorld(w.sectionId, w.seed, w.dx), w.lateBy);
+  for (const k in g.animals) if (w.animals[k] === undefined) delete g.animals[k]; // a game from before those animals
   while (g.t < w.t && !g.over) playTurn(g, null);
   return g;
 }

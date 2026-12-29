@@ -48,24 +48,28 @@ export const GROUND = { lost: '#6f5a4e', char: '#38322f', wet: '#55804f', damp: 
 // Which form each plant is drawn as, and its size in drawn metres. Not true ones: a
 // section is 4 km wide, about 10 m a pixel on a phone, so each plant stands for a
 // stand, larger than life and fewer than life (docs/FRAME-3d.md).
+// Berries, and the season they show (1 summer, 2 autumn): on the shrub, in clusters.
+export const BERRY = { saskatoon: ['#6a4a86', 1], chokecherry: ['#8e1f34', 2], huckleberry: ['#3f3f78', 1], rowan: ['#e2502a', 2] };
+// How each plant carries its flowers: a spike, or a loose head.
+export const SPIKE = new Set(['lupine', 'fireweed', 'vetch', 'chokecherry']);
 export const FORM = {
   ponderosa: 'pine', lodgepole: 'spire', dfir: 'fir', tamarack: 'spire', larch: 'spire', cedar: 'fir', rowan: 'broad',
   aspen: 'aspen', cottonwood: 'broad', alder: 'broad', buroak: 'oak',
   chokecherry: 'bush', saskatoon: 'bush', caragana: 'bush', ceanothus: 'bush', huckleberry: 'bush', willow: 'bush',
   mesquite: 'thorn', sage: 'sage', creosote: 'sage',
-  bufgrass: 'tuft', grama: 'tuft', bluestem: 'tuft', bgrama: 'tuft', wildrye: 'tuft', sedge: 'tuft', cattail: 'tuft',
-  clover: 'forb', lupine: 'forb', vetch: 'forb', fireweed: 'forb', everlasting: 'forb', fern: 'fern',
+  bufgrass: 'tuft', grama: 'tuft', bluestem: 'tuft', bgrama: 'tuft', wildrye: 'rye', sedge: 'reed', cattail: 'reed',
+  clover: 'mat', lupine: 'lupine', vetch: 'mat', fireweed: 'stalk', everlasting: 'forb', fern: 'fern',
 };
 // h: height, r: crown radius; trunk: the share of the height that is bare trunk.
 export const SIZE = {
   pine: { h: 32, r: 7.5, trunk: 0.35 }, spire: { h: 28, r: 4.5, trunk: 0.2 }, fir: { h: 31, r: 6.8, trunk: 0.12 },
   aspen: { h: 24, r: 5.5, trunk: 0.4 }, broad: { h: 24, r: 8, trunk: 0.3 }, oak: { h: 18, r: 9, trunk: 0.35 },
   bush: { h: 7, r: 5 }, thorn: { h: 7, r: 5 }, sage: { h: 3.5, r: 3.5 },
-  fern: { h: 4.5, r: 4.5 }, tuft: { h: 5.5, r: 3.4 }, forb: { h: 5.5, r: 2.8 },
+  fern: { h: 4.2, r: 4.6 }, rye: { h: 6.5, r: 3.2 }, reed: { h: 6, r: 2.8 }, mat: { h: 2.6, r: 4.4 }, lupine: { h: 4.6, r: 3.4 }, stalk: { h: 7, r: 1.9 }, tuft: { h: 5.5, r: 3.4 }, forb: { h: 5.5, r: 2.8 },
 };
 // A plant that drops its leaves is drawn in winter as its bare form.
 export const BARE = { aspen: 'treeBare', broad: 'treeBare', oak: 'treeBare', spire: 'treeBare', bush: 'bushBare', thorn: 'bushBare' };
-export const FORMS = [...Object.keys(SIZE), 'sprout', 'treeBare', 'bushBare'];
+export const FORMS = [...Object.keys(SIZE), 'sprout', 'log', 'print', 'mound', 'treeBare', 'bushBare'];
 export const BARK = { pine: '#9a5f3c', spire: '#6e5644', fir: '#5a4636', aspen: '#ece8dc', broad: '#7a6c5c', oak: '#5c4a3a' };
 export const SPACING = { canopy: 20, shrub: 14, ground: 10 }; // metres between the places a layer can show a plant
 export const BIG = 2.5; // every plant and animal this much larger again

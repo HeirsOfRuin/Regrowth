@@ -15,8 +15,8 @@
 // points, passes the point's own threshold; so a stand fills in as it grows and
 // nothing flickers from turn to turn.
 import { SPECIES } from '../data/species.js';
-import { wetlandCover, logged, grown } from '../engine/index.js';
-import { LOOK, colourIn, SOIL, GROUND, FORM, SIZE, FORMS, BARE, SPACING, BIG } from './look.js';
+import { wetlandCover, logged, grown, keepsTo } from '../engine/index.js';
+import { LOOK, colourIn, SOIL, GROUND, FORM, SIZE, FORMS, BARE, SPACING, BIG, BERRY, SPIKE } from './look.js';
 
 const IDS = Object.keys(SPECIES), LAYERS = ['canopy', 'shrub', 'ground'];
 const BY_LAYER = Object.fromEntries(LAYERS.map((l) => [l, IDS.filter((id) => SPECIES[id].layer === l)]));
@@ -97,6 +97,7 @@ export function buildPlaces(w, terrain) {
     }
     out[layer] = c;
   });
+  out.logs = buildLogs(w, terrain);
   return out;
 }
 
@@ -162,7 +163,7 @@ function groundFields(w, season, snow) {
 // Instance buffers by form, nine numbers each: x, height, y, turn, radius, height
 // of the plant, colour.
 function plants(w, season, snow, places, terrain) {
-  const acc = Object.fromEntries(FORMS.map((f) => [f, []])), flowers = [], { nx, ny, dx } = w;
+  const acc = Object.fromEntries(FORMS.map((f) => [f, []])), flowers = [], spikes = [], { nx, ny, dx } = w;
   const read = (f, i, u, v) => { const a = f[i] + (f[i + 1] - f[i]) * u, b = f[i + nx] + (f[i + nx + 1] - f[i + nx]) * u; return a + (b - a) * v; };
   for (const layer of LAYERS) {
     const C = places[layer], ids = BY_LAYER[layer].filter((id) => w.cover[id].some((v) => v > 1e-3)), low = layer === 'ground';
@@ -189,16 +190,80 @@ function plants(w, season, snow, places, terrain) {
       // Trees do not turn all on one day: some still hold summer's green.
       if (season === 2 && !L.ever) { const s = hex(L.leaf), t = Math.min(1, 0.45 + 0.9 * hash(k, 72)); col = col.map((v, i) => lerp(s[i], v, t)); }
       acc[form].push(C.x[k], C.z[k], C.y[k], C.rot[k], sz.r * g * shape * (low ? 1.5 : 1), sz.h * g * (low ? 1.25 : 1), col[0] * tone, col[1] * tone, col[2] * tone);
-      if (L.bloom && L.bloomS === season) {
+      const berry = BERRY[id];
+      if (berry && berry[1] === season) { const b = hex(berry[0]), n = layer === 'canopy' ? 6 : 5; for (let m = 0; m < n; m++) { const a = C.rot[k] + 6.283 * m / n, rr = (0.45 + 0.4 * hash(k * 7 + m, 93)) * sz.r * g; flowers.push(C.x[k] + rr * Math.cos(a), C.z[k] + sz.h * g * (0.45 + 0.4 * hash(k * 7 + m, 94)), C.y[k] + rr * Math.sin(a), 0, 0.13 * sz.r * g, 0.15 * sz.r * g, b[0], b[1], b[2]); } }
+      if (L.bloom && L.bloomS === season && SPIKE.has(id)) {
+        const b = hex(L.bloom), n = low ? 3 : 5;
+        for (let m = 0; m < n; m++) { const a = C.rot[k] + 6.283 * m / n, off = (form === 'stalk' ? 0.1 : low ? 0.4 : 0.6) * sz.r * g, h = sz.h * g * (low ? 0.55 + 0.12 * m : 0.55), tall = sz.h * g * (form === 'stalk' ? 0.75 : low ? 0.6 : 0.25); spikes.push(C.x[k] + off * Math.cos(a), C.z[k] + h, C.y[k] + off * Math.sin(a), a, tall * 0.2, tall, b[0] * tone, b[1] * tone, b[2] * tone); }
+      } else if (L.bloom && L.bloomS === season) {
         const b = hex(L.bloom), many = low ? 2 : 3;
         for (let m = 0; m < many; m++) { const a = C.rot[k] + 2.1 * m, off = low ? 0.55 * sz.r * g : 0.62 * sz.r * g; flowers.push(C.x[k] + off * Math.cos(a), C.z[k] + sz.h * g * (low ? 1.15 - 0.3 * m : 0.72 + 0.1 * m), C.y[k] + off * Math.sin(a), 0, sz.r * g * (low ? 0.36 : 0.34), sz.r * g * (low ? 0.95 : 0.26), b[0], b[1], b[2]); }
       }
     }
   }
+  if (places.logs) fallen(w, season, snow, places.logs, acc);
+  if (season === 3 && w.animals.grz >= 0.05) trails(w, terrain, acc);
   const mine = planted(w, season, snow, terrain, acc, flowers);
   const out = Object.fromEntries(FORMS.map((f) => [f, Float32Array.from(acc[f])]));
-  out.flower = Float32Array.from(flowers);
+  out.flower = Float32Array.from(flowers); out.spike = Float32Array.from(spikes);
   return [out, mine];
+}
+
+// The trees the blast laid down, all pointing away from the mountain, and a few it
+// left standing dead. Scenery, not in the model: they grey, then rot into the ground.
+function buildLogs(w, terrain) {
+  if (w.sectionId !== 'ash') return null;
+  const out = [];
+  for (let n = 0; n < 620; n++) { const x = 20 + hash(n, 701) * (w.sec.W - 40), y = 20 + hash(n, 702) * (w.sec.H - 40); out.push({ x, y, z: heightAt(terrain, x, y), a: 1.57 + 0.5 * (hash(n, 703) - 0.5), len: 26 + 44 * hash(n, 704), stands: n % 9 === 0, u: hash(n, 705) }); }
+  return out;
+}
+function fallen(w, season, snow, logs, acc) {
+  const rot = Math.min(1, (w.year - 1) / 45);
+  for (const l of logs) {
+    const k = cell(w, l.x, l.y); if (snow[k] > 0.8 && l.u < 0.5 && !l.stands) continue;
+    if (w.gone[k] > l.u + 0.25) continue; // carried off with the ground
+    const moss = Math.min(0.6, w.cS[k] * w.st[k]), c = [0.62 - 0.2 * rot, 0.58 - 0.22 * rot, 0.53 - 0.24 * rot].map((v, q) => v + moss * ([0.36, 0.46, 0.24][q] - v)), t = 0.88 + 0.24 * l.u;
+    if (l.stands) { if (l.u > 1 - 0.7 * rot) continue; acc.treeBare.push(l.x, l.z, l.y, l.a, 7, l.len * 0.9, c[0] * t, c[1] * t, c[2] * t); } else acc.log.push(l.x, l.z, l.y, -l.a, l.len, 5.2 * (1 - 0.55 * rot), c[0] * t, c[1] * t, c[2] * t);
+  }
+}
+const cell = (w, x, y) => Math.min(w.ny - 1, Math.max(0, Math.floor(y / w.dx))) * w.nx + Math.min(w.nx - 1, Math.max(0, Math.floor(x / w.dx)));
+// Where the herd walked to be where it is: prints in the snow, in single file.
+function trails(w, terrain, acc) {
+  const { herds } = animals(w, 3);
+  for (let h = 0; h < herds.length / 2; h++) {
+    const x1 = herds[2 * h], y1 = herds[2 * h + 1], a0 = 6.283 * hash(h + w.t, 811);
+    for (let n = 0; n < 60; n++) { const d = 30 + 9 * n, a = a0 + 0.5 * Math.sin(n / 11 + h), x = x1 + d * Math.cos(a) + (n % 2 ? 3 : -3) * Math.sin(a), y = y1 + d * Math.sin(a) + (n % 2 ? -3 : 3) * Math.cos(a); if (x < 0 || y < 0 || x > w.sec.W || y > w.sec.H) break; acc.print.push(x, heightAt(terrain, x, y) + 1.4, y, a, 2.4, 1, 0.5, 0.56, 0.68); }
+  }
+}
+
+// ---- close by ----
+// The small stuff round one place, too fine to draw over the whole section: short
+// growth between the plants, stones, seedlings, fallen leaves, mushrooms. Each spot
+// is fixed to the land, so walking away and back finds the same stones.
+export const CLOSE = 330;
+export function closeUp(w, season, terrain, x0, y0) {
+  const out = { blade: [], stone: [], leaf: [], mushroom: [], sprout: [] }, st = 8.5, snow = snowField(w, season, terrain), i0 = Math.floor((x0 - CLOSE) / st), j0 = Math.floor((y0 - CLOSE) / st), n = Math.ceil(2 * CLOSE / st);
+  const low = BY_LAYER.ground, woody = BY_LAYER.canopy.concat(BY_LAYER.shrub), soil = hex(SOIL[w.sectionId]);
+  for (let jj = 0; jj < n; jj++) for (let ii = 0; ii < n; ii++) {
+    const q = (i0 + ii) * 7919 + (j0 + jj) * 104729, h = (s) => hash(q, s), x = (i0 + ii + h(1)) * st, y = (j0 + jj + h(2)) * st, d = Math.hypot(x - x0, y - y0);
+    if (x < 0 || y < 0 || x > w.sec.W || y > w.sec.H || d > CLOSE * (0.7 + 0.3 * h(3))) continue;
+    const k = cell(w, x + 70 * (h(4) - 0.5), y + 70 * (h(5) - 0.5)), g = Math.min(1, w.gS[k]) * (1 - w.gone[k]), z = heightAt(terrain, x, y), r = h(6), size = 0.7 + 0.6 * h(7), turn = 6.283 * h(8), put = (f, rr, hh, c, t = 1) => out[f].push(x, z, y, turn, rr * size, hh * size, c[0] * t, c[1] * t, c[2] * t), under = snow[k] > 0.35 + 0.5 * h(9);
+    const bare = w.gone[k], thin = Math.min(1, Math.max(0, (14 - w.soil[k]) / 12));
+    if (r < 0.05 + 0.4 * bare + 0.12 * thin) { if (!under) put('stone', 1.6 + 3.2 * h(10) * h(10) + 2 * bare * h(11), 1.2 + 2 * h(10) * h(10), bare > 0.4 ? [0.5, 0.42, 0.36] : soil, 0.82 + 0.5 * h(11)); continue; }
+    if (under) continue;
+    const r2 = h(12);
+    if (season === 2 && w.fungi[k] > 0.25 && r2 < 0.1 * w.fungi[k]) { put('mushroom', 1.5, 2.6, h(13) < 0.3 ? [0.75, 0.24, 0.16] : [0.72, 0.56, 0.38]); continue; }
+    if (season === 2) { // leaves under what dropped them
+      let tot = 0, pick = null; const at = h(14); for (const id of woody) if (!LOOK[id].ever) tot += w.cover[id][k]; let m = at * tot; for (const id of woody) if (!LOOK[id].ever) { m -= w.cover[id][k]; if (m <= 0) { pick = id; break; } }
+      if (pick && r2 < 0.12 + 0.75 * Math.min(1, tot * 1.4)) { put('leaf', 1.5, 1, hex(LOOK[pick].fall), 0.85 + 0.3 * h(13)); continue; }
+    }
+    if (h(15) < 0.92 * g) {
+      let m = h(16) * w.gS[k], id = low[0]; for (const p of low) { m -= w.cover[p][k]; if (m <= 0) { id = p; break; } }
+      put('blade', 2.4, 3.4 * [0.75, 1, 0.9, 0.6][season], hex(colourIn(id, season)), 0.82 + 0.3 * h(13)); continue;
+    }
+    if (season === 0) for (const id of w.sowed) if (w.seedbank[id][k] > 0.3 && r2 < 0.14) { put('sprout', 1.6, 2.2, hex(LOOK[id].spring)); break; }
+  }
+  return Object.fromEntries(Object.entries(out).map(([f, v]) => [f, Float32Array.from(v)]));
 }
 
 // How large a tree is drawn at each share of its growth: a seedling is already a
@@ -248,19 +313,27 @@ function animals(w, season) {
       bloom[i] += cv[i] * (p.flower ?? 0) * (LOOK[id].bloomS === season ? 3 : 1);
     }
   }
-  const flying = [0.8, 1, 0.5, 0][season];
+  const flying = [0.8, 1, 0.5, 0][season], wet = wetlandCover(w), berry = new Float32Array(N), old = new Float32Array(N), dry = new Float32Array(N);
+  for (const id of IDS) { const p = SPECIES[id], cv = w.cover[id], yv = w.young[id]; for (let i = 0; i < N; i++) { berry[i] += cv[i] * p.fruit; if (yv) old[i] += cv[i] - yv[i]; else if (p.layer === 'ground' && p.wetTol < 0.5) dry[i] += cv[i]; } }
+  // Animals stand where their habitat is best, and by where they were called to. Squared:
+  // a group keeps to its good places and is not strewn over the poor ones.
+  const go = (f, id, n, seed) => { const to = keepsTo(w, id); return gather(w, f.map((v, i) => v * v * (to ? to[i] * to[i] : 1) * (1 - w.gone[i])), n, seed); }, some = (v, most, least = 1) => ((v ?? 0) >= 0.05 ? Math.max(least, Math.round(v * most)) : 0);
   return {
-    herds: gather(w, forage, a.grz >= 0.05 ? Math.max(1, Math.round(a.grz * 5)) : 0, 301), herdSize: 4,
-    flocks: gather(w, perch, a.brd >= 0.05 ? Math.max(1, Math.round(a.brd * 4)) : 0, 401),
-    bees: gather(w, bloom, Math.ceil(a.pol * 20 * flying), 501), beesPer: 8,
-    packs: a.prd >= 0.05 ? gather(w, forage, Math.max(1, Math.round(a.prd * 2)), 601) : [],
+    diggers: season === 3 ? new Float32Array(0) : go(dry, 'gph', some(a.gph, 26, 3), 701), squirrels: go(old, 'sqr', some(a.sqr, 14, 2), 711), frogs: season === 3 ? [] : go(wet, 'frg', some(a.frg, 16, 3), 721), bears: season === 3 ? [] : go(berry, 'ber', some(a.ber, 3), 731),
+    herds: go(forage, 'grz', a.grz >= 0.05 ? Math.max(1, Math.round(a.grz * 5)) : 0, 301), herdSize: 4,
+    flocks: go(perch, 'brd', a.brd >= 0.05 ? Math.max(1, Math.round(a.brd * 4)) : 0, 401),
+    bees: go(bloom, 'pol', Math.ceil(a.pol * 20 * flying), 501), beesPer: 8,
+    packs: a.prd >= 0.05 ? go(forage, 'prd', Math.max(1, Math.round(a.prd * 2)), 601) : [],
   };
 }
 
 export function picture(w, season, terrain, places, { fire = false } = {}) {
   const snow = snowField(w, season, terrain), [a, b, c] = groundFields(w, season, snow);
   let white = 0; for (const v of snow) white += v;
-  const [drawn, mine] = plants(w, season, snow, places, terrain);
-  return { season, year: w.year, nx: w.nx, ny: w.ny, a, b, c, plants: drawn, mine, animals: animals(w, season), white: white / w.N, fire };
+  const [drawn, mine] = plants(w, season, snow, places, terrain), beasts = animals(w, season);
+  // Fresh earth where the gophers are.
+  const m = []; for (let k = 0; k < beasts.diggers.length / 2; k++) for (let n = 0; n < 4; n++) { const x = beasts.diggers[2 * k] + 26 * (hash(k * 5 + n, 821) - 0.5), y = beasts.diggers[2 * k + 1] + 26 * (hash(k * 5 + n, 822) - 0.5) * (n ? 1 : 0), s = 2.4 + 1.6 * hash(k * 5 + n, 823); if (x > 0 && y > 0 && x < w.sec.W && y < w.sec.H) m.push(x, heightAt(terrain, x, y) + 0.4, y, n, s, s * 0.6, 0.34, 0.27, 0.21); }
+  drawn.mound = Float32Array.from(m);
+  return { season, year: w.year, nx: w.nx, ny: w.ny, a, b, c, plants: drawn, mine, animals: beasts, white: white / w.N, fire };
 }
 export const buffersOf = (p) => [p.a.buffer, p.b.buffer, p.c.buffer, p.mine.buffer, ...Object.values(p.plants).map((v) => v.buffer)];

@@ -1,6 +1,6 @@
 // The judgement and the compass: one function (membership) for both, so what the
 // player is shown is what the Trial judges.
-import { ANIMALS, SPECIES_IDS } from '../data/species.js';
+import { SPECIES_IDS } from '../data/species.js';
 import { BIOME, BIOMES, WETLAND } from '../data/tuning.js';
 import { clamp, ramp, mean } from './num.js';
 import { SP, BY_LAYER } from './traits.js';
@@ -57,6 +57,10 @@ export function diversity(w) {
   return Math.exp(h);
 }
 
+// How many kinds of animal the Trial asks for: one more where there are gophers,
+// which come back under any ground cover.
+export const animalBar = (w) => (w.animals.gph === undefined ? BIOME.animals : BIOME.faunaBar);
+
 // The diversity bar for this climate (round 7): scaled by the species the
 // climate allows, against the 15 Ash allows, never above BIOME.diversity.
 export function diversityBar(w) {
@@ -74,7 +78,7 @@ export function indices(w) {
     st += w.st[i];
   }
   const species = SPECIES_IDS.filter((id) => landMean(w, w.cover[id]) >= BIOME.speciesMin);
-  const animals = ANIMALS.filter((k) => w.animals[k] >= BIOME.animalMin);
+  const animals = Object.keys(w.animals).filter((k) => w.animals[k] >= BIOME.animalMin);
   const cp = compass(w);
   const lead = BIOMES.reduce((b, x) => (cp[x] > cp[b] ? x : b), BIOMES[0]);
   const divBar = diversityBar(w);
@@ -87,7 +91,7 @@ export function judge(w, why = 'trial') {
   const x = indices(w), B = BIOME, sc = x.compass[x.lead];
   let grade;
   if (why === 'bedrock') grade = 'failed';
-  else if (sc >= B.win && x.lost < B.lostMax && x.diversity >= x.divBar && x.animals >= B.animals) grade = 'restored';
+  else if (sc >= B.win && x.lost < B.lostMax && x.diversity >= x.divBar && x.animals >= animalBar(w)) grade = 'restored';
   else if (sc >= B.hold && x.lost < B.holdLost) grade = 'holding';
   else grade = 'failed';
   const r4 = (v) => Math.round(v * 1e4) / 1e4;
