@@ -42,7 +42,8 @@ export function ageTrees(w, s, by, rain = 1) {
   for (const t of w.trees) {
     if (t.dead !== undefined) continue;
     const f = by.get(t.sp), i = cellOf(w, t.x, t.y), p = SPI[t.sp];
-    falls(w, t, grown(t) ? f.old[i] : f.young[i], WHY[f.why[i]] === 'took' ? null : WHY[f.why[i]]);
+    // One that somebody carries water to does not go thirsty (story.js: the digger's cottonwood).
+    if (!(t.tended && WHY[f.why[i]] === 'thirst')) falls(w, t, grown(t) ? f.old[i] : f.young[i], WHY[f.why[i]] === 'took' ? null : WHY[f.why[i]]);
     // Grown in its species' own years on ground that suits it, slower where it
     // does not; an old tree goes on a little.
     t.g = grown(t) ? Math.min(1.35, t.g + 0.03 * pace) : t.g + pace / p.mature * (0.35 + 0.65 * clamp(f.grow[i]));

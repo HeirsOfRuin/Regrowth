@@ -38,9 +38,11 @@ function ringWords(t) {
   const hi = r.indexOf(Math.max(...r)), lo = r.indexOf(Math.min(...r)), y0 = 1 + Math.floor((t.from ?? t.t) / 4), y = (n) => `year ${y0 + n}`;
   return `${r[hi] - r[lo] < 0.12 ? 'Its rings are even: no year stands out.' : `Its widest ring is ${y(hi)}, its narrowest ${y(lo)}.`}${t.scars?.length ? ` It carries a burn from ${y(Math.min(t.scars[0], r.length))}.` : ''}`;
 }
+// The tree someone in a story planted.
+const THEIRS = { ash: ['the old man’s pine', 'He planted it'], dust: ['the teacher’s oak', 'She planted it'], desert: ['the digger’s cottonwood', 'He planted it'] };
 export function tree(w, n) {
   const t = w.trees[n]; if (!t) return null;
-  const k = cellOf(w, t.x, t.y), p = SPECIES[t.sp], su = suitability(w, t.sp, k), name = t.called ?? (t.by ? 'the old man’s pine' : p.name), planted = `${t.by ? 'He planted it' : t.as === 'seeds' ? 'From seed you scattered' : 'You planted it'} in ${SEASONS[t.t % 4].toLowerCase()} of year ${1 + Math.floor(t.t / 4)}.`;
+  const k = cellOf(w, t.x, t.y), p = SPECIES[t.sp], su = suitability(w, t.sp, k), name = t.called ?? (t.by ? THEIRS[w.sectionId][0] : p.name), planted = `${t.by ? THEIRS[w.sectionId][1] : t.as === 'seeds' ? 'From seed you scattered' : 'You planted it'} in ${SEASONS[t.t % 4].toLowerCase()} of year ${1 + Math.floor(t.t / 4)}.`;
   if (t.dead !== undefined) return { x: t.x, y: t.y, name, stage: 'dead', text: `${planted} ${DIED[t.why]}`, rings: t.rings ?? [], scars: t.scars ?? [], ring: ringWords(t), facts: [['Lived', years(t.dead - t.t)], ['Grew to', tall(t)]] };
   const well = su.grow > 0.6 ? 'thriving' : su.grow > 0.3 ? 'growing' : su.grow > 0.12 ? 'slow' : 'struggling';
   return { x: t.x, y: t.y, name, stage: `${t.called ? `${p.name}, ` : ''}${stageOf(t)}`, rings: t.rings ?? [], scars: t.scars ?? [], ring: ringWords(t), text: `${planted} ${grown(t) ? 'It is full grown, and seeds the land round it.' : su.grow <= 0.12 ? `It is struggling here. It would do better with ${shortOf(w, t.sp, k)}.` : su.grow <= 0.3 ? 'It grows slowly on this ground.' : 'This ground suits it.'}`,

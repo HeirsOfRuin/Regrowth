@@ -4,7 +4,9 @@
 // answer, or an error in words.
 import { createWorld, playTurn, toOrders, view, advise, report, mark, place, takeField, pack, unpack, toText, fromText, inTrial, markSown, sownReport, treeReport, tree, spot, kneel, beast, news, without, ahead, against } from '../engine/index.js';
 import { buildTerrain, buildPlaces, noiseTile, picture, buffersOf, ghost as sapling, closeUp } from './draw.js';
-import { readSave, writeSave } from './store.js';
+import { readSave, writeSave, dropSave, waiting, MAP_KEY } from './store.js';
+import { SECTIONS } from '../data/sections.js';
+import { BIOME_NAME, trialWindow } from '../engine/index.js';
 
 let w = null, painted = [], terrain = null, places = null;
 let ghost = null;  // this land if no one had come, kept up in idle moments
@@ -31,7 +33,28 @@ function whole() { // everything a page needs to draw a world it has not seen
   return [{ terrain: { ...terrain }, noise: noiseTile(), view: view(w), rest }, buffersOf(rest)];
 }
 
+// ---- the lands ----
+// One game is in hand. Going to another land leaves this one as it stands, to come back to.
+async function leave(to) { if (w && painted.length && !w.over && w.sectionId !== to) await writeSave(pack(w, painted), waiting(w.sectionId)); }
+async function take(world, orders) { w = world; painted = orders; const [d, t] = whole(), kept = await writeSave(pack(w, painted)); if (kept) await dropSave(waiting(w.sectionId)); return [{ ...d, kept }, t]; }
+// What has been restored, kept for good: the best each land has come to.
+const RANK = ['failed', 'holding', 'restored'];
+async function remember() {
+  const m = (await readSave(MAP_KEY)) ?? { v: 1, lands: {} }, r = w.result, was = m.lands[w.sectionId];
+  if (!was || RANK.indexOf(r.grade) > RANK.indexOf(was.grade)) { m.lands[w.sectionId] = { grade: r.grade, lead: r.lead }; await writeSave(m, MAP_KEY); }
+}
+
 const ASK = {
+  async lands() {
+    const m = (await readSave(MAP_KEY)) ?? { lands: {} }, out = [];
+    for (const [id, s] of Object.entries(SECTIONS)) {
+      const here = w && w.sectionId === id && painted.length && !w.over, s0 = here ? null : await readSave(waiting(id)), best = m.lands[id];
+      out.push({ id, reach: s.reach.map((b) => BIOME_NAME[b].toLowerCase()), years: trialWindow({ sec: s, lateBy: 0 })[0] - 1, year: here ? w.year : s0?.year ?? null, here: !!here, best: best ? { ...best, name: BIOME_NAME[best.lead] } : null });
+    }
+    return [out];
+  },
+  // Back to a game left waiting on another land.
+  async visit({ sec }) { const g = unpack(await readSave(waiting(sec))); await leave(sec); return take(g.world, g.painted); },
   async open() { // the saved game if there is one, else a new land to look at behind the title
     let saved = false, note = null;
     try { const s = await readSave(); if (s) { ({ world: w, painted } = unpack(s)); saved = true; } } catch (e) { note = `The saved game could not be opened: ${e.message}`; }
@@ -39,8 +62,8 @@ const ASK = {
     const [d, t] = whole();
     return [{ ...d, saved, note }, t];
   },
-  async begin({ sec = 'ash', seed }) { w = createWorld(sec, seed); painted = []; const [d, t] = whole(); return [{ ...d, kept: await writeSave(pack(w, painted)) }, t]; },
-  async code({ text }) { ({ world: w, painted } = fromText(text)); const [d, t] = whole(); return [{ ...d, kept: await writeSave(pack(w, painted)) }, t]; },
+  async begin({ sec = 'ash', seed }) { await leave(sec); return take(createWorld(sec, seed), []); },
+  async code({ text }) { const g = fromText(text); await leave(g.world.sectionId); return take(g.world, g.painted); },
   async turn({ paint, resting = false }) {
     if (!resting) span = null; else if (!span) { marks = marks.slice(-3); span = { v0: view(w), from: marks.length }; }
     const t0 = performance.now(), m = mark(w), s0 = w.season, free = !inTrial(w), order = free ? paint : null;
@@ -57,7 +80,7 @@ const ASK = {
     const mid = full || s0 === 0 ? picture(w, s0 + 1, terrain, places, { fire: burnt && s0 === 0 }) : null, rest = full ? picture(w, w.season, terrain, places) : null;
     const fresh = w.notes.slice(noted).map((n) => n.text); noted = w.notes.length;
     const lines = full ? said(span ? span.from : marks.length - 1) : null; if (stop) span = null;
-    const kept = await writeSave(pack(w, painted)); keepUp();
+    const kept = await writeSave(pack(w, painted)); if (w.over && w.result) await remember(); keepUp();
     unread.push(...fresh); const notes = full ? unread.splice(0) : [];
     return [{ view: v, report: lines, notes, stop, mid, rest, kept, ms: { model: t1 - t0, draw: performance.now() - t1 } }, [...(mid ? buffersOf(mid) : []), ...(rest ? buffersOf(rest) : [])]];
   },

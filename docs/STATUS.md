@@ -8,8 +8,8 @@ Stage 4 (engine and instruments, Phase 1), begun 2026-12-23 on the author's
 word: "Go with recommendations, start Phase 1".
 
 - **Kill gate: done** (`docs/KILLGATE.md`, rounds 1 to 10). Win rates, 200 seeds
-  each: Ash 50.5 to 59.0% ±3.5, Dust prairie 34.5% ±3.4, desert prairie 38.5%
-  ±3.4. No species is a required box (60 seeds a cell).
+  each: Ash 50.5 to 59.0% ±3.5, Dust prairie 42.0% ±3.5 and shrubland
+  34.5% ±3.4, desert prairie 38.5% ±3.4. No species is a required box (60 seeds a cell).
 - **3D: adopted** on the author's phone test (`docs/FRAME-3d.md`).
 - **Phase 1: built** (DESIGN §9b). Ash is playable on a phone: Sow, Rain and
   Call, undo, the compass and its advice, the report, the Trial, the ending, all
@@ -28,22 +28,26 @@ word: "Go with recommendations, start Phase 1".
   §9d; KILLGATE, round 14): close-up ground, tree rings, a field notebook, four
   more animals, and herds that can be called to a place or driven off one.
 - **Small stories** (the author, 2026-12-31: "Let's give the game a bit of story";
-  DESIGN §9e; KILLGATE, round 15): about one every two years on Ash, at a place, most
-  with two answers. The old man's pine, Torn Ear, a tree the player names. Saves are
+  DESIGN §9e; KILLGATE, round 15), 3 to 5 years apart, about eight a game. Saves are
   version 5.
+- **Beyond Ash** (the author, 2026-12-31: "Continue expanding beyond ash"; DESIGN §9f;
+  KILLGATE, round 16): Dust and the Desert are playable, chosen on a map, each with its
+  own people, animals and words. A game waits on each land. This is most of Phase 3.
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
 ## Waits on the author
 
-- A second play of Ash: is a story every two years too many, too few or right?
+- A first play of Dust: does it feel like a different game from Ash?
+- **Next, recommended:** a restored land feeds its neighbours seed and animals (SPEC),
+  so the map has a reason to be played in order. It moves every land's odds and needs
+  measuring. The other half of Phase 3, the Trial played out on screen, is not begun.
 
 ## Open faults
 
-- **Wolves decide more than the plans know.** Letting a story's wolf stay took savanna
-  from 61.7% to 48.3% and shrubland from 48.3% to 63.3% (60 seeds, paired, ±4.5). The
-  card says so, but the shrubland plan, and so the compass, never says to call them.
-
+- **Wolves decide more than the plans know.** Always letting them stay took shrubland from
+  48.0% to 70.0% (50 seeds, +22.0 ±5.9 paired). The card says so, but the shrubland plan,
+  and so the compass, never says to call them.
 - **Ash prairie slipped** from 22.5% ±3.0 to 14.5% ±2.5 (200 seeds) with gophers in.
   Ash was never prairie country; not chased. Savanna is back at 61.5% ±3.4.
 - **Text codes copied on 2026-12-29 before the gopher fix** play back slightly
@@ -54,12 +58,14 @@ word: "Go with recommendations, start Phase 1".
   19% with the herd driven off). May be too hard.
 - **Where to sow is worth little on Ash:** sweeping the map 4 km a turn does about as
   well as the plan's spot (45.0-55.0% against 50.0-58.3%, 60 seeds, ±6.4).
-- **Dust is off its target at 33 years:** prairie 61.0% ±3.4 (target 30 to 40%),
-  shrubland 9.5% ±2.1, and simple play restores 7.5% ±1.9 (200 seeds). Tune it in
-  Phase 3, before Dust can be played.
+- **No simple play restores Dust or Ash** (the gardener 0.5% ±0.5 on Dust, 200 seeds).
+  A player who never opens the compass will very likely lose.
 - **Ash leans 7 to 10 points lower at 50 m** (100 seeds; each inside the noise
   floor, all four the same way). Was 22.
-- Dust shrubland leans on chokecherry and sage (37% to 8% without both).
+- Dust shrubland leans on chokecherry and sage (37% to 8% without both, before round 16).
+- **A little chokecherry in Dust's old prairie patches ends the prairie:** cover 0.02 took
+  it from 62% to 0% (60 seeds). Not in the game, but a cliff worth understanding.
+- **Dust and desert at 50 m, and by leaving each plant out, not re-measured** since round 16.
 - **Of the six new plants, only huckleberry and larch were tested by leaving them
   out;** larch moved nothing. Run `npm run inert` on all six.
 - Dust savanna 0% (bur oak too slow on Dust); accepted unless the author wants

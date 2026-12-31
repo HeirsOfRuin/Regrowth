@@ -2347,3 +2347,55 @@ the opposite. He now plants on dry ground: with rain all 400 stood at ten years,
 it 88 to 90%, and most that fall later fall to fire.
 
 A game tells 14 to 18 stories.
+
+## Round 16: Dust made ready to play, and stories 3 to 5 years apart (2026-12-31)
+
+The author: "Continue expanding beyond ash. Stories should be between 3 and 5 years".
+
+**Dust.** The 33-year game had left it lopsided: prairie 61.0% ±3.4, shrubland 9.5% ±2.1
+(200 seeds). A trace of ten shrubland games showed why: shrubs held 0.26 to 0.79 of the
+land the year before the Trial (over 0.5 in six of ten) and 0.05 to 0.41 after it. They
+burned. What was tried (prairie, then shrubland; the first column is the same seeds):
+
+| Change | Prairie | Shrubland | Seeds |
+|---|---|---|---|
+| None, gophers and frogs added | 62.5% ±7.7 | 5.0% ±3.4 | 40 |
+| Chokecherry in the old prairie patches, 0.02 | 0.0% | 23.3% ±5.5 | 60 |
+| Soil 9 cm | 17.5% ±6.0 | 0.0% | 40 |
+| Nitrogen 0.17 | 51.7% ±6.5 | 5.0% ±2.8 | 60 |
+| Chokecherry and caragana sprout after fire | 45.0% ±7.9 | 12.5% ±5.2 | 40 |
+| Sage lives through fire, 0.2 | 66.7% ±6.1 | 15.0% ±4.6 | 60 |
+| Sage lives through fire, 0.3 | 66.7% ±6.1 | 41.7% ±6.4 | 60 |
+
+Kept: the sage is now silver sagebrush, the northern plains kind, which sprouts from the
+root after fire (0.02 to 0.3; from memory, unchecked), and nitrogen starts at 0.17.
+Changing chokecherry would have moved Ash; the sage does not grow there.
+
+| Land and plan | 200 seeds |
+|---|---|
+| Dust prairie | 42.0% ±3.5 |
+| Dust shrubland | 34.5% ±3.4 |
+| Dust, the simple gardener | 0.5% ±0.5 |
+| Desert prairie | 38.5% ±3.4 (as before) |
+
+The golden set moved on Dust's four runs and on none of Ash's or the desert's, so Ash
+was not measured again. The whole gate was not run.
+
+**Stories** come 12 to 20 seasons apart: 8 a game on Ash and Dust, 12 on the desert (they
+were 14 to 18 on Ash). Bots that always give one answer, paired with silence:
+
+| Plan | Says nothing | Always the first | Always the second | Seeds |
+|---|---|---|---|---|
+| Ash savanna | 64.0% ±6.8 | -2.0 ±3.5 | -2.0 ±2.0 | 50 |
+| Ash forest | 52.0% ±7.1 | 0.0 ±4.0 | +4.0 ±2.8 | 50 |
+| Ash shrubland | 48.0% ±7.1 | +22.0 ±5.9 | +2.0 ±2.0 | 50 |
+| Dust prairie | 52.0% ±7.1 | -2.0 ±2.0 | -2.0 ±2.0 | 50 |
+| Dust shrubland | 42.0% ±7.0 | 0.0 ±2.8 | -2.0 ±2.0 | 50 |
+| Desert prairie | 32.5% ±7.4 | 0.0 | 0.0 | 40 |
+
+Fewer stories brought the savanna's 16 to 18 point loss (round 15) down to noise: wolves
+come into fewer games. In shrubland, answering the lone wolf still helps a great deal.
+
+**What people plant.** The teacher's oak stood at ten years in 93 of 100 games left alone
+and in 100 of 100 with rain. The digger's cottonwood died in 40 of 40 left alone, and stood
+in 40 of 40 when his ditch was filled and he carried water to it.

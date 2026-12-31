@@ -9,7 +9,7 @@
 import { launch, serve, checker, overflow } from './browser.mjs';
 import { mkdir } from 'node:fs/promises';
 
-export const START = ['[data-act="begin"]'];
+export const START = ['#title [data-act="lands"]', '[data-act="new"]'];
 const year = (page) => page.evaluate(() => { const v = window.__game.view(); return `${v.year}.${v.season}`; });
 const rest = (page) => page.waitForFunction(() => window.__game && !window.__game.busy() && document.querySelector('#bar button'), null, { timeout: 60000 });
 export async function advanceOnce(page) {
@@ -27,7 +27,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
   const raw = async (n) => { const t = await page.locator('#app').innerText(), m = t.match(/\{[a-z_.]+\}|\bundefined\b|\bNaN\b|\[object Object\]/g); check(`${n}: no raw tokens, no sideways scroll`, !m && (await overflow(page)) <= 1, m?.slice(0, 3).join(' ') ?? ''); };
   await page.goto(url); await page.waitForSelector(START[0], { timeout: 60000 }); await shot('0-title'); await raw('title'); flush('load');
-  await page.click(START[0]); await rest(page); await shot('1-begin'); await raw('begin');
+  await page.click(START[0]); await page.waitForSelector('.map'); await shot('0-map'); await raw('the map'); await page.click('g[data-land="dust"]'); check('a tap on the map chooses a land', /ploughed/.test(await page.locator('#sheet').innerText())); await page.click('.kinds [data-land="ash"]');
+  await page.click(START[1]); await rest(page); await shot('1-begin'); await raw('begin');
   await page.click('[data-brush="sow"]'); await page.waitForSelector('.plant'); await page.click('.plant'); await page.waitForTimeout(700); await shot('2-sow'); await raw('sow');
   const spot = await page.evaluate(() => { const s = window.__game.scene(); for (let y = 230; y < 520; y += 20) for (let x = 120; x < 300; x += 20) if (s.pick(x, y) && s.pick(x + 60, y + 60)) return [x, y]; return null; });
   check('the brush finds the land under a finger', !!spot);
@@ -52,14 +53,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // A long sheet once blanked the land above it to bare sky, and every assertion still passed.
   const seen = async () => { const b = (await page.screenshot()).toString('base64'); return page.evaluate(async (s) => { const im = new Image(); im.src = `data:image/png;base64,${s}`; await im.decode(); const c = document.createElement('canvas'), k = im.width / innerWidth; c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(im, 60 * k, 200 * k, 200 * k, 60 * k, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); }, b); };
   const over = await seen(); await page.click('[data-act="close"]'); await page.waitForTimeout(300); const open_ = await seen(); check('the land shows above a long sheet', Math.hypot(...over.map((v, k) => v - open_[k])) < 40, `${over} against ${open_}`);
-  check('ending a turn moves the clock', await advanceOnce(page)); await shot('6-report'); await raw('report');
+  check('ending a turn moves the clock', await advanceOnce(page)); const came = await page.locator('#sheet .tale').isVisible(); await shot('6-report'); await raw('report');
   const held = await page.evaluate(async () => (await window.__game.ask('place', { x: 2000, y: 1500 })).plants.length >= 0); check('the worker answers', held);
   check('the save was kept', await page.evaluate(() => window.__turn.kept));
   const mine = await page.evaluate(() => window.__game.ask('tree', { n: 0 })); check('the tree is kept as itself', /aspen/.test(mine?.name ?? '') && /You planted it in spring of year 1/.test(mine.text), mine?.stage);
   await page.click('[data-act="menu"]'); await page.click('[data-act="mine"]'); await shot('6-mine'); await raw('your trees'); if (await page.locator('[data-mine]').count()) { await page.click('[data-mine]'); await page.waitForTimeout(600); await shot('6-tree'); await raw('a tree'); check('a tree can be visited', (await page.locator('#sheet h3').innerText()).startsWith('Quaking aspen')); }
   // The first story: it comes to the player, can be answered, unsaid and answered again, and the answer is written down.
   let met = null; for (let k = 0; k < 6 && !met; k++) { met = await page.evaluate(() => window.__game.view().story?.id ?? null); if (!met) await advanceOnce(page); }
-  check('a story comes in the first years', met === 'box' && await page.locator('#sheet .tale').isVisible()); await page.waitForTimeout(900); await shot('6-story'); await raw('a story');
+  check('a story comes of itself after the first turn', met === 'box' && came); if (!(await page.locator('#sheet .tale').isVisible())) await page.click('[data-act="story"]'); await page.waitForTimeout(900); await shot('6-story'); await raw('a story');
   await page.click('[data-pick="0"]'); check('it can be answered', (await page.locator('[data-pick="0"][aria-pressed="true"]').count()) === 1); await shot('6-story-said'); await page.click('[data-act="undo"]'); check('and the answer taken back', !(await page.locator('[data-pick][aria-pressed="true"]').count()) && await page.locator('.round.tale.waits').isVisible());
   await page.click('[data-pick="0"]'); await advanceOnce(page); check('what was done is in the news', /mailbox standing in the open/.test(await page.locator('#sheet').innerText())); await shot('6-story-after'); await raw('after a story');
   let n = 1; for (; n < 5; n++) if (!(await advanceOnce(page))) break;
@@ -72,7 +73,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await page.click('[data-act="compass"]');
   for (const which of ['without', 'ahead']) { await page.click(`[data-act="${which}"]`); await page.waitForSelector('.when.other', { timeout: 20000 }); await page.waitForTimeout(300); await shot(`11-${which}`); await raw(which); await page.click('#sheet .big'); check(`${which}: and back to the player's land`, (await year(page)) === now && !(await page.locator('.when.other').count())); await page.click('[data-act="compass"]'); }
   await page.click('[data-act="whole"]'); await page.waitForTimeout(400); await shot('11-whole'); check('the whole land, and a way back down', await page.locator('[data-act="closer"]').isVisible()); await page.click('[data-act="closer"]'); await page.waitForTimeout(300);
-  await page.click('[data-act="menu"]'); await shot('12-menu'); await raw('menu'); await page.click('[data-act="sure"]'); check('a new land asks first', await page.locator('[data-act="new"]').isVisible() && (await year(page)) === now); await page.click('[data-act="menu"]'); flush('playing');
+  await page.click('[data-act="menu"]'); await shot('12-menu'); await raw('menu'); await page.click('[data-act="lands"]'); await page.click('[data-act="sure"]'); check('starting again asks first', await page.locator('[data-act="new"]').isVisible() && (await year(page)) === now); await page.click('[data-act="lands"]'); flush('playing');
+  // Another land, and back: the first one waits as it was left.
+  await page.click('.kinds [data-land="dust"]'); await page.click('[data-act="new"]'); await rest(page); await page.waitForTimeout(900); await shot('12-dust'); await raw('Dust'); await advanceOnce(page);
+  const in_ = () => page.evaluate(() => window.__game.view().section); check('Dust is played', (await in_()) === 'dust' && (await year(page)) === '1.2'); if (await page.locator('#sheet').isVisible()) await page.click('[data-act="close"]');
+  await page.click('[data-act="menu"]'); await page.click('[data-act="lands"]'); await page.click('.kinds [data-land="ash"]'); await page.click('[data-act="goon"]'); await rest(page); check('and Ash waited, as it was left', (await in_()) === 'ash' && (await year(page)) === now, await year(page)); if (await page.locator('#sheet').isVisible()) await page.click('[data-act="close"]'); flush('two lands');
   const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent && !b.disabled && (b.offsetHeight < 43 || b.offsetWidth < 43)).map((b) => b.className || b.dataset.act)); check('every button is a finger wide', !small.length, small.join(' '));
   await page.reload(); await page.waitForSelector('[data-act="resume"]', { timeout: 60000 }); check('the game is there after a reload', (await year(page)) === now, now); await page.click('[data-act="resume"]'); check('and plays on', await advanceOnce(page)); flush('reload');
   const y0 = await page.evaluate(() => window.__game.view().t); await page.click('[data-act="years"]'); await rest(page); const y1 = await page.evaluate(() => window.__game.view().t);

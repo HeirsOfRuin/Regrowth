@@ -386,8 +386,8 @@ and maybe even more interaction with them".
 
 The author: "Little events that pop up to add life and investment to your little world".
 
-- **The words are `src/data/stories.js`, the running of them `src/engine/story.js`.**
-  22 beats. Four threads run through a game: the mailbox, the old man, his pine and the
+- **The words are `src/data/stories.js`** (Dust's and the Desert's beside it, §9f)**, the
+  running of them `src/engine/story.js`.** On Ash 23 beats. Four threads run through a game: the mailbox, the old man, his pine and the
   girl he brings; Torn Ear and her calf; a tree the player names; the wolf or the bear
   that was let stay. The rest pass through: a jay, a smouldering snag, a drying pool,
   geese, green light.
@@ -401,12 +401,44 @@ The author: "Little events that pop up to add life and investment to your little
 - **Silence is free.** Unanswered, a story moves nothing on the land, so the bots
   measure the same game (`test/story.test.js`; the golden set did not change). The old
   man's pine shares the fate of a tree but adds no cover.
-- **Pace:** at least five seasons apart, the mailbox always in year 2, none in the
-  Trial. A story stops Years if it asks something.
+- **Pace: 3 to 5 years apart** (the author, 2026-12-31: "Stories should be between 3 and
+  5 years"; `test/story.test.js` holds it). The gap is drawn each time, 12 to 18 seasons,
+  and may stretch to 20 so that someone already met can come rather than a stranger. The
+  first comes after the first turn, none in the Trial. About eight a game, so the old man's
+  thread is always told and Torn Ear's in half the games. Small news that follows a story
+  (pups, cubs, a named tree's death) is a line in the notebook the turn it happens and
+  opens nothing: it does not count as a story. A story stops Years if it asks something.
 - **What came of everyone** is told under the verdict, from what is so on the land.
-- **Only Ash has stories.** Dust and the desert are not on the page yet and need their own.
 - **Saves are version 5** (the stories). An older game's begin from where it is.
 - People are drawn far larger than life, as the animals are, or they would be specks.
+
+## 9f. Beyond Ash: the map, Dust and the Desert (built 2026-12-31)
+
+The author: "Continue expanding beyond ash."
+
+- **The map** (`src/data/lands.js`, the `lands` sheet in `src/ui/app.js`): one country in
+  three parts whose borders fit, each the colour of its bare ground until it is restored,
+  then the colour of what it became. A land is chosen there, by the shape or the button.
+  All three are open from the start: nothing is locked behind Ash.
+- **A game waits on each land.** Going to another keeps the one in hand
+  (`regrowth.save.<land>`, the same payload as `regrowth.save`); coming back opens it as
+  it was left. The best each land has come to is kept under `regrowth.map` (`v` 1).
+- **Not built: neighbours do not feed each other yet.** The SPEC says a restored land
+  sends seed and animals over its border. That changes the odds of every land and needs
+  its own measuring.
+- **Dust's stories** (`stories-dust.js`, 14 beats): a school bell out of a drift, the
+  teacher who comes for it and calls the roll; Burr, a bison cow, and her orange calf; a
+  dust storm, cranes, a burrowing owl.
+- **The Desert's** (`stories-desert.js`, 14 beats, 12 or 13 told in its 48 years): a dry
+  well, a man who digs a ditch from nothing to nowhere, his granddaughter; twin fawns; a
+  tortoise who comes round again after twelve years; toads listening for rain.
+- **The digger's cottonwood** died of thirst in 15 games of 15, rain or no rain. The card
+  promised it would live. If the ditch is filled he carries water to it and it does not
+  go thirsty (15 of 15 stood at ten years); if not, it dies (40 of 40), and the card says nearly all do.
+- **Each land has its own words** for the ground underfoot, the notebook, its grazers and
+  its plants, and dry streambeds in the desert except in the summer storms. No squirrels
+  or bears outside Ash; gophers and frogs live on Dust.
+- **History and nature here are from memory, unchecked.**
 
 ## 11. Questions for the author (answered 2026-12-23: every default)
 

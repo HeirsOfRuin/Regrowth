@@ -9,6 +9,13 @@ import { landMean, isLost } from './land.js';
 import { grown } from './trees.js';
 
 const most = (w, f) => { let b = -Infinity, at = 0; for (let k = 0; k < w.N; k++) { const v = isLost(w, k) ? -1 : f[k]; if (v > b) { b = v; at = k; } } return { v: b, at }; };
+// What the ground says of itself on each land, and how far bound (`st`) before it is worth writing.
+const GROUND = {
+  ash: { crust: [0.12, 'The ash has begun to hold together. Pick up a piece and it stays a piece.'], dark: 'There is a dark layer now on top of the grey. That is soil.', clear: 'The streams ran clear in the melt. The slopes are holding.', half: 'There is more green than grey.', gph: 'Mounds of dark earth on the grey ash. Gophers lived through it underground, and are bringing the old soil up.' },
+  dust: { crust: [0.32, 'The wind blew all day and the ground stayed where it was.'], dark: 'The soil has gone a shade darker, and smells of something.', clear: 'The melt ran down to the sloughs as clear as glass.', half: 'There is more green than brown.', gph: 'Fresh mounds in the grass, in a crooked line. Gophers.' },
+  desert: { crust: [0.25, 'Sand blew in from the west and stopped at the grass.'], dark: 'Dig a hand deep here and the sand is dark, and damp.', clear: 'The wash ran after a storm, and ran nearly clear.', half: 'There is more grass than sand.', gph: 'Fresh mounds in the sand. Gophers.' },
+};
+const said = (w) => GROUND[w.sectionId] ?? GROUND.ash;
 const GRAZER = { ash: 'Elk', dust: 'Bison', desert: 'Pronghorn' };
 
 // What each line watches for: a place (a point's index), a tree, or nothing. `g` is
@@ -20,15 +27,15 @@ const WATCH = [
   ['shade', (w) => { const t = w.trees.find((x) => !x.by && x.dead === undefined && grown(x)); return t && { t, text: `A ${SPECIES[t.sp].name} you planted is full grown. There is shade under it at noon.` }; }],
   ['stump', (w) => { const t = w.trees.find((x) => !x.by && x.dead !== undefined && x.g > 0.4); return t && { t, text: `One of your trees has died standing, a ${SPECIES[t.sp].name}. Beetles have found it already.` }; }],
   ['scar', (w) => { const t = w.trees.find((x) => !x.by && x.scars?.length && x.dead === undefined); return t && { t, text: `Fire went past one of your trees and it lived. It will carry the mark in its rings.` }; }],
-  ['crust', (w) => { const p = most(w, w.st); return p.v > 0.12 && { k: p.at, text: 'The ash has begun to hold together. Pick up a piece and it stays a piece.' }; }],
-  ['dark', (w) => { const p = most(w, w.nit); return p.v > 0.3 && { k: p.at, text: 'There is a dark layer now on top of the grey. That is soil.' }; }],
+  ['crust', (w) => { const p = most(w, w.st); return p.v > said(w).crust[0] && { k: p.at, text: said(w).crust[1] }; }],
+  ['dark', (w) => { const p = most(w, w.nit); return p.v > 0.3 && { k: p.at, text: said(w).dark }; }],
   ['threads', (w) => { const p = most(w, w.fungi); return p.v > 0.12 && { k: p.at, text: 'White threads of fungus run between the roots.' }; }],
   ['mushroom', (w, g) => { const p = most(w, w.fungi); return !g && p.v > 0.35 && { k: p.at, text: 'Mushrooms came up after the autumn rain, overnight, all at once.' }; }],
   ['closed', (w) => { const p = most(w, w.cS); return p.v > 0.75 && { k: p.at, text: 'There is a place now where the branches meet and the sky is closed.' }; }],
   ['litter', (w) => { const p = most(w, w.fuel); return p.v > 0.35 && { k: p.at, text: 'Dead leaves and stems lie deep enough here to be loud underfoot. They would burn.' }; }],
   ['snow', (w, g) => { const p = most(w, w.sS); return !g && p.v > 0.3 && { k: p.at, text: 'Snow drifted behind the shrubs and stayed there, weeks after the open ground was bare.' }; }],
-  ['clear', (w, g) => { let e = 0; for (const v of w.eroded) e += v; return g && w.year > 3 && e / w.N < 0.01 && { text: 'The streams ran clear in the melt. The slopes are holding.' }; }],
-  ['half', (w) => { let c = 0; for (let k = 0; k < w.N; k++) c += Math.min(1, w.gS[k] + w.sS[k] + w.cS[k]) * (1 - w.gone[k]); return c / w.N > 0.5 && { text: 'There is more green than grey.' }; }],
+  ['clear', (w, g) => { let e = 0; for (const v of w.eroded) e += v; return g && w.year > 3 && e / w.N < 0.01 && { text: said(w).clear }; }],
+  ['half', (w) => { let c = 0; for (let k = 0; k < w.N; k++) c += Math.min(1, w.gS[k] + w.sS[k] + w.cS[k]) * (1 - w.gone[k]); return c / w.N > 0.5 && { text: said(w).half }; }],
   ['pol', (w, g) => g && w.animals.pol > 0.05 && { text: 'A bumblebee. It worked every flower on one stalk before it left.' }],
   ['butterfly', (w, g) => g && w.animals.pol > 0.35 && { text: 'Butterflies, in the warm part of the day, wings open flat.' }],
   ['grz', (w) => w.animals.grz > 0.05 && { text: `${GRAZER[w.sectionId] ?? 'Elk'} tracks, two halves to each print, crossing the open ground.` }],
@@ -36,13 +43,13 @@ const WATCH = [
   ['brd', (w) => w.animals.brd > 0.05 && { text: 'A bird sat on a branch, ate, and left a seed behind it.' }],
   ['nest', (w, g) => g && w.animals.brd > 0.25 && { k: most(w, w.sS).at, text: 'A nest, low in the shrubs, lined with hair from something larger.' }],
   ['prd', (w) => w.animals.prd > 0.03 && { text: 'Something howled in the night, and something answered.' }],
-  ['gph', (w) => w.animals.gph > 0.1 && { k: most(w, w.gS).at, text: 'Mounds of dark earth on the grey ash. Gophers lived through it underground, and are bringing the old soil up.' }],
+  ['gph', (w) => w.animals.gph > 0.1 && { k: most(w, w.gS).at, text: said(w).gph }],
   ['frg', (w, g) => g && w.animals.frg > 0.05 && { text: 'Frogs, calling after dark. Nobody knows how they found the water.' }],
   ['sqr', (w) => w.animals.sqr > 0.05 && { text: 'A squirrel came down head first, looked at everything, and buried a seed.' }],
   ['store', (w, g) => !g && w.animals.sqr > 0.4 && { text: 'A heap of cone scales as high as a boot, under one tree. Something eats there every day.' }],
   ['ber', (w) => w.animals.ber > 0.03 && { text: 'A log turned over, and claw marks in the wet wood. A bear has been through.' }],
   ['owl', (w) => w.animals.gph > 0.5 && w.cS.some((v) => v > 0.4) && { k: most(w, w.cS).at, text: 'A grey pellet under a tree, all fur and tiny bones. An owl hunts here.' }],
-  ['moss', (w) => { const p = most(w, w.cS.map((v, k) => v * w.wet[k])); return w.year > 12 && p.v > 0.35 && { k: p.at, text: 'Moss has started on the north side of the fallen logs.' }; }],
+  ['moss', (w) => { const p = most(w, w.cS.map((v, k) => v * w.wet[k])); return w.sectionId === 'ash' && w.year > 12 && p.v > 0.35 && { k: p.at, text: 'Moss has started on the north side of the fallen logs.' }; }],
   ['pecker', (w) => { const t = w.trees.find((x) => !x.by && x.dead !== undefined && x.g > 0.7); return w.year > 10 && t && { t, text: 'Square holes in a dead tree. Whatever nests there next will not have dug them.' }; }],
   ['ten', (w) => { const t = w.trees.find((x) => !x.by && x.dead === undefined && w.t - x.t >= 40); return t && { t, text: `The oldest tree you planted, a ${SPECIES[t.sp].name}, has stood ten years.` }; }],
   ['twenty', (w) => { const t = w.trees.find((x) => !x.by && x.dead === undefined && w.t - x.t >= 80); return t && { t, text: `A ${SPECIES[t.sp].name} you planted has stood twenty years. Birds use it as if it had always been there.` }; }],

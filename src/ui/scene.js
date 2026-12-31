@@ -89,7 +89,7 @@ function shape(f) {
     case 'oak': return merge([blob(0.8, 0.26, 0.6, 1, -0.3), blob(0.75, 0.24, 0.64, 1, 0.35, -0.2), blob(0.55, 0.2, 0.84, 1)]);
     case 'bush': return merge([blob(0.75, 0.42, 0.42, 1, -0.25, 0.1), blob(0.7, 0.45, 0.48, 1, 0.28, -0.12), blob(0.5, 0.3, 0.72, 0, 0.05, 0.2)]);
     case 'thorn': return merge([blob(1, 0.35, 0.65, 0), blob(0.15, 0.4, 0.3, 0)]);
-    case 'sage': return blob(1, 0.6, 0.3, 0);
+    case 'sage': return merge([blob(0.5, 0.42, 0.4, 0, 0, 0), ...[0, 1, 2, 3, 4].map((k) => blob(0.36 + 0.05 * (k % 2), 0.3 + 0.08 * (k % 3), 0.3 + 0.12 * (k % 2), 0, 0.55 * Math.cos(1.257 * k), 0.55 * Math.sin(1.257 * k)))]);
     case 'tuft': return blades(9);
     case 'forb': return blades(7);
     case 'fern': return fronds(9, { w: 0.2 });
@@ -138,6 +138,10 @@ function person(kind) {
 function propShape(kind) {
   const parts = kind === 'box' ? [[box(0.07, 0.62, 0.07, 0, 0.31, 0, 0.12), '#7a6248'], [box(0.42, 0.2, 0.2, 0, 0.7, 0, 0.12), '#9aa1a6'], [box(0.42, 0.07, 0.14, -0.01, 0.82, 0, 0.12), '#b4babd'], [box(0.03, 0.2, 0.03, 0.08, 0.92, 0.12), '#c8302a'], [box(0.12, 0.08, 0.03, 0.13, 0.98, 0.12), '#c8302a']]
     : kind === 'shirt' ? [[new THREE.CylinderGeometry(0.17, 0.2, 0.14, 8, 1, true).translate(0, 0.42, 0), '#c9d6e4'], [box(0.05, 0.3, 0.12, 0.19, 0.27, 0.03, 0.1), '#b8c8da'], [box(0.05, 0.24, 0.1, 0.19, 0.3, -0.09, 0.1), '#d6e0ea']]
+      : kind === 'bell' ? [[box(0.09, 0.95, 0.09, 0, 0.47, 0.3), '#7a6248'], [box(0.09, 0.95, 0.09, 0, 0.47, -0.3), '#7a6248'], [box(0.1, 0.08, 0.76, 0, 0.93, 0), '#6b543c'], [new THREE.CylinderGeometry(0.08, 0.2, 0.26, 10).translate(0, 0.72, 0), '#6f9a7c'], [new THREE.CylinderGeometry(0.21, 0.21, 0.04, 10).translate(0, 0.58, 0), '#86b08f'], [ell(0.05, 0.06, 0.05, 0, 0.54, 0), '#4a4034'], [box(0.02, 0.4, 0.02, 0.02, 0.33, 0), '#c9b48a']]
+      : kind === 'well' ? [...Array.from({ length: 22 }, (_, k) => { const a = 6.283 * (k % 11 + 0.5 * (k > 10)) / 11; return [new THREE.IcosahedronGeometry(0.16, 0).scale(1.1, 0.8, 1).translate(0.46 * Math.cos(a), k > 10 ? 0.32 : 0.1, 0.46 * Math.sin(a)), ['#a89a86', '#94877a', '#b8aa92'][k % 3]]; }), [new THREE.CylinderGeometry(0.36, 0.36, 0.02, 12).translate(0, 0.2, 0), '#241d18']]
+      : kind === 'tortoise' ? [[ell(0.36, 0.27, 0.29, 0, 0.24, 0), '#8a7648'], [ell(0.28, 0.24, 0.22, 0, 0.31, 0), '#6e5d3a'], [ell(0.4, 0.06, 0.32, 0, 0.17, 0), '#b89e62'], [ell(0.1, 0.09, 0.08, 0.44, 0.25, 0), '#8f8560'], ...[[0.24, 0.24], [0.24, -0.24], [-0.24, 0.24], [-0.24, -0.24]].map(([x, z]) => [ell(0.09, 0.12, 0.08, x, 0.08, z), '#7d7352'])]
+      : kind === 'toad' ? [[ell(0.36, 0.22, 0.3, 0, 0.2, 0), '#a08a58'], [ell(0.2, 0.15, 0.22, 0.25, 0.27, 0), '#b09a64'], [ell(0.07, 0.08, 0.07, 0.3, 0.42, 0.14), '#e2c64a'], [ell(0.07, 0.08, 0.07, 0.3, 0.42, -0.14), '#e2c64a'], [ell(0.22, 0.1, 0.1, -0.14, 0.09, 0.3), '#83704a'], [ell(0.22, 0.1, 0.1, -0.14, 0.09, -0.3), '#83704a']]
       : kind === 'smoke' ? [[new THREE.CylinderGeometry(0.05, 0.12, 0.9, 6).translate(0, 0.45, 0), '#2c2420'], [box(0.3, 0.06, 0.06, 0.12, 0.62, 0, 0.6), '#2c2420'], [ell(0.13, 0.06, 0.13, 0, 0.04, 0), '#d9541e']] : person(kind);
   return merge(parts.map((p) => p[0]), parts.map((p) => p[1]));
 }
@@ -153,7 +157,7 @@ function birdShape() {
 // ---- the ground's shader ----
 const GROUND_HEAD = `
 uniform sampler2D fA, fB, fC, uNoise, uWash, uTake, uStream;
-uniform vec2 uGrid, uSize, uFine; uniform float uFire, uTime, uTakeOn, uWinter;
+uniform vec2 uGrid, uSize, uFine; uniform float uFire, uTime, uTakeOn, uWinter, uDry;
 // Smooth reading between the model's points: a cubic curve through four taps.
 vec4 smoothRead(sampler2D t, vec2 uv) {
   vec2 p = uv * uGrid - 0.5, f = fract(p); p -= f;
@@ -178,7 +182,7 @@ c = mix(c, vec3(B.x * (1.0 + grain * 1.4 - 0.05 * (1.0 - clump)), B.yz), shown);
 float cut = clamp(K.z, 0.0, 1.0), rock = cut < 0.01 ? 0.0 : smoothstep(0.92 - cut, 1.02 - cut, mix(clump, drift, 0.35));
 c = mix(c, mix(vec3(0.42, 0.012, 0.022), vec3(0.70, 0.004, 0.014), smoothstep(0.30, 0.50, n3.g * 0.65 + n2.r * 0.35)) * vec3(1.0 + grain * 2.0, 1.0, 1.0), rock);
 float run = texture2D(uStream, (vMapUv * (uFine - 1.0) + 0.5 + (n2.rg - 0.5) * 0.9) / uFine).r;
-c = mix(c, WATER, smoothstep(0.16, 0.42, run) * (0.92 - 0.4 * uWinter));
+c = mix(c, mix(WATER, vec3(0.83, 0.012, 0.052), uDry), smoothstep(0.16, 0.42, run) * (0.92 - 0.4 * uWinter * (1.0 - uDry)));
 float black = clamp(K.x, 0.0, 1.0); c = mix(c, CHAR, 0.8 * smoothstep(0.75 - black, 1.15 - black, clump) * step(0.01, black));
 float white = clamp(K.y, 0.0, 1.0); white = white < 0.01 ? 0.0 : smoothstep(0.85 - white, 1.15 - white, mix(clump, drift, 0.4));
 c = mix(c, vec3(0.955 + grain * 0.35, -0.004, -0.013), white);
@@ -235,7 +239,7 @@ export function makeScene(stage, { still = false } = {}) {
   const wings = inst(new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2).translate(0, 0, 0.8), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 120);
   const peopled = new THREE.Group(), propKit = {}, propStuff = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), puff = new THREE.IcosahedronGeometry(1, 1), puffStuff = new THREE.MeshLambertMaterial({ color: '#c9c6c0', transparent: true, opacity: 0.55, depthWrite: false }); scene.add(peopled); let puffs = [];
   // How tall each stands. People are drawn as large as the elk are, or they would be specks.
-  const STANDS = { man: 9, woman: 8.6, girl: 6.2, box: 9, shirt: 12, smoke: 16 };
+  const STANDS = { man: 9, woman: 8.6, girl: 6.2, box: 9, shirt: 12, smoke: 16, bell: 11, well: 6.5, tortoise: 8, toad: 4.5 };
   function setProps(list) {
     peopled.clear(); puffs = [];
     for (const o of list) {
@@ -277,7 +281,7 @@ export function makeScene(stage, { still = false } = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const nt = new THREE.DataTexture(noise.data, noise.n, noise.n); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter; nt.generateMipmaps = true; nt.needsUpdate = true;
     const blank = field(1, 1, [0, 0, 0, 0]);
-    U = { fA: { value: blank }, fB: { value: blank }, fC: { value: blank }, uNoise: { value: nt }, uStream: { value: null }, uFine: { value: new THREE.Vector2(gx, gy) }, uWash: { value: washTex }, uTake: { value: blank }, uGrid: { value: new THREE.Vector2(1, 1) }, uSize: { value: new THREE.Vector2(W, H) }, uFire: { value: 0 }, uTime: { value: 0 }, uTakeOn: { value: 0 }, uWinter: { value: 0 } };
+    U = { uDry: { value: 0 }, fA: { value: blank }, fB: { value: blank }, fC: { value: blank }, uNoise: { value: nt }, uStream: { value: null }, uFine: { value: new THREE.Vector2(gx, gy) }, uWash: { value: washTex }, uTake: { value: blank }, uGrid: { value: new THREE.Vector2(1, 1) }, uSize: { value: new THREE.Vector2(W, H) }, uFire: { value: 0 }, uTime: { value: 0 }, uTakeOn: { value: 0 }, uWinter: { value: 0 } };
     const sm = new Float32Array(4 * n); for (let k = 0; k < n; k++) sm[4 * k] = T.stream[k]; U.uStream.value = field(gx, gy, sm);
     const mat = new THREE.MeshLambertMaterial({ map: blank });
     mat.onBeforeCompile = (s) => {
@@ -370,7 +374,7 @@ export function makeScene(stage, { still = false } = {}) {
       fade.style.transition = 'none'; fade.style.opacity = 1; fade.getBoundingClientRect(); fade.style.transition = `opacity ${dissolve}ms ease`; fade.style.opacity = 0;
     }
     for (const k of ['fA', 'fB', 'fC']) { const old = U[k].value; U[k].value = field(p.nx, p.ny, p[{ fA: 'a', fB: 'b', fC: 'c' }[k]]); old.dispose?.(); }
-    U.uGrid.value.set(p.nx, p.ny); U.uFire.value = p.fire ? 1 : 0; U.uWinter.value = p.season === 3 ? 1 : 0; snowCap.value = p.season === 3 ? 0.95 : 0;
+    U.uGrid.value.set(p.nx, p.ny); U.uFire.value = p.fire ? 1 : 0; U.uWinter.value = p.season === 3 ? 1 : 0; U.uDry.value = p.dryWash ? 1 : 0; snowCap.value = p.season === 3 && !p.snowless ? 0.95 : 0;
     // Light.
     const L = LIGHT[p.season], a = THREE.MathUtils.degToRad(L.round), e = THREE.MathUtils.degToRad(L.up), cx = T.W / 2, cz = T.H / 2, far = 6000, sx = Math.cos(a) * Math.cos(e), sz = Math.sin(a) * Math.cos(e), sy = Math.sin(e);
     sun.color.set(L.sun); sun.intensity = L.power; sun.position.set(cx + far * sx, far * sy, cz + far * sz); sun.target.position.set(cx, 0, cz);

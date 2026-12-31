@@ -19,5 +19,10 @@ const run = (mode, f) => open().then((db) => new Promise((ok, no) => {
   tx.oncomplete = () => { db.close(); ok(r.result); };
   tx.onerror = tx.onabort = () => { db.close(); no(tx.error); };
 }));
-export async function readSave() { try { return (await run('readonly', (s) => s.get(SAVE_KEY))) ?? null; } catch { return null; } }
-export async function writeSave(v) { try { await run('readwrite', (s) => s.put(v, SAVE_KEY)); return true; } catch { return false; } }
+// `key`: the game in hand unless said. Another land's game waits under its own key
+// (regrowth.save.dust), and what has been restored is under regrowth.map.
+export const MAP_KEY = 'regrowth.map';
+export const waiting = (sec) => `${SAVE_KEY}.${sec}`;
+export async function readSave(key = SAVE_KEY) { try { return (await run('readonly', (s) => s.get(key))) ?? null; } catch { return null; } }
+export async function writeSave(v, key = SAVE_KEY) { try { await run('readwrite', (s) => s.put(v, key)); return true; } catch { return false; } }
+export async function dropSave(key) { try { await run('readwrite', (s) => s.delete(key)); return true; } catch { return false; } }

@@ -4,7 +4,7 @@
 // costs: a picture taken in (scene.show) and a turn in the worker.
 import { launch, serve, checker } from './browser.mjs';
 const { url, close } = await serve(process.argv[2] || 'dist/site'), { browser, page, errors } = await launch({ width: 200, height: 420, motion: 'no-preference' }), ck = checker(), { check } = ck;
-await page.goto(url); await page.click('[data-act="begin"]', { timeout: 40000 }); await page.waitForFunction(() => !window.__game.busy(), null, { timeout: 40000 });
+await page.goto(url); await page.click('#title [data-act="lands"]', { timeout: 40000 }); await page.click('[data-act="new"]'); await page.waitForFunction(() => !window.__game.busy(), null, { timeout: 40000 });
 const r = await page.evaluate(async () => {
   const g = window.__game, year = () => `${g.view().year}.${g.view().season}`, seen = new Set(), turns = [];
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));

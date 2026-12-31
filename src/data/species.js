@@ -114,7 +114,11 @@ export const SPECIES = {
   // rounds no plan used them (palette: false: no plan sows or calls them).
   cattail: sp('cattail', 'wetland', ['dust', 'desert'], { palette: false, warm: [0.15, 1.0], wMin: 0.9, wOpt: 1.8, r: 0.9, sigma0: 80, sigmaW: 10, drift: 15, forage: 0.2, height: 2 }),
   // Shrubs
-  sage: sp('big sagebrush', 'shrub', ['desert'], { warm: [0.35, 0.7], r: 0.4, wMin: 0.12, wOpt: 0.5, droughtSens: 0.1, root: 1.6, fireTol: 0.02, fuel: 0.12, ladder: 0.8, forage: 0.1, fruit: 0, flower: 0.1, polDep: 0, bird: 0, sigma0: 30, sigmaW: 1.5, soilNeed: 4, nitNeed: 0.1 }),
+  // Silver sagebrush, the sage of the northern plains, sprouts again from the root after
+  // a fire (from memory, unchecked). It was big sagebrush, which fire kills: Dust's
+  // shrubland stood in year 28 and burned in the Trial, 15.0% ±4.6 (60 seeds; KILLGATE,
+  // round 16). At this, 41.7% ±6.4, and prairie does not move.
+  sage: sp('silver sagebrush', 'shrub', ['desert'], { warm: [0.35, 0.7], r: 0.4, wMin: 0.12, wOpt: 0.5, droughtSens: 0.1, root: 1.6, fireTol: 0.3, fuel: 0.12, ladder: 0.8, forage: 0.1, fruit: 0, flower: 0.1, polDep: 0, bird: 0, sigma0: 30, sigmaW: 1.5, soilNeed: 4, nitNeed: 0.1 }),
   creosote: sp('creosote bush', 'shrub', ['desert'], { warm: [0.7, 1.0], r: 0.15, est: 0.2, wMin: 0.1, wOpt: 0.5, droughtSens: 0.05, root: 1.6, fireTol: 0.1, fuel: 0.02, ladder: 0.3, forage: 0, fruit: 0, flower: 0.4, polDep: 0.3, bird: 0, sigma0: 25, soilNeed: 2, nitNeed: 0.05, height: 2 }),
   mesquite: sp('honey mesquite', 'shrub', ['desert'], { warm: [0.6, 1.0], r: 0.2, fix: 0.5, root: 1.6, reach: 1, drink: 0.5, wMin: 0.1, wOpt: 0.5, droughtSens: 0.05, fireTol: 0.6, forage: 0.3, fruit: 0.6, bird: 0.6, height: 4, soilNeed: 3, nitNeed: 0 }),
   // Round 9: saskatoon, a second long-lived shrub that birds spread on Ash.

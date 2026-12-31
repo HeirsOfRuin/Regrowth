@@ -14,7 +14,7 @@ export const FIRST = {
   clover: 'Clover is in flower, low down.', 
   bufgrass: 'Buffalograss has begun to run, one stem along the ground at a time.',
   grama: 'Blue grama has set seed. Each head curls like an eyebrow.',
-  bluestem: 'Little bluestem stands up, blue at the foot of the stem.',
+  bluestem: 'Big bluestem has headed out, higher than a person. Each head splits three ways, like the foot of a bird.',
   bgrama: 'Black grama has laid down stems that root where they touch.',
   saskatoon: 'Saskatoon has flowered white, before most of its leaves were out.',
   chokecherry: 'Chokecherry has flowered, in long white tassels.',
@@ -39,6 +39,17 @@ export const FIRST = {
 };
 // Kneeling beside it: [spring, summer, autumn, winter].
 export const NEAR = {
+  bufgrass: ['Buffalograss is greening from the middle of each curl.', 'Buffalograss is soft here, and no higher than a hand.', 'Buffalograss has cured to the colour of string.', 'Buffalograss lies flat. The wind goes over it.'],
+  grama: ['Grama is up, fine as hair.', 'Grama holds its seed heads out sideways, like small flags.', 'Grama heads have curled up, dry.', 'Grama stubble has caught a little snow round each stem.'],
+  bluestem: ['Bluestem shoots are up, blue and flat as ribbon.', 'You could lose a calf in the bluestem.', 'Bluestem has turned the red of old brick.', 'Bluestem stalks knock together in the wind.'],
+  clover: ['Prairie clover has put up its first small fingers of leaf.', 'Prairie clover is in flower, a purple ring climbing each cone.', 'Prairie clover cones have gone brown and rattle.', 'The clover is all root now, as deep as a person is tall.'],
+  cattail: ['Cattail spears are coming up through the water.', 'A blackbird is holding on to a cattail, sideways.', 'The cattails have burst. Everything downwind is wearing them.', 'Cattails stand in the ice.'],
+  buroak: ['Bur oak leaves are out, soft as an ear.', 'It is a different temperature under the bur oak.', 'The acorns are down, in their shaggy cups.', 'The bur oak has kept half its leaves, and hisses.'],
+  tamarack: ['The tamarack has new needles, in tufts, like small brushes.', 'Light comes straight through the tamarack.', 'The tamarack is gold, and coming down.', 'The tamarack looks dead. It is not.'],
+  bgrama: ['Black grama is putting out runners, feeling for bare ground.', 'Black grama has rooted wherever a stem touched down.', 'Black grama has gone the colour of the sand.', 'Black grama is still green at the base. Something has found that out.'],
+  sage: ['Sage has new leaves, narrow, and silver on both sides.', 'Rub the sage and your hand smells of it till evening.', 'Sage is in flower, though you have to look.', 'The sage holds what snow there is.'],
+  creosote: ['Creosote is in small yellow flower.', 'Creosote leaves are varnished. They have turned their edges to the sun.', 'Creosote carries its seed in little white fur balls.', 'Creosote gives nothing away in winter. It never has.'],
+  mesquite: ['The mesquite is still bare. It does not trust the spring.', 'Mesquite pods hang down, sweet if you chew them.', 'Mesquite pods lie about, and something has been chewing them.', 'Mesquite is all thorn at this time of year.'],
   lupine: ['Lupine leaves open like small hands.', 'Lupine pods are drying, furred with grey.', 'Lupine stalks have gone black and brittle.', 'Under the snow, lupine lives on as a root.'],
   vetch: ['Vetch feels its way with tendrils.', 'Vetch has tied three stems together.', 'Vetch pods have twisted open, empty.', 'Vetch lies flat under the snow.'],
   fireweed: ['Red fireweed shoots stand up out of the ground.', 'Fireweed is loud with bees.', 'Fireweed has gone to white down, and the wind is taking it.', 'A few fireweed stalks show through the snow.'],

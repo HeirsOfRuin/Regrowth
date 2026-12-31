@@ -326,7 +326,7 @@ function animals(w, season) {
     packs: a.prd >= 0.05 ? go(forage, 'prd', Math.max(1, Math.round(a.prd * 2)), 601) : [],
   };
   // Whoever the open story is about stands where it is happening, before the others.
-  const o = season === w.season && w.story.open, list = o && { elk: 'herds', wolf: 'packs', bear: 'bears', bird: 'flocks', frog: 'frogs' }[o.show];
+  const o = season === w.season && w.story.open, list = o && { elk: 'herds', wolf: 'packs', bear: 'bears', bird: 'flocks', frog: 'frogs', gopher: 'diggers' }[o.show];
   if (list) { const { x, y } = o.c, at = list === 'frogs' ? [0, 1, 2, 3, 4].flatMap((k) => [x + 24 * Math.cos(2.5 * k), y + 24 * Math.sin(2.5 * k)]) : [x, y]; out[list] = [...at, ...out[list]]; out.solo = o.solo ? list : null; }
   return out;
 }
@@ -353,6 +353,8 @@ export function picture(w, season, terrain, places, { fire = false } = {}) {
   // Fresh earth where the gophers are.
   const m = []; for (let k = 0; k < beasts.diggers.length / 2; k++) for (let n = 0; n < 4; n++) { const x = beasts.diggers[2 * k] + 26 * (hash(k * 5 + n, 821) - 0.5), y = beasts.diggers[2 * k + 1] + 26 * (hash(k * 5 + n, 822) - 0.5) * (n ? 1 : 0), s = 2.4 + 1.6 * hash(k * 5 + n, 823); if (x > 0 && y > 0 && x < w.sec.W && y < w.sec.H) m.push(x, heightAt(terrain, x, y) + 0.4, y, n, s, s * 0.6, 0.34, 0.27, 0.21); }
   drawn.mound = Float32Array.from(m);
-  return { season, year: w.year, nx: w.nx, ny: w.ny, a, b, c, plants: drawn, mine, animals: beasts, white: white / w.N, fire };
+  return { season, year: w.year, nx: w.nx, ny: w.ny, a, b, c, plants: drawn, mine, animals: beasts, white: white / w.N, fire,
+    // Where no snow falls the streambeds are dry but for the summer storms, and nothing wears snow.
+    dryWash: !w.sec.climate.snowFrac && season !== 1, snowless: !w.sec.climate.snowFrac };
 }
 export const buffersOf = (p) => [p.a.buffer, p.b.buffer, p.c.buffer, p.mine.buffer, ...Object.values(p.plants).map((v) => v.buffer)];

@@ -82,9 +82,11 @@ export const SECTIONS = {
     // clover habit had set this; with all three fixed the prairie aim won 67% (48
     // seeds). Soil 11 to 10 cm and a little more uneven (0.35 to 0.4): 34.5% ±3.4
     // (200 seeds); at 0.45, 28.5% ±3.2.
-    start: { soil: 10, soilVar: 0.4, st: 0.15, nit: 0.2, fungi: 0.15, fuel: 0.1, moist: 0.3, wt: 20,
+    // Round 16, for play: the 33-year game had put the prairie at 61.0% ±3.4. Nitrogen
+    // 0.2 to 0.17. Gophers and frogs live here now.
+    start: { soil: 10, soilVar: 0.4, st: 0.15, nit: 0.17, fungi: 0.15, fuel: 0.1, moist: 0.3, wt: 20,
       cover: { bufgrass: 0.025, grama: 0.015, clover: 0.01 },
-      animals: { pol: 0.1, brd: 0.05, grz: 0, prd: 0, bvr: 0 } },
+      animals: { pol: 0.1, brd: 0.05, grz: 0, prd: 0, bvr: 0, gph: 0.03, frg: 0 } },
     refugia: { n: 5, yMin: 200, rMin: 200, rMax: 400, cover: { bufgrass: 0.2, grama: 0.15, clover: 0.05 }, st: 0.25, nit: 0.25 },
     edges: { W: { bufgrass: 0.25, grama: 0.15, bluestem: 0.1, clover: 0.1, chokecherry: 0.1 } },
   },
