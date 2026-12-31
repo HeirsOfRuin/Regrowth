@@ -127,6 +127,20 @@ function small(kind) {
         : [[ell(0.42, 0.26, 0.23, -0.04, 0.5, 0), '#3a2f29'], [ell(0.22, 0.24, 0.2, 0.24, 0.52, 0), '#43362e'], [ell(0.15, 0.14, 0.14, 0.48, 0.62, 0), '#43362e'], [ell(0.09, 0.07, 0.08, 0.62, 0.57, 0), '#b08a62'], [ell(0.05, 0.06, 0.03, 0.42, 0.76, 0.1), '#2c231e'], [ell(0.05, 0.06, 0.03, 0.42, 0.76, -0.1), '#2c231e'], ...legs(0.36, 0.24, 0.12, 0.13, '#2f2620')];
   return merge(parts.map((p) => p[0]), parts.map((p) => p[1]));
 }
+// The people who come, about 1 tall, facing +x, and what the stories leave on the land.
+function person(kind) {
+  const [coat, leg, hair] = { man: ['#7d4f3a', '#4a4f5c', '#d9d6cf'], girl: ['#c8453a', '#3f5a7a', '#4a3020'], woman: ['#3f6f73', '#4a4238', '#4a3020'] }[kind];
+  const parts = [[box(0.11, 0.42, 0.1, 0, 0.21, 0.08), leg], [box(0.11, 0.42, 0.1, 0, 0.21, -0.08), leg], [ell(0.14, 0.24, 0.18, 0, 0.58, 0), coat], [box(0.09, 0.34, 0.08, 0.05, 0.55, 0.2, 0.25), coat], [box(0.09, 0.34, 0.08, 0.05, 0.55, -0.2, 0.25), coat], [ell(0.1, 0.11, 0.1, 0.02, 0.89, 0), '#d9a47c'], [ell(0.11, 0.09, 0.115, -0.015, 0.935, 0), hair]];
+  if (kind === 'man') parts.push([new THREE.CylinderGeometry(0.19, 0.19, 0.02, 9).translate(0, 0.96, 0), '#5c4a34'], [new THREE.CylinderGeometry(0.09, 0.11, 0.09, 8).translate(0, 1.01, 0), '#5c4a34']);
+  else parts.push([box(0.06, 0.24, 0.12, -0.11, 0.8, 0), hair]);
+  return parts;
+}
+function propShape(kind) {
+  const parts = kind === 'box' ? [[box(0.07, 0.62, 0.07, 0, 0.31, 0, 0.12), '#7a6248'], [box(0.42, 0.2, 0.2, 0, 0.7, 0, 0.12), '#9aa1a6'], [box(0.42, 0.07, 0.14, -0.01, 0.82, 0, 0.12), '#b4babd'], [box(0.03, 0.2, 0.03, 0.08, 0.92, 0.12), '#c8302a'], [box(0.12, 0.08, 0.03, 0.13, 0.98, 0.12), '#c8302a']]
+    : kind === 'shirt' ? [[new THREE.CylinderGeometry(0.17, 0.2, 0.14, 8, 1, true).translate(0, 0.42, 0), '#c9d6e4'], [box(0.05, 0.3, 0.12, 0.19, 0.27, 0.03, 0.1), '#b8c8da'], [box(0.05, 0.24, 0.1, 0.19, 0.3, -0.09, 0.1), '#d6e0ea']]
+      : kind === 'smoke' ? [[new THREE.CylinderGeometry(0.05, 0.12, 0.9, 6).translate(0, 0.45, 0), '#2c2420'], [box(0.3, 0.06, 0.06, 0.12, 0.62, 0, 0.6), '#2c2420'], [ell(0.13, 0.06, 0.13, 0, 0.04, 0), '#d9541e']] : person(kind);
+  return merge(parts.map((p) => p[0]), parts.map((p) => p[1]));
+}
 function beeSkin() { // round, gold, two dark bands
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 32; g.beginPath(); g.ellipse(16, 17, 14, 11, 0, 0, 7); g.clip(); g.fillStyle = '#ffc928'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#2b2016'; g.fillRect(12, 0, 5, 32); g.fillRect(22, 0, 10, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -219,6 +233,19 @@ export function makeScene(stage, { still = false } = {}) {
   let herd = null, does = null;
   const kin = Object.fromEntries([['gph', 'gopher', 40], ['sqr', 'squirrel', 24], ['frg', 'frog', 24], ['ber', 'bear', 6]].map(([id, k, n]) => [id, inst(small(k), plantStuff({ vertexColors: true }), n)]));
   const wings = inst(new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2).translate(0, 0, 0.8), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 120);
+  const peopled = new THREE.Group(), propKit = {}, propStuff = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), puff = new THREE.IcosahedronGeometry(1, 1), puffStuff = new THREE.MeshLambertMaterial({ color: '#c9c6c0', transparent: true, opacity: 0.55, depthWrite: false }); scene.add(peopled); let puffs = [];
+  // How tall each stands. People are drawn as large as the elk are, or they would be specks.
+  const STANDS = { man: 9, woman: 8.6, girl: 6.2, box: 9, shirt: 12, smoke: 16 };
+  function setProps(list) {
+    peopled.clear(); puffs = [];
+    for (const o of list) {
+      const m = new THREE.Mesh(propKit[o.kind] ??= propShape(o.kind), propStuff), s = STANDS[o.kind] * BIG, off = ['man', 'girl', 'woman'].includes(o.kind) ? 8 * BIG : 0, x = o.x - off, y = o.y + off;
+      m.scale.setScalar(s); m.position.set(x, heightAt(x, y) - 0.4, y); m.rotation.y = off ? 0.4 : o.x % 6; peopled.add(m);
+      if (o.kind === 'smoke') for (let k = 0; k < 9; k++) { const q = new THREE.Mesh(puff, puffStuff); q.userData = { k, x, y, h: heightAt(x, y) + s * 0.8, s }; puffs.push(q); peopled.add(q); }
+    }
+    moveSmoke(0); need = true;
+  }
+  function moveSmoke(t) { for (const q of puffs) { const { k, x, y, h, s } = q.userData, u = (k / 9 + t * 0.00006) % 1; q.position.set(x + s * 0.25 * u * Math.sin(t * 0.0005 + 3 * u), h + s * 3 * u, y); q.scale.setScalar(s * (0.07 + 0.3 * u) * Math.min(1, 6 * (1 - u))); } }
   const beeGeo = new THREE.BufferGeometry(); beeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 400), 3)); beeGeo.setDrawRange(0, 0);
   const bees = new THREE.Points(beeGeo, new THREE.PointsMaterial({ map: beeSkin(), size: 1.9 * BIG, alphaTest: 0.5 })); bees.frustumCulled = false; scene.add(bees);
   // What falls past the eye: snow in winter, a few gold leaves in autumn.
@@ -301,10 +328,10 @@ export function makeScene(stage, { still = false } = {}) {
   // Down on the land, by a place: low enough that a plant is a thing and the far
   // side is a view (the author: "It's too distant and removed").
   const NEAR = 850, LOW_TILT = 21;
-  function near(x, y, dist = NEAR, deg = LOW_TILT) {
-    const off = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(off); s.phi = THREE.MathUtils.degToRad(90 - deg); s.radius = dist;
+  function near(x, y, dist = NEAR, deg = LOW_TILT, lift = 0.12, south = false) { // lift: how far up the screen the place stands, clear of a sheet
+    const off = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(off); s.phi = THREE.MathUtils.degToRad(90 - deg); s.radius = dist; if (south) s.theta = 0;
     const edge = Math.min(dist * 0.4, 330); x = Math.min(T.W - edge, Math.max(edge, x)); y = Math.min(T.H - edge, Math.max(edge, y)); // or half the view is past the edge
-    off.setFromSpherical(s); const target = new THREE.Vector3(x, heightAt(x, y), y), back = new THREE.Vector3(off.x, 0, off.z).normalize().multiplyScalar(dist * 0.12); target.add(back);
+    off.setFromSpherical(s); const target = new THREE.Vector3(x, heightAt(x, y), y), back = new THREE.Vector3(off.x, 0, off.z).normalize().multiplyScalar(dist * lift); target.add(back);
     ease({ target, pos: target.clone().add(off) });
   }
   // The camera stays over the land and above the ground.
@@ -417,12 +444,12 @@ export function makeScene(stage, { still = false } = {}) {
     const A = live?.animals; if (!A) return;
     const size = herdKind.len * BIG * 2.2, roles = ROLE[herdKind.kind]; let n = 0, nd = 0, nBull = 0, nw = 0, nb = 0; spots = [];
     const put = (mesh, k, id, m, x, y, up, turn, sx, sy, tall) => { const h = heightAt(x, y) + up; P.set(x, h, y); Q.setFromAxisAngle(UP, -turn); S.set(sx, sy, sx); mesh.setMatrixAt(k, M.compose(P, Q, S)); spots.push({ id, m, x, y, h, tall }); };
-    for (let h = 0; h < A.herds.length / 2; h++) { const [hx, hy, run] = moved('grz', A.herds[2 * h], A.herds[2 * h + 1], t); for (let m = 0; m < A.herdSize + (h % 3) && n < 64; m++) {
+    for (let h = 0; h < A.herds.length / 2; h++) { const [hx, hy, run] = moved('grz', A.herds[2 * h], A.herds[2 * h + 1], t); for (let m = 0; m < (h === 0 && A.solo === 'herds' ? 1 : A.herdSize + (h % 3)) && n < 64; m++) {
       const u = clock('grz', n, t), a = m * 2.4 + h, rr = (18 + 26 * ((m * 37) % 5) / 5) * BIG * 0.7, go = a + amble(u, 0.0005 + 0.0001 * (m % 4)) * 0.00004 * (1 + (m % 3)), x = hx + rr * Math.cos(go), y = hy + rr * Math.sin(go), role = roles[n % roles.length], young = role === 'calf' ? 0.62 : role === 'bull' ? 1.08 : 0.96,
         bare = role !== 'bull' || (live.season === 0 && herdKind.kind === 'elk'); // elk drop their antlers in spring
       if (over(x, y)) { put(bare ? does : herd, bare ? nd++ : nBull++, 'grz', n, x, y, run ? 3 * Math.abs(Math.sin(t * 0.012 + m)) : 0, run || go + Math.PI / 2, size * young, size * young * (1 + 0.03 * Math.sin(u * 0.003 + m)), size * young * 1.3); n++; }
     } }
-    for (let p = 0; p < A.packs.length / 2; p++) { const [px, py, run] = moved('prd', A.packs[2 * p], A.packs[2 * p + 1], t); for (let m = 0; m < 3; m++) { const a = clock('prd', nw, t) * 0.00006 + m * 0.5 + p, x = px + 90 * Math.cos(a), y = py + 90 * Math.sin(a); if (over(x, y) && nw < 16) { put(wolves, nw, 'prd', nw, x, y, 0, run || a + Math.PI / 2, size * 0.62, size * 0.62, size * 0.5); nw++; } } }
+    for (let p = 0; p < A.packs.length / 2; p++) { const [px, py, run] = moved('prd', A.packs[2 * p], A.packs[2 * p + 1], t); for (let m = 0; m < (p === 0 && A.solo === 'packs' ? 1 : 3); m++) { const a = clock('prd', nw, t) * 0.00006 + m * 0.5 + p, x = px + 90 * Math.cos(a), y = py + 90 * Math.sin(a); if (over(x, y) && nw < 16) { put(wolves, nw, 'prd', nw, x, y, 0, run || a + Math.PI / 2, size * 0.62, size * 0.62, size * 0.5); nw++; } } }
     // Gophers come up, look about and go down again. Squirrels dart and stop. Frogs hop.
     const each = (id, list, len, how) => { let k = 0; for (let i = 0; i < list.length / 2; i++) { const [x0, y0, run] = moved(id, list[2 * i], list[2 * i + 1], t), u = clock(id, i, t) * 0.001 + i * 2.7, [dx, dy, up, face] = how(u, i), x = x0 + dx, y = y0 + dy, sz = len * BIG; if (over(x, y) && k < kin[id].instanceMatrix.count) put(kin[id], k++, id, i, x, y, up * sz, run || face, sz, sz, sz * 0.8); } done(kin[id], k); };
     each('gph', A.diggers, 3.2, (u, i) => { const c = u % 9; return [0, 0, c < 5.5 ? 0.25 * Math.min(1, c * 2) - 0.02 * Math.sin(u * 9) : 0.25 - 1.2 * Math.min(1, (c - 5.5) * 2) + (c > 8.5 ? (c - 8.5) * 1.8 : 0), i + Math.floor(u / 1.8) * 1.3]; });
@@ -491,7 +518,7 @@ export function makeScene(stage, { still = false } = {}) {
     last = t; now = t;
     if (glide) { const k = Math.min(1, (performance.now() - glide.t0) / glide.ms), s = k * k * (3 - 2 * k); camera.position.lerpVectors(glide.from.pos, glide.to.pos, s); controls.target.lerpVectors(glide.from.target, glide.to.target, s); if (k >= 1) glide = null; }
     controls.update(); keepIn(); watchNear();
-    if (!still) { wind.value = t * 0.0014; U.uTime.value = t * 0.001; placeAnimals(t); if (air.visible) moveAir(t); }
+    if (!still) { wind.value = t * 0.0014; U.uTime.value = t * 0.001; placeAnimals(t); moveSmoke(t); if (air.visible) moveAir(t); }
     renderer.render(scene, camera); need = false;
   }
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); need = true; }
@@ -511,7 +538,7 @@ export function makeScene(stage, { still = false } = {}) {
   }
 
   return {
-    setTerrain, show, pick, pickTree, pickBeast, plant, near, closeBy,
+    setTerrain, show, pick, pickTree, pickBeast, plant, near, closeBy, props: setProps,
     onSettle(f) { settled = f; }, hold(b) { held = b && { ...b, t: (now || 0) - (lag[b.id + b.m] ?? 0) }; },
     // stir: { id, x, y, away }: that kind sets off for the place, or away from it.
     stir(o) { if (JSON.stringify(o) === stir?.key) return; stir = o && { ...o, key: JSON.stringify(o), t0: still ? -1e6 : now }; if (live) placeAnimals(now); need = true; },

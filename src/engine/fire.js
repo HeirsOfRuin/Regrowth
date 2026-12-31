@@ -60,10 +60,9 @@ export function spreadFire(w, flamm, wind, start) {
 }
 
 export function fireSeason(w, wind, forced) {
-  const N = w.N, c = w.cover, T = w.T;
+  const N = w.N;
   const fr = streamFor(w.seed, w.t, `fire-${w.sectionId}`);
-  const ladder = new Float64Array(N);
-  for (const p of BY_LAYER.shrub) { const cv = c[p.id]; for (let i = 0; i < N; i++) ladder[i] += cv[i] * p.ladder; }
+  const ladder = ladders(w);
   const flamm = new Float64Array(N);
   let fm = 0, dm = 0;
   for (let i = 0; i < N; i++) {
@@ -84,8 +83,20 @@ export function fireSeason(w, wind, forced) {
   }
   if (start < 0) return;
   if (flamm[start] < FREE[0]) return;
-  const burn = spreadFire(w, flamm, wind, start);
-  let n = 0;
+  const n = burnOver(w, spreadFire(w, flamm, wind, start), ladder);
+  w.fires++;
+  w.burnedTotal += n / N;
+  w.lastFire = { t: w.t, share: n / N, forced };
+}
+
+function ladders(w) {
+  const ladder = new Float64Array(w.N);
+  for (const p of BY_LAYER.shrub) { const cv = w.cover[p.id]; for (let i = 0; i < w.N; i++) ladder[i] += cv[i] * p.ladder; }
+  return ladder;
+}
+// What fire leaves of the ground it burned: burn[i] is the share of each point.
+export function burnOver(w, burn, ladder = ladders(w)) {
+  const { N, T, cover: c } = w; let n = 0;
   for (let i = 0; i < N; i++) {
     const b = burn[i];
     if (!b) continue;
@@ -110,7 +121,5 @@ export function fireSeason(w, wind, forced) {
     w.char[i] = 1 - (1 - w.char[i]) * (1 - b);
   }
   burnTrees(w, burn, (p, i, old) => 1 - burn[i] * (1 - Math.max(0.05, p.fireTol * (1 - 0.8 * clamp(ladder[i]))) * (old ? 1 : p.youngFire)));
-  w.fires++;
-  w.burnedTotal += n / N;
-  w.lastFire = { t: w.t, share: n / N, forced };
+  return n;
 }

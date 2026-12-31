@@ -318,19 +318,38 @@ function animals(w, season) {
   // Animals stand where their habitat is best, and by where they were called to. Squared:
   // a group keeps to its good places and is not strewn over the poor ones.
   const go = (f, id, n, seed) => { const to = keepsTo(w, id); return gather(w, f.map((v, i) => v * v * (to ? to[i] * to[i] : 1) * (1 - w.gone[i])), n, seed); }, some = (v, most, least = 1) => ((v ?? 0) >= 0.05 ? Math.max(least, Math.round(v * most)) : 0);
-  return {
+  const out = {
     diggers: season === 3 ? new Float32Array(0) : go(dry, 'gph', some(a.gph, 26, 3), 701), squirrels: go(old, 'sqr', some(a.sqr, 14, 2), 711), frogs: season === 3 ? [] : go(wet, 'frg', some(a.frg, 16, 3), 721), bears: season === 3 ? [] : go(berry, 'ber', some(a.ber, 3), 731),
     herds: go(forage, 'grz', a.grz >= 0.05 ? Math.max(1, Math.round(a.grz * 5)) : 0, 301), herdSize: 4,
     flocks: go(perch, 'brd', a.brd >= 0.05 ? Math.max(1, Math.round(a.brd * 4)) : 0, 401),
     bees: go(bloom, 'pol', Math.ceil(a.pol * 20 * flying), 501), beesPer: 8,
     packs: a.prd >= 0.05 ? go(forage, 'prd', Math.max(1, Math.round(a.prd * 2)), 601) : [],
   };
+  // Whoever the open story is about stands where it is happening, before the others.
+  const o = season === w.season && w.story.open, list = o && { elk: 'herds', wolf: 'packs', bear: 'bears', bird: 'flocks', frog: 'frogs' }[o.show];
+  if (list) { const { x, y } = o.c, at = list === 'frogs' ? [0, 1, 2, 3, 4].flatMap((k) => [x + 24 * Math.cos(2.5 * k), y + 24 * Math.sin(2.5 * k)]) : [x, y]; out[list] = [...at, ...out[list]]; out.solo = o.solo ? list : null; }
+  return out;
 }
 
+// While a story is open, what grows wild between it and the eye is left out of the
+// picture (the land keeps it): in a grown forest nobody could be seen. The page looks
+// from the south. The player's own trees stay.
+function clearing(w, drawn) {
+  const { x, y } = w.story.open.c, own = new Set(w.trees.map((t) => `${Math.round(t.x)},${Math.round(t.y)}`));
+  for (const f in drawn) {
+    const tree = SIZE[f]?.trunk || f === 'treeBare', b = drawn[f], keep = []; if (!tree && !/^bush|thorn|sage/.test(f)) continue;
+    for (let o = 0; o < b.length; o += 9) {
+      const dx = Math.abs(b[o] - x), dy = b[o + 2] - y, hides = tree ? Math.hypot(dx, dy) < 55 || (dy > 0 && dy < 330 && dx < 75) : Math.hypot(dx, dy) < 34;
+      if (!hides || own.has(`${Math.round(b[o])},${Math.round(b[o + 2])}`)) for (let k = 0; k < 9; k++) keep.push(b[o + k]);
+    }
+    if (keep.length < b.length) drawn[f] = Float32Array.from(keep);
+  }
+}
 export function picture(w, season, terrain, places, { fire = false } = {}) {
   const snow = snowField(w, season, terrain), [a, b, c] = groundFields(w, season, snow);
   let white = 0; for (const v of snow) white += v;
   const [drawn, mine] = plants(w, season, snow, places, terrain), beasts = animals(w, season);
+  if (season === w.season && w.story.open) clearing(w, drawn);
   // Fresh earth where the gophers are.
   const m = []; for (let k = 0; k < beasts.diggers.length / 2; k++) for (let n = 0; n < 4; n++) { const x = beasts.diggers[2 * k] + 26 * (hash(k * 5 + n, 821) - 0.5), y = beasts.diggers[2 * k + 1] + 26 * (hash(k * 5 + n, 822) - 0.5) * (n ? 1 : 0), s = 2.4 + 1.6 * hash(k * 5 + n, 823); if (x > 0 && y > 0 && x < w.sec.W && y < w.sec.H) m.push(x, heightAt(terrain, x, y) + 0.4, y, n, s, s * 0.6, 0.34, 0.27, 0.21); }
   drawn.mound = Float32Array.from(m);

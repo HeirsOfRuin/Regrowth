@@ -2310,3 +2310,40 @@ grass too, as they do of grass. 200 seeds each:
 Dust and the desert have no gophers and came out the same. Simple play still
 restores nothing on Ash (nature, recipe, gardener, compass, with the animals, before
 the fix).
+
+## Round 15 (2026-12-31): do the stories move the odds?
+
+The stories (DESIGN §9e) move nothing on the land unless answered, and the golden set
+did not change. So the question is what answering does. The Ash plans, 100 seeds each,
+saying nothing, always giving the first answer, always the second (change paired by seed):
+
+| Ash plan | Says nothing | Always the first | Always the second |
+|---|---|---|---|
+| Savanna | 60.0% ±4.9 | 42.0% ±4.9 (-18.0 ±4.3) | 44.0% ±5.0 (-16.0 ±3.7) |
+| Forest | 49.0% ±5.0 | 54.0% ±5.0 (+5.0 ±3.0) | 57.0% ±5.0 (+8.0 ±3.1) |
+| Shrubland | 45.0% ±5.0 | 63.0% ±4.8 (+18.0 ±3.8) | 62.0% ±4.9 (+17.0 ±3.8) |
+| Prairie | 15.0% ±3.6 | 17.0% ±3.8 (+2.0 ±1.4) | 15.0% ±3.6 (0) |
+
+That was far more than "small", and the same whichever answer was given. **It is the
+wolves.** They come by the first answer to the lone wolf and the second to Torn Ear's
+death, so both ways of answering let them in. One story answered at a time:
+
+| Answered | Savanna | Shrubland | Seeds |
+|---|---|---|---|
+| The wolf is answered | -13.3 ±4.4 | +15.0 ±4.6 | 60 |
+| Torn Ear is left to wolves | -11.7 ±4.1 | +18.3 ±5.0 | 60 |
+| Everything but those two, first answers | -6.7 ±4.6 | +6.7 ±4.6 | 60 |
+| Everything but those two, second answers | +1.7 ±1.7 | 0.0 | 60 |
+| The girl's seed, either kind | at most +2.5 ±2.5 | 0.0 | 40 |
+| The jay's seed, either kind | at most +2.5 ±2.5 | at most +2.5 ±2.5 | 40 |
+
+Fewer elk, more shrubs: the same thing calling wolves does, and true to the land. It is
+kept, and both answers now say which way they push. It also says the shrubland plan is
+leaving about 15 points on the ground by never calling wolves. Not chased.
+
+**The old man's pine** first went in by the stream, and rain sent to it drowned it: 16 of
+24 were dead of it, half within ten years, against 17% with no rain. The card promised
+the opposite. He now plants on dry ground: with rain all 400 stood at ten years, without
+it 88 to 90%, and most that fall later fall to fire.
+
+A game tells 14 to 18 stories.

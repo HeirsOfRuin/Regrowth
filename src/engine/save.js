@@ -11,14 +11,14 @@ import { toOrders } from './orders.js';
 import { putOff, late50 } from './weather.js';
 
 export const SAVE_KEY = 'regrowth.save';
-export const SAVE_V = 4;
+export const SAVE_V = 5;
 const FIELDS = ['soil', 'gone', 'st', 'nit', 'fungi', 'fuel', 'moist', 'snow', 'wt', 'satM', 'eroded', 'erodedSum', 'burned', 'char', 'shelter', 'wet', 'press', 'windLoss', 'lost0'];
 const BY_SPECIES = ['cover', 'seedbank', 'young', 'room'];
 const PLAIN = ['year', 'season', 't', 'held', 'reachFrom', 'over', 'fires', 'burnedTotal', 'lostShare'];
 const copy = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
 export function pack(w, painted = []) {
-  const s = { v: SAVE_V, sec: w.sectionId, seed: w.seed, dx: w.dx, late: w.lateBy, trees: copy(w.trees), sowed: [...w.sowed], notes: copy(w.notes), range: copy(w.range), fields: {}, species: {}, animals: { ...w.animals }, result: copy(w.result), lastFire: copy(w.lastFire), painted: copy(painted) };
+  const s = { v: SAVE_V, sec: w.sectionId, seed: w.seed, dx: w.dx, late: w.lateBy, trees: copy(w.trees), sowed: [...w.sowed], notes: copy(w.notes), range: copy(w.range), story: copy(w.story), fields: {}, species: {}, animals: { ...w.animals }, result: copy(w.result), lastFire: copy(w.lastFire), painted: copy(painted) };
   for (const f of FIELDS) s.fields[f] = Float64Array.from(w[f]);
   for (const g of BY_SPECIES) { s.species[g] = {}; for (const id in w[g]) s.species[g][id] = Float64Array.from(w[g][id]); }
   for (const k of PLAIN) if (w[k] !== undefined) s[k] = w[k];
@@ -35,6 +35,8 @@ export function migrate(s) {
   // 4: the notebook, each planted tree's rings, and where animals were called to; an
   // older game's begin now.
   if (s.v === 3) s = { ...s, v: 4, sowed: [], notes: [], range: {} };
+  // 5: the stories; an older game's begin now.
+  if (s.v === 4) s = { ...s, v: 5, story: { open: null, last: s.t, did: {}, set: {}, names: {}, at: {} } };
   return s;
 }
 
@@ -46,7 +48,7 @@ export function unpack(raw) {
   for (const k of PLAIN) if (s[k] !== undefined) w[k] = s[k];
   Object.assign(w.animals, s.animals); w.result = copy(s.result); if (s.lastFire) w.lastFire = copy(s.lastFire);
   if (s.reachFrom === undefined) w.reachFrom = (s.painted ?? []).length; // saved before a turn's seed had a limit to its reach
-  w.trees = copy(s.trees); w.sowed = [...s.sowed]; w.notes = copy(s.notes); w.range = copy(s.range);
+  w.trees = copy(s.trees); w.sowed = [...s.sowed]; w.notes = copy(s.notes); w.range = copy(s.range); w.story = copy(s.story);
   layerSums(w);
   return { world: w, painted: copy(s.painted ?? []) };
 }

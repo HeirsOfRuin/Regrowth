@@ -51,7 +51,10 @@ export function beast(w, id, { x, y, m = 0, season = w.season }) {
   const k = cellOf(w, x, y), who = Array.isArray(WHO[id]) ? WHO[id] : WHO[id][w.sectionId] ?? WHO[id].ash, can = habitat(w, landMean(w, forageField(w)))[id], now = w.animals[id], r = w.range[id];
   let best = null, bv = 0.01; if (id === 'grz') for (const p of SP) { const v = w.cover[p.id][k] * p.forage; if (v > bv) { bv = v; best = SPECIES[p.id].name; } }
   const full = now / Math.max(0.01, can), many = now < 0.15 ? 'A few' : now < 0.45 ? 'Some' : 'Many';
-  const name = who[m % who.length], bald = season === 0 && /bull elk|young bull/.test(name) && w.sectionId === 'ash' ? ' His antlers are off, and new ones are starting under the skin.' : '';
+  // Those the player has met in a story keep their names.
+  const S = w.story, calf = S?.set.calf === 'lives' && (S.names.calf ?? 'Torn Ear’s calf'), grownUp = calf && w.t - S.did.calf.t >= 8, part = m % who.length;
+  const known = id !== 'grz' || w.sectionId !== 'ash' ? null : m === 0 && w.story?.at.ear && !S.did.rest ? 'Torn Ear' : calf && m === (grownUp ? 4 : 3) ? calf : null;
+  const name = known ?? who[part], bald = season === 0 && /bull elk|young bull/.test(who[part]) && w.sectionId === 'ash' ? ' His antlers are off, and new ones are starting under the skin.' : '';
   return { id, x, y, name, group: animalName(w, id), text: `${DOES[id](w, k, season, best)}${bald} ${GIVES[id]}`,
     facts: [['On this land', many], ['Room for more', full > 0.85 ? 'no' : full > 0.5 ? 'a little' : 'yes']], away: id === 'grz',
     kept: r && w.t < r.until ? (r.away ? 'They are keeping away from where you drove them off.' : 'They are keeping to where you called them.') : null };

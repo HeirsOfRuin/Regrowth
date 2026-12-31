@@ -18,7 +18,7 @@ back and paint your map with nature that interacts and lives."
 
 ## Setting
 
-You are nature, after people have gone or stepped back. One large world map is
+You are nature, after people have gone or stepped back. (Since 2026-12-31 one or two walk back in, to visit.) One large world map is
 divided into **sections**, each ruined in a different real way. You restore one
 section at a time, and a restored section feeds seed and animals into the ones
 beside it. Real recoveries take decades; a section here runs about 33 years (50 until 2026-12-24), two turns a year.
@@ -186,8 +186,9 @@ It passes if:
 - **New, and the technical risk:** a field simulation and a smoothly drawn map.
   None of the nine games has drawn a continuous landscape. Phase 0 proves it
   renders and stays responsive on a phone at 390 px before anything else is built.
-- **Does not carry over:** money, rivals, written events. The content is the
-  simulation and how the land looks.
+- **Does not carry over:** money, rivals. The content is the simulation, how the
+  land looks and, since 2026-12-31, a few small stories told on it (written events
+  were ruled out until the author asked for them).
 
 ## Not Terra Nil
 
@@ -220,6 +221,7 @@ good, and a Trial that can be failed.
 | 2026-12-29 | **Closer: trees planted one at a time, growth that shows, six more plants.** The author: "Continue building it up and adding to it. I think more plants, or visible and clear plant growth, and I even think tree planting should be individual, or chosen as a seed scatter in a small group. It's too distant and removed I think". Trees are no longer painted by the stroke: each is a sapling, or a pinch of seed, set by a tap; eight fill a turn, each taking an eighth of its seed. The game opens and stays down on the land, with a button for the whole of it (DESIGN §9c; KILLGATE, round 13) |
 | 2026-12-29 | **Minute detail.** The author: "Continue building it up and adding to it. And minute detail is highly appreciated in this game". The ground close by has its stones, short growth, fallen leaves and mushrooms; plants have their own shapes; a tapped place says what a person kneeling there would see; each planted tree has its rings; a field notebook writes down the first time each small thing happens. The notebook shows only what has happened, never what has not: the game is not a checklist (DESIGN §9d) |
 | 2026-12-29 | **More animals, and more to do with them.** The author: "More animals, and maybe even more interaction with them". Gophers, squirrels, frogs and bears on Ash, each with work to do on the land. Any animal can be tapped. A kind can be called to a place, and grazers driven off one, for about two years; either is the turn's one call (DESIGN §9d; KILLGATE, round 14) |
+| 2026-12-31 | **Small stories.** The author: "Let's give the game a bit of story. Little events that pop up to add life and investment to your little world". This reverses "no written events". A story comes about every two years, out of the land as it stands, at a place that can be gone to; most ask one thing with two answers, each saying truly what it does to the land. The same few come back: an old man and his pine, an elk with a torn ear, a tree and a calf the player names. No answer is the right one, silence costs nothing, and how they end is told at the end (DESIGN §9e). |
 
 ## Still open
 

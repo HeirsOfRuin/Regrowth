@@ -23,7 +23,7 @@ const ask = (what, more = {}) => new Promise((ok, no) => { const id = ++ids; wai
 let V = null, scene = null, busy = true, open = null, brush = null, plant = null, stroke = null, pictures = {}, looking = null, aim = null, rings = [], other = null, stopNow = false, lastReport = [], canInstall = null, skip = null, as = 'tree', kind = null, close = true;
 let acts = []; // what was painted this turn, in order: undo takes the last away
 const MAX = 6;
-const paint = () => { const p = { sow: [], trees: [], rain: null, hold: false, call: null, where: null }; for (const a of acts) { if (a.sow) p.sow.push(a.sow); else if (a.tree) p.trees.push(a.tree); else if ('rain' in a) p.rain = a.rain; else if ('hold' in a) p.hold = a.hold; else if ('call' in a) { p.call = a.call; p.where = a.where ?? null; } } return p; };
+const paint = () => { const p = { sow: [], trees: [], rain: null, hold: false, call: null, where: null }; for (const a of acts) { if (a.sow) p.sow.push(a.sow); else if (a.tree) p.trees.push(a.tree); else if ('rain' in a) p.rain = a.rain; else if ('hold' in a) p.hold = a.hold; else if ('call' in a) { p.call = a.call; p.where = a.where ?? null; } else if (a.answer) p.answer = a.answer; } return p; };
 
 // ---- drawing the small things ----
 const ICON = {
@@ -31,6 +31,7 @@ const ICON = {
   rain: '<path d="M13 3.500c4 5 7 8.500 7 12.500a7 7 0 0 1-14 0c0-4 3-7.500 7-12.500z" fill="currentColor"/>',
   call: '<path d="M4 9c3-1 6 1 9 5 3-4 6-6 9-5-2 1-3 3-4 6-1 2-3 4-5 6-2-2-4-4-5-6-1-3-2-5-4-6z" fill="currentColor"/>',
   years: '<path d="M4 6l8 7-8 7zM13 6l8 7-8 7z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>',
+  tale: '<path d="M5 5h16v12H13l-5 5v-5H5z" fill="currentColor"/>',
   undo: '<path d="M9 6L4 11l5 5M5 11h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>',
   land: '<path d="M2 21l8-13 5 8 3-4 6 9z" fill="currentColor"/>', near: '<path d="M13 24v-7M13 2l7 15H6z" fill="currentColor" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"/>',
   x: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>', menu: '<path d="M5 8h14M5 13h14M5 18h14" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
@@ -70,7 +71,7 @@ function drawTop() {
   $('#top').innerHTML = `<div class="when"><h2>Year ${back ? p.year : V.year}</h2><p>${back ? `Looking back at ${SEASON[s].toLowerCase()}` : V.over ? 'The section is finished' : `${SEASON[s]}. ${esc(w.rain)}, ${esc(w.wind)}`}</p>
     <div class="year" role="group" aria-label="Seasons">${SEASON.map((n, k) => `<button data-season="${k}" aria-label="See ${n.toLowerCase()}" aria-current="${k === s}" ${pictures[k] ? '' : 'disabled'}><i class="s${k}"></i></button>`).join('')}</div>
     <div class="loss" aria-label="Ground lost"><span class="meter" style="--c:${full >= 1 ? '#a3431c' : full >= 0.5 ? '#c9781a' : '#8a8172'}"><i style="width:${100 * full}%"></i></span><small>${Math.round(100 * c.lost)}% of the ground lost${full >= 1 ? '' : `, ${Math.round(100 * c.lostMax)}% allowed`}</small></div></div>
-    <div class="corner"><button class="dial" data-act="compass" aria-label="The compass: what this land is becoming">${dial(V.compass)}</button><button class="round" data-act="menu" aria-label="Menu">${icon('menu')}</button><button class="round" data-act="${close ? 'whole' : 'closer'}" aria-label="${close ? 'See the whole land' : 'Come down to the land'}">${icon(close ? 'land' : 'near')}</button></div>`;
+    <div class="corner"><button class="dial" data-act="compass" aria-label="The compass: what this land is becoming">${dial(V.compass)}</button><button class="round" data-act="menu" aria-label="Menu">${icon('menu')}</button>${V.story && !V.over ? `<button class="round tale ${V.story.picks.length && !paint().answer ? 'waits' : ''}" data-act="story" aria-label="What is happening: ${esc(V.story.title)}">${icon('tale')}</button>` : ''}<button class="round" data-act="${close ? 'whole' : 'closer'}" aria-label="${close ? 'See the whole land' : 'Come down to the land'}">${icon(close ? 'land' : 'near')}</button></div>`;
 }
 function drawBar() {
   const p = paint(), b = $('#bar'), btn = (id, name, spent) => `<button class="${id} ${brush === id ? 'on' : ''} ${spent ? 'spent' : ''}" data-brush="${id}" aria-pressed="${brush === id}">${icon(id)}<span>${name}</span></button>`;
@@ -111,6 +112,12 @@ const SHEETS = {
   },
   other: () => [other.line, `<table><tr><th></th><th>Yours now</th><th>${other.which === 'without' ? 'Without you' : 'Ten years on'}</th></tr>${other.rows.map((r) => `<tr><th>${esc(r.name)}</th><td>${r.here}</td><td>${r.there}</td></tr>`).join('')}</table><button class="big" data-act="close">Back to your land</button>`],
   report: () => [`${lastReport.when}`, `<ul class="says">${lastReport.lines.length ? lastReport.lines.map((l, k) => `<li style="--c:${{ fire: '#c9481a', lost: '#7a4a34', soil: '#7a4a34', yours: '#3f7a3a', fail: '#a3431c', up: '#3f7a3a', down: '#a3431c' }[l.kind] ?? '#9a5b1f'}"><button data-line="${k}" ${l.x === undefined ? 'disabled style="opacity:1"' : ''}>${esc(l.text)}${l.lever ? `<small>${esc(l.lever)}</small>` : ''}</button></li>`).join('') : '<li>A quiet half-year. Nothing much changed.</li>'}</ul>${lastReport.notes?.length ? `<div class="page"><h4>In your notebook</h4>${lastReport.notes.slice(-3).map((n) => `<p>${esc(n)}</p>`).join('')}<button data-act="notes">${lastReport.notes.length > 3 ? `Read all ${lastReport.notes.length}` : 'Open the notebook'}</button></div>` : ''}`],
+  story() {
+    const s = V.story, an = paint().answer, more = lastReport.lines.length;
+    return [s.title, `<p class="tale">${esc(s.text)}</p>${s.name ? `<label class="name"><span>${esc(s.name.ask)}</span><input id="name" maxlength="18" autocomplete="off" placeholder="${esc(s.name.or)}" value="${esc(SHEETS.named ?? '')}"></label>` : ''}
+      ${s.picks.length ? `<div class="rows">${s.picks.map((p, k) => `<button class="row" data-pick="${k}" aria-pressed="${an?.pick === k}" style="--rowtint:var(--leaf)"><b>${esc(p.label)}</b><small>${esc(p.stake)}</small></button>`).join('')}</div><p class="hint after">${an ? 'So it will be, when you end the turn.' : 'Or say nothing, and it will go its own way.'}</p>` : ''}
+      <div class="pair">${more ? '<button class="big plain" data-act="report">The rest of the news</button>' : ''}${s.picks.length ? '' : '<button class="big" data-act="close">Back to the land</button>'}</div>`];
+  },
   notes: () => ['Field notebook', V.notes.length ? `<div class="page">${V.notes.map((n, k) => `<div class="entry"><h4>${n.when}</h4><p>${esc(n.text)}</p>${n.x === undefined ? '' : `<button data-note="${k}">Go there</button>`}</div>`).join('')}</div>` : '<p class="hint">Nothing written yet. The first time something happens on this land, it is written here.</p>'],
   beast() {
     const b = SHEETS.at, free = !V.trial && !V.over, called = V.animals.find((a) => a.id === b.id);
@@ -128,7 +135,7 @@ const SHEETS = {
   },
   ending() {
     const e = V.end;
-    return [e.head, `<p>${esc(e.body)}</p><ul class="says">${e.bars.map((b) => `<li style="--c:${b.ok ? '#3f7a3a' : '#a3431c'}">${esc(b.text)}<small>${b.ok ? 'Enough' : 'Not enough'}: the Trial asks for ${esc(b.asks)}</small></li>`).join('')}</ul><button class="big plain" data-act="without">See it without you</button><button class="big" data-act="new">Begin another</button>`];
+    return [e.head, `<p>${esc(e.body)}</p><ul class="says">${e.bars.map((b) => `<li style="--c:${b.ok ? '#3f7a3a' : '#a3431c'}">${esc(b.text)}<small>${b.ok ? 'Enough' : 'Not enough'}: the Trial asks for ${esc(b.asks)}</small></li>`).join('')}</ul>${e.tales.length ? `<div class="page"><h4>And those who lived here</h4>${e.tales.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''}<button class="big plain" data-act="without">See it without you</button><button class="big" data-act="new">Begin another</button>`];
   },
   menu: () => ['Menu', `<div class="rows"><button class="row" data-act="notes"><b>Field notebook</b><small>${V.notes.length ? `${V.notes.length} thing${V.notes.length > 1 ? 's' : ''} written down` : 'Nothing written yet'}</small></button><button class="row" data-act="mine"><b>Your trees</b><small>${V.mine.length ? `${V.mine.reduce((s, r) => s + r.n, 0)} standing` : 'None yet'}</small></button><button class="row" data-act="copy"><b>Copy this game as text</b><small>Paste it on another device to carry on there</small></button><button class="row" data-act="paste"><b>Open a copied game</b><small>It replaces the one you are playing</small></button>${canInstall ? '<button class="row" data-act="install"><b>Install on this phone</b><small>Plays with no signal</small></button>' : ios && self === top ? '<div class="row"><b>Install on this phone</b><small>Tap Share, then Add to Home Screen</small></div>' : ''}<button class="row" data-act="sure"><b>Start a new land</b><small>This one will be gone</small></button></div><p class="hint" style="margin-top:10px"><span id="fps"></span></p>`],
   sure: () => ['Start a new land?', `<p>Year ${V.year} of this one will be gone. Copy it from the menu first if you want it back.</p><div class="pair"><button class="big plain" data-act="menu">Keep this one</button><button class="big" data-act="new">Start new</button></div>`],
@@ -241,7 +248,7 @@ async function endTurn() {
   if (busy || V.over) return;
   if (looking !== null) back();
   busy = true; brush = null; plant = null; aim = null; rings = []; scene.take(null); scene.painting(false); sheet(null); app.classList.add('passing'); drawBar();
-  const sent = paint(); let a;
+  const sent = paint(), answered = !!sent.answer; let a;
   try { a = await ask('turn', { paint: sent }); } catch (e) { busy = false; app.classList.remove('passing'); drawBar(); say(`That turn did not run: ${e.message}. Try it again.`, 6000); return; } finally { skip = null; }
   acts = []; scene.wash([]); scene.plant([]);
   const half = a.mid.season;
@@ -251,15 +258,18 @@ async function endTurn() {
   await wait(V.year <= 2 ? 2600 : 1300);
   V = a.view; see(a.rest, { dissolve: V.year <= 2 ? 1100 : 700 }); busy = false; skip = null; app.classList.remove('passing');
   lastReport = { when: half === 1 ? 'After spring and summer' : 'After autumn and winter', lines: a.report, notes: a.notes }; window.__turn = { ms: a.ms.model + a.ms.draw, kept: a.kept };
-  landed(a);
+  landed({ ...a, answered });
 }
 // The land has settled: say what happened, or in a quiet half-year stay out of the way.
 function landed(a) {
-  drawTop(); drawBar();
+  SHEETS.named = null; scene.props(V.props); drawTop(); drawBar();
   if (V.over) { say('', 0); sheet('ending'); return; }
-  if (a.stop || lastReport.lines.some((l) => l.weight > 2) || V.year <= 2) sheet('report'); else say(lastReport.notes?.[0] ?? lastReport.lines[0]?.text ?? 'A quiet half-year.', 4000);
+  if (V.story) goStory(); else if (a.stop || a.answered || lastReport.lines.some((l) => l.weight > 2) || V.year <= 2) sheet('report'); else say(lastReport.notes?.[0] ?? lastReport.lines[0]?.text ?? 'A quiet half-year.', 4000);
   if (V.trial && paint.told !== V.seed) { paint.told = V.seed; say('The Trial has begun. Drought and fire. Your hands are off the land.', 6000); } else if (!a.kept && !endTurn.told) { endTurn.told = true; say('This browser will not keep saves. Copy the game from the menu before you leave.', 7000); }
 }
+
+// Go to where the story is, and hear it.
+function goStory() { const s = V.story; if (brush) hold(null); if (!close) { close = true; drawTop(); } aim = null; rings = s.show ? [] : [{ path: [[s.x, s.y]], small: true }]; drawWash(); scene.near(s.x, s.y, 400, 28, 0.36, true); sheet('story'); }
 
 // Let years pass: turns with no orders, a summer shown for each year, until the
 // worker says something needs the player or the player calls a stop.
@@ -289,7 +299,7 @@ async function seeOther(which) {
 // ---- starting ----
 function enter(d) { // a world the page has not drawn yet
   V = d.view; pictures = {}; acts = []; kind = null; close = true; scene.plant([]); brush = plant = aim = null; rings = []; lastReport = { when: 'Now', lines: [] };
-  scene.setTerrain(d); see(d.rest, { dissolve: 0 }); scene.wash([]); scene.take(null); scene.painting(false); drawTop(); busy = false; drawBar(); sheet(null);
+  scene.setTerrain(d); see(d.rest, { dissolve: 0 }); scene.wash([]); scene.take(null); scene.painting(false); scene.props(V.props); drawTop(); busy = false; drawBar(); sheet(null);
   if (!app.classList.contains('titled')) scene.near(...V.home);
 }
 async function begin() {
@@ -299,12 +309,13 @@ async function begin() {
 }
 const DO = {
   begin, new: begin, end: endTurn, years, ahead: () => seeOther('ahead'), without: () => seeOther('without'), skip: () => { stopNow = true; skip?.(); }, close: () => { if (other) { back(); sheet(null); } else if (brush) hold(null); else { aim = null; rings = []; drawWash(); sheet(null); } },
-  resume() { app.classList.remove('titled'); $('#title').style.display = 'none'; scene.near(...V.home); if (V.over) sheet('ending'); },
+  resume() { app.classList.remove('titled'); $('#title').style.display = 'none'; scene.near(...V.home); if (V.over) sheet('ending'); else if (V.story?.picks.length) goStory(); },
   resumesure() { DO.resume(); sheet('sure'); },
+  story: () => goStory(), report: () => sheet('report'),
   mine() { if (brush) hold(null); sheet('mine'); }, notes() { if (brush) hold(null); sheet('notes'); },
   callto() { const { id } = SHEETS.at; hold('call'); acts.push({ call: id }); painted(); },
   uncall() { acts.push({ call: null }); painted(); },
-  driveoff() { const { id, x, y } = SHEETS.at; hold('call'); acts.push({ call: id, where: { x: Math.round(x), y: Math.round(y), away: true } }); painted(); }, undo() { SHEETS.spoke = null; acts.pop(); painted(); }, compass() { if (brush) hold(null); aim = null; sheet('compass'); }, menu() { if (brush) hold(null); sheet('menu'); }, ending: () => sheet('ending'),
+  driveoff() { const { id, x, y } = SHEETS.at; hold('call'); acts.push({ call: id, where: { x: Math.round(x), y: Math.round(y), away: true } }); painted(); }, undo() { SHEETS.spoke = null; if (acts.pop()?.answer) drawTop(); painted(); }, compass() { if (brush) hold(null); aim = null; sheet('compass'); }, menu() { if (brush) hold(null); sheet('menu'); }, ending: () => sheet('ending'),
   hold() { acts.push({ hold: !paint().hold }); painted(); },
   async showme() { const t = aim.painted.trees[0]; if (t) { const l = aim.painted.trees; hold('sow'); as = l.some((o) => o.as === 'seeds') ? 'seeds' : 'tree'; rings = l.map((o) => ({ path: [[o.x, o.y]], small: true })); await choose(t.sp); drawWash(); scene.near(t.x, t.y, 1300, 48); return; }
     const s = aim.painted.sow[0], [x, y] = s.path.length > 1 ? s.path[0].map((v, i) => (v + s.path[1][i]) / 2) : s.path[0]; hold('sow'); rings = [{ path: s.path }]; await choose(s.sp); drawWash(); scene.near(x, y, 1500, 48); },
@@ -319,11 +330,15 @@ addEventListener('click', async (e) => {
   if (d.act) { if (busy && !['skip', 'begin', 'resume', 'resumesure'].includes(d.act)) return; await DO[d.act]?.(); return; }
   if (busy) return;
   if (d.brush) hold(brush === d.brush ? null : d.brush);
+  else if (d.pick) { const pick = +d.pick; SHEETS.named = $('#name')?.value ?? null; acts = acts.filter((a) => !a.answer); acts.push({ answer: { id: V.story.id, pick, name: SHEETS.named ?? '' } }); drawTop(); painted(); }
   else if (d.plant) choose(d.plant);
   else if (d.kind) { kind = d.kind; plant = null; SHEETS.spoke = null; scene.take(null); hands(); sheet('sow'); $('#sheet .plants').scrollLeft = 0; } else if (d.as) { as = d.as; SHEETS.spoke = null; sheet('sow'); } else if (d.mine) { const r = V.mine[+d.mine]; close = true; drawTop(); scene.near(r.x, r.y, 420, 22); await visit(r.best); }
   else if (d.note) { const n = V.notes[+d.note]; close = true; sheet(null); drawTop(); scene.near(n.x, n.y, 420, 26); say(n.text, 6000); }
   else if (d.call) { acts.push({ call: paint().call === d.call ? null : d.call }); painted(); } else if (d.biome) { aim = await ask('advise', { biome: d.biome }); sheet('compass'); } else if (d.line) { const l = lastReport.lines[+d.line]; if (l.x !== undefined) { close = true; drawTop(); scene.near(l.x, l.y); } } else if (d.season) { const s = +d.season; if (s === V.season) { if (looking !== null) back(); } else if (pictures[s]) { if (brush) hold(null); sheet(null); looking = s; scene.show(pictures[s], { dissolve: 500 }); drawTop(); } }
 });
+
+// A name changed after the answer goes with the answer.
+addEventListener('input', (e) => { if (e.target.id !== 'name') return; SHEETS.named = e.target.value; const a = acts.find((x) => x.answer); if (a) a.answer.name = e.target.value; });
 
 let ios = false;
 (async () => {

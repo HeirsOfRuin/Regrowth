@@ -12,6 +12,7 @@ import { sow, growPlants, spreadSeed } from './life.js';
 import { plantTrees } from './planting.js';
 import { fireSeason } from './fire.js';
 import { judge } from './judge.js';
+import { answerStory, tellStory } from './story.js';
 import { writeDown } from './notebook.js';
 import { createWorld } from './world.js';
 
@@ -58,8 +59,11 @@ export function step(w, act) {
 // A turn: one set of orders, two seasons. What the page plays.
 export function playTurn(w, act) {
   if (w.season % 2 !== 0) throw new Error('a turn starts in spring or autumn');
+  act = answerStory(w, act);
+  if (act?.answer) layerSums(w); // an answer may have burned ground
   for (let k = 0; k < 2 && !w.over; k++) step(w, act);
   writeDown(w, act);
+  tellStory(w);
   return w;
 }
 
@@ -70,7 +74,8 @@ export function digest(w) {
   for (const id of Object.keys(w.young)) parts.push(Array.from(w.young[id], (v) => v.toFixed(6)).join(','));
   for (const f of ['soil', 'gone', 'st', 'nit', 'fungi', 'fuel', 'wt']) parts.push(Array.from(w[f], (v) => v.toFixed(6)).join(','));
   parts.push(JSON.stringify(w.animals, (k, v) => (typeof v === 'number' ? +v.toFixed(6) : v)));
-  if (w.trees.length) parts.push(w.trees.map((t) => `${t.sp} ${t.x.toFixed(1)} ${t.y.toFixed(1)} ${t.g.toFixed(4)} ${t.dead ?? ''}`).join(','));
+  const own = w.trees.filter((t) => !t.by); // a tree a story planted is no part of the land's sums
+  if (own.length) parts.push(own.map((t) => `${t.sp} ${t.x.toFixed(1)} ${t.y.toFixed(1)} ${t.g.toFixed(4)} ${t.dead ?? ''}`).join(','));
   return parts.join('|');
 }
 

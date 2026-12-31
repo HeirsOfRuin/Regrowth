@@ -382,6 +382,32 @@ and maybe even more interaction with them".
   scroll, Chromium stopped drawing the land above it. The sheet is now a hair
   see-through, and the smoke test looks for it.
 
+## 9e. Small stories (built 2026-12-31)
+
+The author: "Little events that pop up to add life and investment to your little world".
+
+- **The words are `src/data/stories.js`, the running of them `src/engine/story.js`.**
+  22 beats. Four threads run through a game: the mailbox, the old man, his pine and the
+  girl he brings; Torn Ear and her calf; a tree the player names; the wolf or the bear
+  that was let stay. The rest pass through: a jay, a smouldering snag, a drying pool,
+  geese, green light.
+- **Each comes out of the land.** A beat has a test on the world (a dry year with frogs,
+  fuel under old trees, a tree of the player's taller than a person) and is told at the
+  place that passed it. The camera goes there; whoever it is about stands there.
+- **An answer uses rules that were here already:** rain drawn to a place, a kind
+  keeping to one, a pinch of seed, a low burn. Each says what it does before it is
+  chosen, can be undone until the turn ends, and travels with the turn's orders, so
+  saves and text codes play it again.
+- **Silence is free.** Unanswered, a story moves nothing on the land, so the bots
+  measure the same game (`test/story.test.js`; the golden set did not change). The old
+  man's pine shares the fate of a tree but adds no cover.
+- **Pace:** at least five seasons apart, the mailbox always in year 2, none in the
+  Trial. A story stops Years if it asks something.
+- **What came of everyone** is told under the verdict, from what is so on the land.
+- **Only Ash has stories.** Dust and the desert are not on the page yet and need their own.
+- **Saves are version 5** (the stories). An older game's begin from where it is.
+- People are drawn far larger than life, as the animals are, or they would be specks.
+
 ## 11. Questions for the author (answered 2026-12-23: every default)
 
 | # | Question | Default |

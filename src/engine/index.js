@@ -17,6 +17,7 @@ export { sownShare } from './life.js';
 export { toOrders, DAB, MAX_STROKES } from './orders.js';
 export { strokeLength, withinReach } from './reach.js';
 export { pack, unpack, toText, fromText, SAVE_KEY, SAVE_V } from './save.js';
+export { storyView, epilogue } from './story.js';
 export { written } from './notebook.js';
 export { kneel, beast } from './near.js';
 export { keepsTo } from './animals.js';

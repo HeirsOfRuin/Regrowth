@@ -57,6 +57,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   check('the save was kept', await page.evaluate(() => window.__turn.kept));
   const mine = await page.evaluate(() => window.__game.ask('tree', { n: 0 })); check('the tree is kept as itself', /aspen/.test(mine?.name ?? '') && /You planted it in spring of year 1/.test(mine.text), mine?.stage);
   await page.click('[data-act="menu"]'); await page.click('[data-act="mine"]'); await shot('6-mine'); await raw('your trees'); if (await page.locator('[data-mine]').count()) { await page.click('[data-mine]'); await page.waitForTimeout(600); await shot('6-tree'); await raw('a tree'); check('a tree can be visited', (await page.locator('#sheet h3').innerText()).startsWith('Quaking aspen')); }
+  // The first story: it comes to the player, can be answered, unsaid and answered again, and the answer is written down.
+  let met = null; for (let k = 0; k < 6 && !met; k++) { met = await page.evaluate(() => window.__game.view().story?.id ?? null); if (!met) await advanceOnce(page); }
+  check('a story comes in the first years', met === 'box' && await page.locator('#sheet .tale').isVisible()); await page.waitForTimeout(900); await shot('6-story'); await raw('a story');
+  await page.click('[data-pick="0"]'); check('it can be answered', (await page.locator('[data-pick="0"][aria-pressed="true"]').count()) === 1); await shot('6-story-said'); await page.click('[data-act="undo"]'); check('and the answer taken back', !(await page.locator('[data-pick][aria-pressed="true"]').count()) && await page.locator('.round.tale.waits').isVisible());
+  await page.click('[data-pick="0"]'); await advanceOnce(page); check('what was done is in the news', /mailbox standing in the open/.test(await page.locator('#sheet').innerText())); await shot('6-story-after'); await raw('after a story');
   let n = 1; for (; n < 5; n++) if (!(await advanceOnce(page))) break;
   check('five turns played by touch', n === 5);
   const seasons = await page.evaluate(() => Object.keys(window.__game.pictures()).length); check('all four seasons were drawn', seasons === 4, `${seasons}`);

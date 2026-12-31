@@ -42,7 +42,8 @@ export function sownReport(w, sown) {
 // of what, which are grown.
 const OF = { took: 'never rooted', thirst: 'died of thirst', drowned: 'drowned', shade: 'died in the shade of others', eaten: 'were eaten', ground: 'lost their ground', fire: 'burned' };
 const HELP = { took: 'Bright ground, when you hold the plant, is where it roots.', thirst: 'Rain painted there, or held for summer, carries young trees through.', drowned: 'Alder and willow stand in wet ground.', shade: 'Give young trees open sky.', eaten: 'Tap the herd to drive it off, or call wolves.', ground: 'Low plants first, to hold the slope.', fire: 'Grown trees stand fire better than young ones.' };
-export function treeReport(w, t0) {
+export function treeReport({ trees, ...w }, t0) {
+  w.trees = trees.filter((t) => !t.by);
   const out = [], groups = (list) => { const m = new Map(); for (const t of list) m.set(t.sp, [...(m.get(t.sp) ?? []), t]); return [...m]; }, name = (sp, n) => `${n} ${SPECIES[sp].name}`;
   for (const [sp, l] of groups(w.trees.filter((t) => t.up >= t0 && t.dead === undefined))) { const t = l[0]; out.push({ kind: 'yours', weight: 9, sp, text: l.length > 1 ? `${name(sp, l.length)} you planted are full grown.` : `The ${SPECIES[sp].name} you planted in year ${1 + Math.floor(t.t / 4)} is full grown.`, lever: 'It seeds the land round it now.', x: t.x, y: t.y }); }
   for (const [sp, l] of groups(w.trees.filter((t) => t.dead >= t0 && t.t < t0))) {
@@ -66,6 +67,7 @@ export const REST_YEARS = 5, EARLY_REST = 2, EARLY = 20;
 export function news(a, b) {
   const ca = a.compass, cb = b.compass, crossed = (x, y, bar) => x < bar && y >= bar;
   if (b.over) return 'It is over.';
+  if (b.story?.picks.length) return b.story.title;
   if (a.trial) return null; // once it has begun it is watched to the end
   if (b.trial) return 'The Trial has begun.';
   const last = b.trialWindow[0] - 1;

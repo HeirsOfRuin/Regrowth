@@ -9,6 +9,7 @@ import { indices, membership, animalBar } from './judge.js';
 import { habitat, forageField } from './animals.js';
 import { inTrial, preview, trialWindow, yearWeather } from './weather.js';
 import { PLANTABLE, aimed, within, frontPoint } from './plans.js';
+import { storyView, props, epilogue } from './story.js';
 import { written } from './notebook.js';
 import { HANDS, cellOf, grown } from './trees.js';
 import { spots, lives } from './planting.js';
@@ -39,16 +40,16 @@ function ringWords(t) {
 }
 export function tree(w, n) {
   const t = w.trees[n]; if (!t) return null;
-  const k = cellOf(w, t.x, t.y), p = SPECIES[t.sp], su = suitability(w, t.sp, k), planted = `${t.as === 'seeds' ? 'From seed you scattered' : 'You planted it'} in ${SEASONS[t.t % 4].toLowerCase()} of year ${1 + Math.floor(t.t / 4)}.`;
-  if (t.dead !== undefined) return { x: t.x, y: t.y, name: p.name, stage: 'dead', text: `${planted} ${DIED[t.why]}`, rings: t.rings ?? [], scars: t.scars ?? [], ring: ringWords(t), facts: [['Lived', years(t.dead - t.t)], ['Grew to', tall(t)]] };
+  const k = cellOf(w, t.x, t.y), p = SPECIES[t.sp], su = suitability(w, t.sp, k), name = t.called ?? (t.by ? 'the old man’s pine' : p.name), planted = `${t.by ? 'He planted it' : t.as === 'seeds' ? 'From seed you scattered' : 'You planted it'} in ${SEASONS[t.t % 4].toLowerCase()} of year ${1 + Math.floor(t.t / 4)}.`;
+  if (t.dead !== undefined) return { x: t.x, y: t.y, name, stage: 'dead', text: `${planted} ${DIED[t.why]}`, rings: t.rings ?? [], scars: t.scars ?? [], ring: ringWords(t), facts: [['Lived', years(t.dead - t.t)], ['Grew to', tall(t)]] };
   const well = su.grow > 0.6 ? 'thriving' : su.grow > 0.3 ? 'growing' : su.grow > 0.12 ? 'slow' : 'struggling';
-  return { x: t.x, y: t.y, name: p.name, stage: stageOf(t), rings: t.rings ?? [], scars: t.scars ?? [], ring: ringWords(t), text: `${planted} ${grown(t) ? 'It is full grown, and seeds the land round it.' : su.grow <= 0.12 ? `It is struggling here. It would do better with ${shortOf(w, t.sp, k)}.` : su.grow <= 0.3 ? 'It grows slowly on this ground.' : 'This ground suits it.'}`,
+  return { x: t.x, y: t.y, name, stage: `${t.called ? `${p.name}, ` : ''}${stageOf(t)}`, rings: t.rings ?? [], scars: t.scars ?? [], ring: ringWords(t), text: `${planted} ${grown(t) ? 'It is full grown, and seeds the land round it.' : su.grow <= 0.12 ? `It is struggling here. It would do better with ${shortOf(w, t.sp, k)}.` : su.grow <= 0.3 ? 'It grows slowly on this ground.' : 'This ground suits it.'}`,
     grown: Math.min(1, t.g), facts: [['Age', years(w.t - t.t)], ['Height', tall(t)], ['Doing', well], ['Grown at', `${Math.round(p.height)} m`]] };
 }
 // All of them, by kind: how many stand, and the best grown to go and see.
 function mine(w) {
   const by = new Map();
-  w.trees.forEach((t, n) => { if (t.dead !== undefined) return; const r = by.get(t.sp) ?? { sp: t.sp, name: SPECIES[t.sp].name, n: 0, grown: 0, best: n }; r.n++; if (grown(t)) r.grown++; if (t.g > w.trees[r.best].g) r.best = n; by.set(t.sp, r); });
+  w.trees.forEach((t, n) => { if (t.dead !== undefined || t.by) return; const r = by.get(t.sp) ?? { sp: t.sp, name: SPECIES[t.sp].name, n: 0, grown: 0, best: n }; r.n++; if (grown(t)) r.grown++; if (t.g > w.trees[r.best].g) r.best = n; by.set(t.sp, r); });
   return [...by.values()].map((r) => { const t = w.trees[r.best]; return { ...r, x: t.x, y: t.y, text: `${cap(num(r.n))} standing, ${r.grown ? `${num(r.grown)} full grown` : 'none full grown yet'}. The tallest is ${tall(t)}.` }; }).sort((a, b) => b.n - a.n);
 }
 // What a planting would do at a place, said as it is made; and where each comes up.
@@ -110,7 +111,7 @@ function animals(w) {
 }
 
 // Where to stand: by the player's youngest living tree, or where growth is thickest.
-function home(w) { const t = w.trees.findLast((a) => a.dead === undefined); if (t) return [t.x, t.y]; const p = frontPoint(w); return [p.x, p.y]; }
+function home(w) { const t = w.trees.findLast((a) => !a.by && a.dead === undefined); if (t) return [t.x, t.y]; const p = frontPoint(w); return [p.x, p.y]; }
 
 export function view(w) {
   const x = indices(w), trial = inTrial(w);
@@ -118,7 +119,7 @@ export function view(w) {
     section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t, fires: w.fires, seedReach: w.T.seedReach,
     half: w.season === 0 ? 'the growing half' : 'the resting half',
     weather: weather(w), trial, trialWindow: trialWindow(w), over: w.over, result: w.result, end: w.over ? verdict(w) : null,
-    compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover, mine: mine(w), notes: written(w), hands: HANDS, home: home(w),
+    compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover, mine: mine(w), notes: written(w), story: storyView(w), props: props(w), hands: HANDS, home: home(w),
   };
 }
 
@@ -166,5 +167,5 @@ function verdict(w) {
   const body = r.why === 'bedrock' ? 'Too much of the ground washed away to rock. Next time, cover the slopes before the rain reaches them.'
     : r.grade === 'restored' ? 'Drought and fire came, and it stood without you. You can leave.'
       : r.grade === 'holding' ? 'It lived through the Trial, but it is not yet whole.' : 'Drought and fire took back too much.';
-  return { grade: r.grade, head, body, bars };
+  return { grade: r.grade, head, body, bars, tales: epilogue(w) };
 }

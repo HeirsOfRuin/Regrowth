@@ -1,6 +1,6 @@
 # Regrowth: status
 
-Updated 2026-12-29.
+Updated 2026-12-31.
 
 ## Stage
 
@@ -27,14 +27,22 @@ word: "Go with recommendations, start Phase 1".
   appreciated", "More animals, and maybe even more interaction with them"; DESIGN
   §9d; KILLGATE, round 14): close-up ground, tree rings, a field notebook, four
   more animals, and herds that can be called to a place or driven off one.
+- **Small stories** (the author, 2026-12-31: "Let's give the game a bit of story";
+  DESIGN §9e; KILLGATE, round 15): about one every two years on Ash, at a place, most
+  with two answers. The old man's pine, Torn Ear, a tree the player names. Saves are
+  version 5.
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
 ## Waits on the author
 
-- A second play of Ash.
+- A second play of Ash: is a story every two years too many, too few or right?
 
 ## Open faults
+
+- **Wolves decide more than the plans know.** Letting a story's wolf stay took savanna
+  from 61.7% to 48.3% and shrubland from 48.3% to 63.3% (60 seeds, paired, ±4.5). The
+  card says so, but the shrubland plan, and so the compass, never says to call them.
 
 - **Ash prairie slipped** from 22.5% ±3.0 to 14.5% ±2.5 (200 seeds) with gophers in.
   Ash was never prairie country; not chased. Savanna is back at 61.5% ±3.4.
