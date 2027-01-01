@@ -15,6 +15,7 @@ import { judge } from './judge.js';
 import { answerStory, tellStory } from './story.js';
 import { writeDown } from './notebook.js';
 import { createWorld } from './world.js';
+import { join } from './border.js';
 
 export function step(w, act) {
   if (w.over) return w;
@@ -79,8 +80,9 @@ export function digest(w) {
   return parts.join('|');
 }
 
-export function play(sectionId, seed, policy, { dx = 100, tuning = {}, trace = null } = {}) {
+export function play(sectionId, seed, policy, { dx = 100, tuning = {}, trace = null, gifts = [] } = {}) {
   const w = createWorld(sectionId, seed, dx, tuning);
+  for (const g of gifts) join(w, g.from, g);
   let guard = 0;
   let act = null;
   while (!w.over) {

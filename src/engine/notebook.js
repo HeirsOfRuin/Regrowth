@@ -7,6 +7,8 @@ import { SPECIES, SPECIES_IDS } from '../data/species.js';
 import { FIRST } from '../data/notes.js';
 import { landMean, isLost } from './land.js';
 import { grown } from './trees.js';
+import { crosses, travels } from './border.js';
+import { cameFrom } from './crossing.js';
 
 const most = (w, f) => { let b = -Infinity, at = 0; for (let k = 0; k < w.N; k++) { const v = isLost(w, k) ? -1 : f[k]; if (v > b) { b = v; at = k; } } return { v: b, at }; };
 // What the ground says of itself on each land, and how far bound (`st`) before it is worth writing.
@@ -38,7 +40,7 @@ const WATCH = [
   ['half', (w) => { let c = 0; for (let k = 0; k < w.N; k++) c += Math.min(1, w.gS[k] + w.sS[k] + w.cS[k]) * (1 - w.gone[k]); return c / w.N > 0.5 && { text: said(w).half }; }],
   ['pol', (w, g) => g && w.animals.pol > 0.05 && { text: 'A bumblebee. It worked every flower on one stalk before it left.' }],
   ['butterfly', (w, g) => g && w.animals.pol > 0.35 && { text: 'Butterflies, in the warm part of the day, wings open flat.' }],
-  ['grz', (w) => w.animals.grz > 0.05 && { text: `${GRAZER[w.sectionId] ?? 'Elk'} tracks, two halves to each print, crossing the open ground.` }],
+  ['grz', (w) => w.animals.grz > 0.05 && { text: `${GRAZER[w.sectionId] ?? 'Elk'} tracks, two halves to each print, ${crosses(w, 'grz') ? `coming in ${cameFrom(w, crosses(w, 'grz').from)}, and none going back` : 'crossing the open ground'}.` }],
   ['calf', (w, g) => g && w.animals.grz > 0.3 && { text: `${GRAZER[w.sectionId] ?? 'Elk'} had young here this spring.` }],
   ['brd', (w) => w.animals.brd > 0.05 && { text: 'A bird sat on a branch, ate, and left a seed behind it.' }],
   ['nest', (w, g) => g && w.animals.brd > 0.25 && { k: most(w, w.sS).at, text: 'A nest, low in the shrubs, lined with hair from something larger.' }],
@@ -72,10 +74,12 @@ export function writeDown(w, act) {
     const p = SPECIES[id]; if (have.has(`f:${id}`)) { if (have.has(`w:${id}`)) continue; }
     const c = w.cover[id], old = w.young[id], m = most(w, old ? c.map((v, k) => v - old[k]) : c);
     if (g && !have.has(`f:${id}`) && FIRST[id] && !had(w, id) && m.v > (p.layer === 'ground' ? 0.12 : p.layer === 'shrub' ? 0.1 : 0.08)) put(`f:${id}`, { k: m.at, text: FIRST[id] });
-    if (!w.sowed.includes(id) && !had(w, id) && !have.has(`w:${id}`)) { const y = most(w, c); if (y.v > 0.02 && landMean(w, c) > 0.0005) put(`w:${id}`, { k: y.at, text: `${p.name[0].toUpperCase() + p.name.slice(1)} is growing here. You did not bring it. ${p.bird >= 0.4 ? 'A bird did.' : 'The wind did.'}` }); }
+    if (!w.sowed.includes(id) && !had(w, id) && !have.has(`w:${id}`)) { const y = most(w, c), next = own(w, id) ? null : w.gifts.find((g) => travels(id) && g.cover[id]); if (y.v > 0.02 && landMean(w, c) > 0.0005) put(`w:${id}`, { k: y.at, text: `${p.name[0].toUpperCase() + p.name.slice(1)} is growing here. You did not bring it. ${next ? `It came ${cameFrom(w, next.from)}.` : p.bird >= 0.4 ? 'A bird did.' : 'The wind did.'}` }); }
   }
 }
 // The survivors were here before the player: their first flowers are not news, nor their coming.
+// Seed that blows in from beyond the border whatever the neighbours are.
+const own = (w, id) => Object.values(w.sec.edges).some((e) => e[id]);
 const had = (w, id) => w.sec.start.cover[id] > 0 || w.sec.refugia?.cover?.[id] > 0;
 
 // The dates as a person would write them.

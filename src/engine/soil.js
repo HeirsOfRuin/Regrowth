@@ -5,6 +5,7 @@ import { clamp } from './num.js';
 import { spread } from './spread.js';
 import { SP, BY_LAYER } from './traits.js';
 import { isLost } from './land.js';
+import { grit } from './border.js';
 
 // Shelter: a windbreak protects 10 to 20 times its height downwind. Shrubs
 // shelter about 50 m, trees 200 m and more, in proportion to their height.
@@ -36,7 +37,7 @@ export function erode(w, { s }, q, weff) {
     const cv = c[p.id];
     for (let i = 0; i < N; i++) { bindW[i] += cv[i] * p.bind; bindA[i] += cv[i] * p.wbind; }
   }
-  const windLoss = w.windLoss;
+  const windLoss = w.windLoss, ka = T.ka * grit(w);
   for (let i = 0; i < N; i++) {
     const erod = w.sec.soil.erod * (1 - 0.6 * w.st[i] * T.structure);
     const wp = clamp(bindW[i], 0, 0.98);
@@ -49,7 +50,7 @@ export function erode(w, { s }, q, weff) {
     const dry = 1 - clamp(w.wet[i]);
     const gp = clamp(bindA[i] + 0.3 * w.fuel[i]);
     const ex = Math.max(0, weff[i] - w.sec.soil.windTh);
-    const ea = T.windErosion && s !== 3 ? T.ka * ex * ex * dry * Math.exp(-4.4 * gp) * erod : 0;
+    const ea = T.windErosion && s !== 3 ? ka * ex * ex * dry * Math.exp(-4.4 * gp) * erod : 0;
     windLoss[i] = ea;
     // Lost ground is a share of the point. Running water cuts gullies down to
     // rock and then widens them: the gully share of what it takes comes off the

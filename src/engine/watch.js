@@ -5,6 +5,7 @@ import { SPECIES } from '../data/species.js';
 import { BIOME } from '../data/tuning.js';
 import { createWorld } from './world.js';
 import { playTurn } from './turn.js';
+import { rejoin } from './border.js';
 import { putOff } from './weather.js';
 import { sownShare } from './life.js';
 import { pack, unpack } from './save.js';
@@ -88,6 +89,7 @@ export function news(a, b) {
 // `from` carries on from an earlier answer. It stops where that land gave out.
 export function without(w, from = null) {
   const g = from && from.t <= w.t ? from : putOff(createWorld(w.sectionId, w.seed, w.dx), w.lateBy);
+  if (!g.t) rejoin(g, w.gifts); else g.gifts = w.gifts; // what blows in from next door does so with or without the player
   for (const k in g.animals) if (w.animals[k] === undefined) delete g.animals[k]; // a game from before those animals
   while (g.t < w.t && !g.over) playTurn(g, null);
   return g;

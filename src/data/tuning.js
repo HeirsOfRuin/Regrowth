@@ -13,6 +13,12 @@ export const DEFAULT_TUNING = {
   waterErosion: 1, drought: 1, lineSeed: 1, callOnly: 1,
   waterTable: 1, beavers: 1, fireSeed: 1, waterlog: 1, climate: 1, sod: 1,
   pockets: 1, youngTrees: 1, basins: 1,
+  // Seed and animals from restored neighbours (border.js); 1 is a border as thick
+  // with a plant as the land behind it. 0: none.
+  // borderStrip: how far in the neighbour's grass and flowers already stand when a land
+  // is begun beside one (m).
+  // gritFree: the share of wind erosion left when the land upwind is restored.
+  neighbours: 1, borderStrip: 350, gritFree: 0.9,
   // Power sizes. handSeed is per turn; seedReach is how many metres of line it
   // stretches to (0: no limit).
   rainPullMax: 0.5, handSeed: 90000, seedReach: 4000, birdSigma: 220, smallGame: 1, handSigma: 200, holdMax: 0.3,

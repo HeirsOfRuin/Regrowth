@@ -1,22 +1,15 @@
 // Life: how well a species can live at a point, sowing, growth and death, and seed.
 // The bots, the palette and the rules all read the one suitability function; seed
 // the player lays and seed the land makes join the same seed bank.
+import { beyond } from './border.js';
 import { withinReach } from './reach.js';
 import { SPECIES, SPECIES_IDS } from '../data/species.js';
-import { clamp, ramp, mean } from './num.js';
+import { clamp, mean } from './num.js';
 import { spread } from './spread.js';
 import { SP, BY_LAYER, SPI } from './traits.js';
-import { isLost, landMean, layerSums, logged, sat } from './land.js';
+import { climateFit, isLost, landMean, layerSums, logged, sat } from './land.js';
 import { keepsTo } from './animals.js';
 import { HANDS, treesOf, fates, noteFate, ageTrees } from './trees.js';
-
-// How well a section's climate suits a species (round 5): full inside its warmth
-// range, fading to nothing 0.1 beyond either end.
-export function climateFit(w, p) {
-  if (!w.T.climate) return 1;
-  const x = w.sec.warmth, [lo, hi] = p.warm;
-  return ramp(x, lo - 0.1, lo) * (1 - ramp(x, hi, hi + 0.1));
-}
 
 // Wetness as a species' roots feel it. Deep roots reach water the surface lacks;
 // some reach the water table itself.
@@ -235,8 +228,8 @@ export function spreadSeed(w, { s, wind }) {
     if (!p.fec[s]) continue;
     let edge = null, anyEdge = false;
     if (T.edgeSeed) {
-      edge = {};
-      for (const side of Object.keys(w.sec.edges)) { const v = (w.sec.edges[side][p.id] || 0) * p.fec[s] * 0.7; edge[side] = v; if (v) anyEdge = true; }
+      edge = beyond(w, p.id);
+      for (const side in edge) { edge[side] = edge[side] * p.fec[s] * 0.7; if (edge[side]) anyEdge = true; }
     }
     const polF = T.pollination ? (1 - p.polDep) + p.polDep * a.pol : 1;
     const made = new Float64Array(N);

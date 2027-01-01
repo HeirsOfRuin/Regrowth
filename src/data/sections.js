@@ -51,6 +51,7 @@ export const SECTIONS = {
     // 25 to 35%; 16 mm: 0 to 5%).
     refugia: { n: 2, yMin: 700, rMin: 120, rMax: 250, cover: { lupine: 0.3, vetch: 0.15, fireweed: 0.2, willow: 0.1 }, st: 0.2, nit: 0.15 },
     // Living land beyond the section's edges, as seed sources.
+    next: { dust: 'E', desert: 'S' }, // the lands over the border, by side (border.js)
     edges: { S: { dfir: 0.5, alder: 0.3, lodgepole: 0.3, fireweed: 0.3, wildrye: 0.3, ceanothus: 0.2, lupine: 0.05, vetch: 0.05, willow: 0.1 } },
   },
   dust: {
@@ -88,6 +89,7 @@ export const SECTIONS = {
       cover: { bufgrass: 0.025, grama: 0.015, clover: 0.01 },
       animals: { pol: 0.1, brd: 0.05, grz: 0, prd: 0, bvr: 0, gph: 0.03, frg: 0 } },
     refugia: { n: 5, yMin: 200, rMin: 200, rMax: 400, cover: { bufgrass: 0.2, grama: 0.15, clover: 0.05 }, st: 0.25, nit: 0.25 },
+    next: { ash: 'W', desert: 'S' }, // the lands over the border, by side (border.js)
     edges: { W: { bufgrass: 0.25, grama: 0.15, bluestem: 0.1, clover: 0.1, chokecherry: 0.1 } },
   },
   // Round 5, the author's desert ("Turning a desert into a prairie"): a closed
@@ -127,6 +129,7 @@ export const SECTIONS = {
       cover: { creosote: 0.07, mesquite: 0.06, bgrama: 0.015, grama: 0.01 },
       animals: { pol: 0.1, brd: 0.05, grz: 0.05, prd: 0, bvr: 0 } },
     refugia: { n: 4, yMin: 200, rMin: 150, rMax: 300, cover: { bgrama: 0.25, grama: 0.1 }, st: 0.2, nit: 0.25 },
+    next: { ash: 'N', dust: 'N' }, // the lands over the border, by side (border.js)
     edges: { N: { creosote: 0.2, mesquite: 0.15, bgrama: 0.05 }, W: { cottonwood: 0.1, willow: 0.1, sedge: 0.05 } },
   },
 };

@@ -97,6 +97,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const code = await page.evaluate(async () => { const g = window.__game; await g.ask('begin', { seed: 3 }); let y = 1; const last = g.view().trialWindow[0]; while (y < last) { const a = await g.ask('advise', { biome: 'forest' }); y = (await g.ask('turn', { paint: a.painted })).view.year; } return g.ask('text'); });
   await page.reload(); await page.waitForSelector('[data-act="resume"]', { timeout: 60000 }); await page.click('[data-act="resume"]'); let ends = 0; while (ends < 14 && !(await page.evaluate(() => window.__game.view().over))) { await advanceOnce(page); ends++; if (await page.evaluate(() => window.__game.view().trial) && ends < 5) await shot('13-trial'); }
   check('the Trial plays out to an ending', await page.evaluate(() => window.__game.view().over), `${ends} turns`); await page.waitForTimeout(300); check('nothing lies over the ending', !(await page.locator('#note.on').count())); await shot('14-end'); await raw('end'); check('the code is text', code.startsWith('REGR1.'), `${code.length} characters`); flush('the end');
+  // Restored, it feeds the lands beside it: a new one from its first day, and one left waiting from the day it is gone back to.
+  const won = await page.evaluate(() => window.__game.view().result.grade === 'restored'); check('that ending is a restored land, or the next steps prove nothing', won);
+  if (won) {
+    check('the ending says where its seed goes', /reach Dust/.test(await page.locator('#sheet').innerText())); await page.click('#sheet [data-act="lands"]'); await page.click('.kinds [data-land="dust"]'); await page.waitForTimeout(200); await shot('15-map'); await raw('the map, one land restored');
+    check('the map says what blows into Dust, and shows it', /Ash, to the west/.test(await page.locator('#sheet').innerText()) && (await page.locator('.map .seed').count()) === 14);
+    await page.click('[data-act="goon"]'); await rest(page); await page.waitForTimeout(500); const gifts = () => page.evaluate(() => window.__game.view().gifts.length); check('Dust, left waiting, gets it when gone back to, and says so', (await gifts()) === 1 && /Since you were here/.test(await page.locator('#sheet').innerText())); await shot('15-since');
+    await page.click('[data-act="close"]'); await page.click('[data-act="menu"]'); await page.click('[data-act="lands"]'); await page.click('.kinds [data-land="desert"]'); await page.click('[data-act="new"]'); await rest(page); await page.waitForTimeout(900); check('and a land begun new has it from the first day', (await gifts()) === 1 && /Ash, to the north/.test(await page.locator('#sheet').innerText())); await shot('15-desert'); await raw('a land with a neighbour'); flush('neighbours');
+  }
   await browser.close(); await close();
   console.log(`\n${ck.failures ? `${ck.failures} FAILURE(S)` : 'smoke clean'}. Screenshots in ${SHOTS}: look at them.`); process.exit(ck.failures ? 1 : 0);
 }

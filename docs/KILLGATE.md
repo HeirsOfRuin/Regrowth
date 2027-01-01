@@ -2399,3 +2399,44 @@ come into fewer games. In shrubland, answering the lone wolf still helps a great
 **What people plant.** The teacher's oak stood at ten years in 93 of 100 games left alone
 and in 100 of 100 with rain. The digger's cottonwood died in 40 of 40 left alone, and stood
 in 40 of 40 when his ditch was filled and he carried water to it.
+
+## Round 17: what a restored neighbour is worth (2026-12-31)
+
+The author, on restored lands feeding their neighbours: "Sure, do that".
+
+**The first version was a penalty.** It sent seed and animals only, each plant as thick
+beyond the border as it stood on the restored land. Beside a restored Ash, Dust prairie
+lost 10.0 to 18.0 points and Dust shrubland up to 20.0 ±5.7 (50 seeds, paired). One plant
+at a time (40 seeds), it was aspen: 19 wins to 14; fireweed, pine and the animals cost
+nothing. Aspen now stays home.
+
+**Without it the gift was worth nothing** to Dust or the desert, and 25% or 50% more
+seed to sow was worth nothing either (+2.5 to +5.0, noise, 40 seeds). Two things did help:
+
+| Change (Dust prairie, 30 seeds) | Paired change | Ground lost |
+|---|---|---|
+| Alone | | 0.088 |
+| A strip of fireweed inside the west border | -13.3 ±6.3 | 0.089 |
+| Animals, and 20% less wind erosion | +16.7 ±8.4 | 0.018 |
+| Beside the Desert, a strip of its grass 250 m deep | +6.7 ±4.6 | 0.061 |
+| The same, 500 m deep | +20.0 ±7.4 | 0.047 |
+
+Kept: a strip of 350 m, native plants only, and 10% less wind erosion downwind.
+
+**As built**, 60 seeds, each beside a land its own plan restored (`node sim/neighbours.mjs`,
+1,620 runs; paired against the same seeds alone):
+
+| Land and plan | Alone | Beside | Paired change | Both neighbours |
+|---|---|---|---|---|
+| Ash savanna | 61.7% ±6.3 | Dust / Desert | +3.3 ±3.3 / 0.0 ±2.4 | +3.3 ±3.3 |
+| Ash forest | 51.7% ±6.5 | Dust / Desert | +8.3 ±4.9 / -3.3 ±3.3 | +8.3 ±4.9 |
+| Ash shrubland | 48.3% ±6.5 | Dust / Desert | +18.3 ±5.0 / +11.7 ±4.8 | +18.3 ±5.0 |
+| Dust prairie | 51.7% ±6.5 | Ash savanna / Ash forest / Desert | +10.0 ±5.2 / +13.3 ±5.0 / +11.7 ±4.2 | +20.0 ±5.7 (71.7%) |
+| Dust shrubland | 38.3% ±6.3 | Ash savanna / Ash forest / Desert | +5.0 ±4.4 / +5.0 ±4.4 / +5.0 ±5.0 | +8.3 ±4.9 |
+| Desert prairie | 38.3% ±6.3 | Ash savanna / Ash forest / Dust | 0.0 / 0.0 / +6.7 ±3.2 | +6.7 ±3.2 |
+
+- No neighbour does harm beyond noise. Dust gains most, and a player who goes Ash, Dust,
+  Desert gains at each step.
+- **Ash gives the desert nothing that wins:** its plants cannot live there.
+- Not tried: neighbours restored as shrubland, and a neighbour that joins halfway, which
+  gives no strip and so less. Alone, every land is as it was (the golden set is unchanged).

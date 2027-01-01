@@ -45,3 +45,11 @@ export function layerSums(w) {
   for (const p of BY_LAYER.shrub) { const c = cover[p.id]; for (let i = 0; i < N; i++) sS[i] += c[i]; }
   for (const p of BY_LAYER.canopy) { const c = cover[p.id]; for (let i = 0; i < N; i++) cS[i] += c[i]; }
 }
+
+// How well a section's climate suits a species (round 5): full inside its warmth
+// range, fading to nothing 0.1 beyond either end.
+export function climateFit(w, p) {
+  if (!w.T.climate) return 1;
+  const x = w.sec.warmth, [lo, hi] = p.warm;
+  return ramp(x, lo - 0.1, lo) * (1 - ramp(x, hi, hi + 0.1));
+}

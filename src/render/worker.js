@@ -6,7 +6,8 @@ import { createWorld, playTurn, toOrders, view, advise, report, mark, place, tak
 import { buildTerrain, buildPlaces, noiseTile, picture, buffersOf, ghost as sapling, closeUp } from './draw.js';
 import { readSave, writeSave, dropSave, waiting, MAP_KEY } from './store.js';
 import { SECTIONS } from '../data/sections.js';
-import { BIOME_NAME, trialWindow } from '../engine/index.js';
+import { BIOME_NAME, trialWindow, sends, join, neighbours, comesOver } from '../engine/index.js';
+import { GIVES } from '../data/gives.js';
 
 let w = null, painted = [], terrain = null, places = null;
 let ghost = null;  // this land if no one had come, kept up in idle moments
@@ -41,28 +42,34 @@ async function take(world, orders) { w = world; painted = orders; const [d, t] =
 const RANK = ['failed', 'holding', 'restored'];
 async function remember() {
   const m = (await readSave(MAP_KEY)) ?? { v: 1, lands: {} }, r = w.result, was = m.lands[w.sectionId];
-  if (!was || RANK.indexOf(r.grade) > RANK.indexOf(was.grade)) { m.lands[w.sectionId] = { grade: r.grade, lead: r.lead }; await writeSave(m, MAP_KEY); }
+  // Restored again, it is what it last became, and that is what its neighbours get.
+  if (!was || r.grade === 'restored' || RANK.indexOf(r.grade) > RANK.indexOf(was.grade)) { m.lands[w.sectionId] = { grade: r.grade, lead: r.lead, ...(r.grade === 'restored' ? { gives: sends(w) } : {}) }; await writeSave(m, MAP_KEY); }
 }
+
+// What the restored lands beside `sec` send it.
+const gifts = (m, sec) => neighbours(sec).filter((id) => m.lands[id]?.grade === 'restored').map((from) => ({ from, ...(m.lands[from].gives ?? GIVES[from][m.lands[from].lead]) })).filter((g) => g.cover);
+// They begin to reach world `x` from the season it is in; the ones that are new, in words.
+async function welcome(x) { const m = (await readSave(MAP_KEY)) ?? { lands: {} }; return gifts(m, x.sectionId).filter((g) => join(x, g.from, g)).map((g) => comesOver(x.sectionId, g)); }
 
 const ASK = {
   async lands() {
     const m = (await readSave(MAP_KEY)) ?? { lands: {} }, out = [];
     for (const [id, s] of Object.entries(SECTIONS)) {
       const here = w && w.sectionId === id && painted.length && !w.over, s0 = here ? null : await readSave(waiting(id)), best = m.lands[id];
-      out.push({ id, reach: s.reach.map((b) => BIOME_NAME[b].toLowerCase()), years: trialWindow({ sec: s, lateBy: 0 })[0] - 1, year: here ? w.year : s0?.year ?? null, here: !!here, best: best ? { ...best, name: BIOME_NAME[best.lead] } : null });
+      out.push({ id, reach: s.reach.map((b) => BIOME_NAME[b].toLowerCase()), years: trialWindow({ sec: s, lateBy: 0 })[0] - 1, year: here ? w.year : s0?.year ?? null, here: !!here, gifts: gifts(m, id).map((g) => ({ from: g.from, text: comesOver(id, { ...g, t: here || s0 ? 1 : 0 }) })), best: best ? { ...best, name: BIOME_NAME[best.lead] } : null });
     }
     return [out];
   },
   // Back to a game left waiting on another land.
-  async visit({ sec }) { const g = unpack(await readSave(waiting(sec))); await leave(sec); return take(g.world, g.painted); },
+  async visit({ sec }) { const g = unpack(await readSave(waiting(sec))); const came = await welcome(g.world); await leave(sec); const [d, t] = await take(g.world, g.painted); return [{ ...d, came }, t]; },
   async open() { // the saved game if there is one, else a new land to look at behind the title
-    let saved = false, note = null;
-    try { const s = await readSave(); if (s) { ({ world: w, painted } = unpack(s)); saved = true; } } catch (e) { note = `The saved game could not be opened: ${e.message}`; }
+    let saved = false, note = null, came = [];
+    try { const s = await readSave(); if (s) { ({ world: w, painted } = unpack(s)); saved = true; came = await welcome(w); } } catch (e) { note = `The saved game could not be opened: ${e.message}`; }
     if (!w) { w = createWorld('ash', 1); painted = []; }
     const [d, t] = whole();
-    return [{ ...d, saved, note }, t];
+    return [{ ...d, saved, note, came }, t];
   },
-  async begin({ sec = 'ash', seed }) { await leave(sec); return take(createWorld(sec, seed), []); },
+  async begin({ sec = 'ash', seed }) { await leave(sec); const x = createWorld(sec, seed); await welcome(x); return take(x, []); },
   async code({ text }) { const g = fromText(text); await leave(g.world.sectionId); return take(g.world, g.painted); },
   async turn({ paint, resting = false }) {
     if (!resting) span = null; else if (!span) { marks = marks.slice(-3); span = { v0: view(w), from: marks.length }; }

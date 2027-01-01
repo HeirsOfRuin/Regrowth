@@ -1,6 +1,8 @@
 // The lands a player can choose, as the page tells them. They are sections of one
 // large map (docs/SPEC.md), drawn here with borders that fit: three so far. Words and
 // shapes only; the lands themselves are sections.js, and no rule reads this.
+// Where two lands meet on the map, and the way from the first to the second.
+export const MEET = [['ash', 'dust', 137, 66, 1, 0], ['ash', 'desert', 76, 117, 0, 1], ['dust', 'desert', 264, 147, -0.2, 1]];
 export const LANDS = {
   ash: {
     name: 'Ash', line: 'A mountain blew, and buried its own forests. Rain takes a little more of it each year.', start: 'A good place to begin.',

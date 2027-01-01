@@ -1,10 +1,12 @@
 // Everything a screen shows, from the world, in one place. The page computes no
 // rule: every number and every word of advice it shows comes from here.
+import { comesOver, goesOut } from './crossing.js';
 import { SPECIES } from '../data/species.js';
 import { BIOME, SEASONS } from '../data/tuning.js';
 import { clamp } from './num.js';
 import { landMean, isLost } from './land.js';
-import { climateFit, suitability } from './life.js';
+import { climateFit } from './land.js';
+import { suitability } from './life.js';
 import { indices, membership, animalBar } from './judge.js';
 import { habitat, forageField } from './animals.js';
 import { inTrial, preview, trialWindow, yearWeather } from './weather.js';
@@ -121,7 +123,7 @@ export function view(w) {
     section: w.sectionId, name: w.sec.name, W: w.sec.W, H: w.sec.H, seed: w.seed, year: w.year, season: w.season, seasonName: SEASONS[w.season], t: w.t, fires: w.fires, seedReach: w.T.seedReach,
     half: w.season === 0 ? 'the growing half' : 'the resting half',
     weather: weather(w), trial, trialWindow: trialWindow(w), over: w.over, result: w.result, end: w.over ? verdict(w) : null,
-    compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover, mine: mine(w), notes: written(w), story: storyView(w), props: props(w), hands: HANDS, home: home(w),
+    compass: compassView(w, x), palette: trial || w.over ? [] : palette(w), animals: animals(w), cover: x.cover, mine: mine(w), notes: written(w), story: storyView(w), gifts: w.gifts.map((g) => comesOver(w.sectionId, g)), props: props(w), hands: HANDS, home: home(w),
   };
 }
 
@@ -169,5 +171,5 @@ function verdict(w) {
   const body = r.why === 'bedrock' ? 'Too much of the ground washed away to rock. Next time, cover the slopes before the rain reaches them.'
     : r.grade === 'restored' ? 'Drought and fire came, and it stood without you. You can leave.'
       : r.grade === 'holding' ? 'It lived through the Trial, but it is not yet whole.' : 'Drought and fire took back too much.';
-  return { grade: r.grade, head, body, bars, tales: epilogue(w) };
+  return { grade: r.grade, head, body, bars, out: r.grade === 'restored' ? goesOut(w.sectionId) : null, tales: epilogue(w) };
 }

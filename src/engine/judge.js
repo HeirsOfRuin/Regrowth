@@ -5,7 +5,7 @@ import { BIOME, BIOMES, WETLAND } from '../data/tuning.js';
 import { clamp, ramp, mean } from './num.js';
 import { SP, BY_LAYER } from './traits.js';
 import { isLost, landMean, lostShare } from './land.js';
-import { climateFit } from './life.js';
+import { climateFit } from './land.js';
 
 // Each biome's share of point k, read off the axes (sections.js, BIOME), and its
 // wetland share (round 6: a pocket, not a biome). Biomes are shares of the dry

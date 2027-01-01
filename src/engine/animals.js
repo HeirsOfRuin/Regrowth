@@ -3,6 +3,7 @@
 import { clamp } from './num.js';
 import { SP } from './traits.js';
 import { landMean, wetlandCover } from './land.js';
+import { crosses } from './border.js';
 
 const SMALL = new Set(['gph', 'sqr', 'frg', 'ber']);
 
@@ -67,8 +68,9 @@ export function stepAnimals(w, act, forage) {
     if (K[k] > 0.01) {
       x += r[k] * x * (1 - x / K[k]);
       // Predators, long-distance seed birds and beavers come only when called.
-      const onlyCalled = w.T.callOnly && (k === 'prd' || k === 'brd' || k === 'bvr' || k === 'ber');
-      if (K[k] > 0.05 && (!onlyCalled || called)) x += 0.01 * (called ? 4 : 1) * K[k];
+      // From a restored neighbour the birds and herds come of themselves, as if called.
+      const over = crosses(w, k), onlyCalled = !over && w.T.callOnly && (k === 'prd' || k === 'brd' || k === 'bvr' || k === 'ber');
+      if (K[k] > 0.05 && (!onlyCalled || called)) x += 0.01 * (called || over ? 4 : 1) * K[k];
     } else x *= 0.5;
     if (k === 'grz') x -= 0.25 * a.prd * x;
     a[k] = clamp(x);

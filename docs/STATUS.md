@@ -29,22 +29,25 @@ word: "Go with recommendations, start Phase 1".
   more animals, and herds that can be called to a place or driven off one.
 - **Small stories** (the author, 2026-12-31: "Let's give the game a bit of story";
   DESIGN §9e; KILLGATE, round 15), 3 to 5 years apart, about eight a game. Saves are
-  version 5.
+  version 6.
 - **Beyond Ash** (the author, 2026-12-31: "Continue expanding beyond ash"; DESIGN §9f;
   KILLGATE, round 16): Dust and the Desert are playable, chosen on a map, each with its
-  own people, animals and words. A game waits on each land. This is most of Phase 3.
+  own people, animals and words. A game waits on each land.
+- **Restored lands feed their neighbours** (the author, 2026-12-31: "Sure, do that"; DESIGN
+  §9g; KILLGATE, round 17): worth 5 to 20 points where it helps, Dust most.
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
 ## Waits on the author
 
 - A first play of Dust: does it feel like a different game from Ash?
-- **Next, recommended:** a restored land feeds its neighbours seed and animals (SPEC),
-  so the map has a reason to be played in order. It moves every land's odds and needs
-  measuring. The other half of Phase 3, the Trial played out on screen, is not begun.
+- **Next, recommended:** the Trial played out on screen, the last of Phase 3. Today the
+  drought and the fire are mostly numbers and a before and after.
 
 ## Open faults
 
+- **A restored Ash gives the Desert nothing that wins** (0.0 points, 60 seeds): its plants
+  cannot live there. Dust does (+6.7 ±3.2).
 - **Wolves decide more than the plans know.** Always letting them stay took shrubland from
   48.0% to 70.0% (50 seeds, +22.0 ±5.9 paired). The card says so, but the shrubland plan,
   and so the compass, never says to call them.

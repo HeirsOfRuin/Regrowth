@@ -16,6 +16,7 @@ runs a second on four cores at 100 m, so 200 seeds of one plan take 2 minutes.
 | `npm run gate:fine` | The same at 50 m, 100 seeds (`fine-*.json`; about four times as long a run) |
 | `node sim/report.mjs [prefix]` | Prints the tables again from the saved runs |
 | `npm run resolution` | Whether halving the grid spacing moves any result beyond noise (reads both) |
+| `node sim/neighbours.mjs [runs] [cells] '<tuning>' [givers]` | What a restored neighbour is worth: restores each giver by its plan, then plays each cell alone, beside one and between two |
 | `node sim/options.mjs [runs] [cells] '<options>' [dx]` | Settings side by side on the same seeds: rule numbers (`tuning`), a section's damage (`land`), or spacing (`dx`) |
 | `npm run checklist` | Not a checklist: each winning aim with each species it sowed taken away (reads `base-*`) |
 | `npm run inert` | Whether every rule, power and species changes how some run ends (1,392 runs, about 15 minutes) |

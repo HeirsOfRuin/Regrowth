@@ -423,9 +423,7 @@ The author: "Continue expanding beyond ash."
 - **A game waits on each land.** Going to another keeps the one in hand
   (`regrowth.save.<land>`, the same payload as `regrowth.save`); coming back opens it as
   it was left. The best each land has come to is kept under `regrowth.map` (`v` 1).
-- **Not built: neighbours do not feed each other yet.** The SPEC says a restored land
-  sends seed and animals over its border. That changes the odds of every land and needs
-  its own measuring.
+- **Restored lands feed their neighbours:** §9g.
 - **Dust's stories** (`stories-dust.js`, 14 beats): a school bell out of a drift, the
   teacher who comes for it and calls the roll; Burr, a bison cow, and her orange calf; a
   dust storm, cranes, a burrowing owl.
@@ -439,6 +437,27 @@ The author: "Continue expanding beyond ash."
   its plants, and dry streambeds in the desert except in the summer storms. No squirrels
   or bears outside Ash; gophers and frogs live on Dust.
 - **History and nature here are from memory, unchecked.**
+
+## 9g. Restored lands feed their neighbours (built 2026-12-31)
+
+The rule is `src/engine/border.js`, its words `src/engine/crossing.js`.
+
+- **What a land sends is what grew on it.** At a restored ending the map keeps the share
+  each plant holds and which of bees, birds and herds live there (`sends`, in
+  `regrowth.map`). Restored again as something else, it sends that instead.
+- **A neighbour gets four things:**
+  - Seed over the shared border, by the same rule as the seed that always blew in.
+  - A strip 350 m deep of the neighbour's grass and flowers, if the land is begun
+    afterwards, and only plants native to it.
+  - 10% less wind erosion, if the wind comes from the restored land (Ash to Dust only).
+  - Bees, birds and herds that arrive as if called. Wolves, bears and beavers do not.
+- **Aspen stays where it is.** It spreads by its roots (from memory, unchecked).
+- **A game already under way** is joined from the turn it is next opened, and says so. Each
+  neighbour is kept with the season it joined, so saves, text codes and "Without you"
+  play the same. Saves are version 6 (`gifts`).
+- **With no neighbour restored nothing changes:** the golden set did not move.
+- **On screen:** specks of seed cross the border on the map, in the colour of the land they
+  come from; the map, the first report, the notebook and the ending say what crosses.
 
 ## 11. Questions for the author (answered 2026-12-23: every default)
 
