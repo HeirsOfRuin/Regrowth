@@ -87,9 +87,9 @@ function drawTop() {
 }
 function drawBar() {
   const p = paint(), b = $('#bar'), btn = (id, name, spent) => `<button class="${id} ${brush === id ? 'on' : ''} ${spent ? 'spent' : ''}" data-brush="${id}" aria-pressed="${brush === id}">${icon(id)}<span>${name}</span></button>`;
-  if (busy && !V?.over) { b.innerHTML = `<button class="watch" data-act="skip">${resting ? 'Stop here' : 'Watching the season turn'}</button>`; return; }
+  if (busy && (carding || !V?.over)) { b.innerHTML = `<button class="watch" data-act="skip">${resting ? 'Stop here' : carding ? esc(carding) : 'Watching the season turn'}</button>`; return; }
   if (V.over) { b.innerHTML = '<button class="watch" data-act="ending">How it ended</button>'; return; }
-  if (V.trial) { b.innerHTML = '<button class="watch end" data-act="years">Watch the Trial</button>'; return; }
+  if (V.trial) { b.innerHTML = '<button class="watch end" data-act="trial">Watch the Trial</button>'; return; }
   b.innerHTML = btn('sow', 'Plant', p.sow.length + p.trees.length) + btn('rain', 'Rain', p.rain || p.hold) + btn('call', 'Call', p.call) + (acts.length ? `<button class="undo" data-act="undo">${icon('undo')}<span>Undo</span></button>` : `<button class="undo years" data-act="years" aria-label="Let years pass">${icon('years')}<span>Years</span></button>`) + '<button class="end" data-act="end">End turn</button>';
 }
 
@@ -145,6 +145,7 @@ const SHEETS = {
     return [p.lost > 0.98 ? 'Bare rock' : p.plants[0] ? p.plants.slice(0, 2).map((x) => x.name).join(' and ').replace(/^./, (c) => c.toUpperCase()) : 'Bare ground', `<p class="near">${p.near.map(esc).join(' ')}</p><p class="hint">${p.plants.length ? p.plants.slice(0, 6).map((x) => `${esc(x.name)} ${pc(x.share)}${x.young > 0.5 * x.share ? ' (young)' : ''}`).join(', ') : 'Nothing grows here yet.'}</p>
       <div class="facts">${[['Soil', `${Math.round(p.soil)} cm`], ['Cut to rock', pc(p.lost)], ['Nitrogen', word(p.nit, [[0.08, 'almost none'], [0.2, 'poor'], [0.4, 'fair'], [9, 'rich']])], ['Water', word(p.wet, [[0.2, 'parched'], [0.5, 'dry'], [1, 'moist'], [99, 'wet']])], ['Soil life', word(p.fungi, [[0.05, 'none'], [0.3, 'waking'], [0.6, 'good'], [9, 'thriving']])], ['Slope', word(p.slope, [[0.05, 'flat'], [0.2, 'gentle'], [0.4, 'steep'], [9, 'very steep']])], ['Dry fuel', word(p.fuel, [[0.1, 'little'], [0.3, 'some'], [9, 'a lot']])], ['Ground water', word(p.sat, [[0.25, 'deep'], [0.55, 'near'], [9, 'at the surface']])]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`];
   },
+  card() { const c = SHEETS.card_; return [c.title, `<p class="tale">${esc(c.text)}</p>${c.small ? `<p class="hint">${esc(c.small)}</p>` : ''}`]; },
   ending() {
     const e = V.end;
     return [e.head, `<p>${esc(e.body)}</p><ul class="says">${e.bars.map((b) => `<li style="--c:${b.ok ? '#3f7a3a' : '#a3431c'}">${esc(b.text)}<small>${b.ok ? 'Enough' : 'Not enough'}: the Trial asks for ${esc(b.asks)}</small></li>`).join('')}</ul>${e.out ? `<p class="over">${esc(e.out)}</p>` : ''}${e.tales.length ? `<div class="page"><h4>And those who lived here</h4>${e.tales.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''}<button class="big plain" data-act="without">See it without you</button><button class="big" data-act="lands">The map</button>`];
@@ -257,6 +258,9 @@ async function lookClose(at) {
 const wait = (ms) => new Promise((ok) => { const t = setTimeout(ok, still ? Math.min(ms, 60) : ms); skip = () => { clearTimeout(t); ok(); }; });
 function see(p, o) { pictures[p.season] = p; looking = null; scene.show(p, o); }
 function back() { looking = null; if (other?.close) { close = true; scene.near(...scene.middle()); } other = null; scene.show(pictures[V.season], { dissolve: 500 }); drawTop(); }
+// The season a turn shows on its way past. The land is already in the one after, so a
+// winter belongs to the year before the view's.
+const passing = (v, p) => ({ ...v, season: p.season, seasonName: SEASON[p.season], year: v.year - (p.season === 3 ? 1 : 0) });
 async function endTurn() {
   if (busy || V.over) return;
   if (looking !== null) back();
@@ -266,7 +270,7 @@ async function endTurn() {
   acts = []; scene.wash([]); scene.plant([]);
   const half = a.mid.season;
   // The season that passes: summer, or winter. Then the one beginning.
-  V = { ...a.view, season: half, seasonName: SEASON[half] }; pictures[half] = a.mid; looking = null; scene.show(a.mid, { dissolve: V.year <= 2 ? 1100 : 600 }); drawTop();
+  V = passing(a.view, a.mid); pictures[half] = a.mid; looking = null; scene.show(a.mid, { dissolve: V.year <= 2 ? 1100 : 600 }); drawTop();
   $('.when p').textContent = a.mid.fire ? 'Summer. Fire on the land' : SEASON[half];
   await wait(V.year <= 2 ? 2600 : 1300);
   V = a.view; see(a.rest, { dissolve: V.year <= 2 ? 1100 : 700 }); busy = false; skip = null; app.classList.remove('passing');
@@ -295,7 +299,7 @@ async function years() {
   try {
     while (!end) {
       const t = performance.now(); a = await ask('turn', { paint: null, resting: true }); window.__turn = { ms: a.ms.model + a.ms.draw, kept: a.kept };
-      if (a.mid) { V = { ...a.view, season: a.mid.season }; pictures[a.mid.season] = a.mid; scene.show(a.mid, { dissolve: 500 }); drawTop(); if (!stopNow) await wait(Math.max(0, 750 - (performance.now() - t))); skip = null; }
+      if (a.mid) { V = passing(a.view, a.mid); pictures[a.mid.season] = a.mid; scene.show(a.mid, { dissolve: 500 }); drawTop(); if (!stopNow) await wait(Math.max(0, 750 - (performance.now() - t))); skip = null; }
       V = a.view;
       if (a.stop || V.over) end = a; else if (stopNow) end = { ...a, ...(await ask('halt')), stop: null };
     }
@@ -303,6 +307,33 @@ async function years() {
   busy = resting = false; app.classList.remove('passing');
   const n = V.year - y0; lastReport = { when: end.stop ?? (n ? `${n} year${n > 1 ? 's' : ''} later` : 'Later the same year'), lines: end.report, notes: end.notes };
   see(end.rest, { dissolve: 700 }); landed({ ...end, stop: end.stop ?? 'you' });
+}
+// The Trial, watched: each card waits for the player, the fire runs as the model ran it.
+// Every turn is saved as it is played, so a player who leaves comes back to the next one.
+let carding = '';
+const tap = (label) => new Promise((ok) => { carding = label; skip = ok; drawBar(); }).then(() => { carding = ''; skip = null; drawBar(); }); // or the old button would stand there doing nothing
+const card = (c) => { SHEETS.card_ = c; sheet('card'); };
+async function trial() {
+  if (busy || V.over) return;
+  busy = true; brush = null; plant = null; aim = null; rings = []; scene.take(null); scene.painting(false); scene.wash([]); scene.plant([]); scene.props([]); sheet(null); if (looking !== null) back(); app.classList.add('passing'); drawBar();
+  say('', 0);
+  try {
+    while (!V.over) {
+      const was = V, t0 = performance.now(), a = await ask('trial'), pace = (p, v = a.view) => { V = { ...passing(v, p), story: null }; pictures[p.season] = p; looking = null; drawTop(); $('.when p').textContent = SEASON[p.season]; }; window.__turn = { ms: performance.now() - t0, kept: a.kept };
+      for (const c of a.cards) {
+        if (c.id === 'drought') { close = false; scene.whole(); scene.show(a.dry, { dissolve: 900 }); scene.run(a.run, a.wind); pace(a.dry, was); $('.when p').textContent = 'Summer. No rain'; card(c); scene.mood('drought'); scene.dryOut(4200); await tap('Go on'); }
+        else if (c.id === 'fire' || c.id === 'nofire') {
+          close = true; scene.near(c.at.x, c.at.y, 950, 30, 0.3); card(c); scene.mood(c.id === 'fire' ? 'fire' : 'storm'); $('.when p').textContent = c.id === 'fire' ? 'Summer. Fire on the land' : 'Summer. A strike'; scene.strike(c.at); await wait(1800);
+          if (c.id === 'fire') { carding = 'Skip'; drawBar(); const ms = 5000 + 9000 * Math.min(1, c.share * 1.6), t = setTimeout(() => { close = false; scene.whole(3500); }, c.share < 0.04 ? 1e9 : still ? 400 : ms * 0.28); await Promise.race([scene.burn(ms), new Promise((ok) => { skip = ok; })]); clearTimeout(t); scene.burnt(); card({ ...c, title: 'The fire is out', text: c.then, small: null }); }
+          await tap('Go on');
+        } else if (c.id === 'after') { scene.show(a.mid, { dissolve: 1600 }); scene.run(null); scene.mood(null); close = !!c.at; pace(a.mid); card(c); if (c.at) scene.near(c.at.x, c.at.y, 420, 26, 0.3); else scene.whole(); await tap('Go on'); }
+        else { scene.props([]); scene.show(a.mid, { dissolve: 1200 }); close = !!c.at; pace(a.mid); card(c); if (c.at) scene.near(c.at.x, c.at.y, 700, 24, 0.25); else scene.whole(); await tap('Go on'); }
+      }
+      V = a.view; pictures[a.rest.season] = a.rest;
+    }
+    see(pictures[V.season], { dissolve: 900 }); close = false; scene.whole();
+  } catch (e) { say(`The Trial stopped: ${e.message}.`, 6000); } finally { carding = ''; busy = false; skip = null; scene.run(null); scene.mood(null); app.classList.remove('passing'); scene.props(V.props); drawTop(); drawBar(); }
+  if (V.over) sheet('ending');
 }
 async function seeOther(which) {
   say('Working it out…', 20000);
@@ -326,7 +357,7 @@ async function begin() {
 function fromOver(came) { if (came?.length) lastReport = { when: 'Since you were here', lines: came.map((text) => ({ kind: 'came', text })) }; }
 const DO = {
   lands, new: begin,
-  async goon() { const l = SHEETS.lands_.find((x) => x.id === SHEETS.land); if (!l.here) { busy = true; try { const d = await ask('visit', { sec: l.id }); enter(d); fromOver(d.came); } catch (e) { busy = false; say(`That land could not be opened: ${e.message}.`, 5000); return; } } DO.resume(); }, end: endTurn, years, ahead: () => seeOther('ahead'), without: () => seeOther('without'), skip: () => { stopNow = true; skip?.(); }, close: () => { if (other) { back(); sheet(null); } else if (brush) hold(null); else { aim = null; rings = []; drawWash(); sheet(null); } },
+  async goon() { const l = SHEETS.lands_.find((x) => x.id === SHEETS.land); if (!l.here) { busy = true; try { const d = await ask('visit', { sec: l.id }); enter(d); fromOver(d.came); } catch (e) { busy = false; say(`That land could not be opened: ${e.message}.`, 5000); return; } } DO.resume(); }, end: endTurn, years, trial, ahead: () => seeOther('ahead'), without: () => seeOther('without'), skip: () => { stopNow = true; skip?.(); }, close: () => { if (other) { back(); sheet(null); } else if (brush) hold(null); else { aim = null; rings = []; drawWash(); sheet(null); } },
   resume() { untitle(); sheet(null); scene.near(...V.home); if (V.over) sheet('ending'); else if (lastReport.when === 'Since you were here') sheet('report'); else if (V.story?.picks.length) goStory(); },
   story: () => goStory(), report: () => sheet('report'),
   mine() { if (brush) hold(null); sheet('mine'); }, notes() { if (brush) hold(null); sheet('notes'); },

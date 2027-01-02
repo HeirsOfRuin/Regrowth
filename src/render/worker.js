@@ -7,12 +7,14 @@ import { buildTerrain, buildPlaces, noiseTile, picture, buffersOf, ghost as sapl
 import { readSave, writeSave, dropSave, waiting, MAP_KEY } from './store.js';
 import { SECTIONS } from '../data/sections.js';
 import { BIOME_NAME, trialWindow, sends, join, neighbours, comesOver } from '../engine/index.js';
+import { compass, eve, runField, trialCards } from '../engine/index.js';
 import { GIVES } from '../data/gives.js';
 
 let w = null, painted = [], terrain = null, places = null;
 let ghost = null;  // this land if no one had come, kept up in idle moments
 let sown = [];     // sowings under a year old, to say whether they took
 let marks = [];    // the land as it stood before each of the last turns
+let burnt = null;  // the land as the Trial's fire left it, and what led it before
 let span = null;   // years let pass: { v0, from } where they began
 
 // The land without the player is played a turn at a time between questions, so it
@@ -27,7 +29,7 @@ function said(from) {
 const took = [], unread = [];
 let noted = 0;
 
-function look() { ghost = null; sown = []; marks = []; span = null; took.length = 0; unread.length = 0; noted = w.notes.length; keepUp(); terrain = buildTerrain(w); places = buildPlaces(w, terrain); }
+function look() { ghost = null; sown = []; marks = []; span = null; burnt = null; took.length = 0; unread.length = 0; noted = w.notes.length; keepUp(); terrain = buildTerrain(w); places = buildPlaces(w, terrain); }
 function whole() { // everything a page needs to draw a world it has not seen
   look();
   const rest = picture(w, w.season, terrain, places);
@@ -90,6 +92,17 @@ const ASK = {
     const kept = await writeSave(pack(w, painted)); if (w.over && w.result) await remember(); keepUp();
     unread.push(...fresh); const notes = full ? unread.splice(0) : [];
     return [{ view: v, report: lines, notes, stop, mid, rest, kept, ms: { model: t1 - t0, draw: performance.now() - t1 } }, [...(mid ? buffersOf(mid) : []), ...(rest ? buffersOf(rest) : [])]];
+  },
+  // A turn of the Trial, played to be watched: the cards it brings, the land on the eve
+  // of its fire and how the fire ran (docs/DESIGN.md, §9h).
+  async trial() {
+    span = null; const lead = burnt?.lead ?? view(w).compass.lead ?? SECTIONS[w.sectionId].reach[0], last = { ...mark(w), held: burnt?.held ?? compass(w)[lead] }, before = w.year === w.trialYear && w.season === 0 ? eve(w) : null, s0 = w.season;
+    playTurn(w, null); painted.push(null); marks = [];
+    const cards = trialCards(w, { before, last, burnt }, lead); if (before) burnt = { ...mark(w), lead, held: last.held };
+    const dry = before && picture(before, 1, terrain, places), run = before && runField(w, before), wind = before && w.fireRun ? [w.fireRun.ux, w.fireRun.uy] : [1, 0];
+    const mid = cards.length ? picture(w, s0 + 1, terrain, places) : null, rest = picture(w, w.season, terrain, places);
+    noted = w.notes.length; const kept = await writeSave(pack(w, painted)); if (w.over && w.result) await remember(); keepUp();
+    return [{ view: view(w), cards, dry, run, wind, mid, rest, kept }, [...(dry ? [...buffersOf(dry), run.run.buffer, run.loss.buffer] : []), ...(mid ? buffersOf(mid) : []), ...buffersOf(rest)]];
   },
   // The player called the years to a stop.
   halt() { const rest = picture(w, w.season, terrain, places), lines = said(span?.from ?? marks.length - 1); span = null; return [{ rest, report: lines, notes: unread.splice(0) }, buffersOf(rest)]; },

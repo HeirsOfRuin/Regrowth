@@ -1,6 +1,6 @@
 # Regrowth: status
 
-Updated 2026-12-31.
+Updated 2027-01-02.
 
 ## Stage
 
@@ -35,14 +35,19 @@ word: "Go with recommendations, start Phase 1".
   own people, animals and words. A game waits on each land.
 - **Restored lands feed their neighbours** (the author, 2026-12-31: "Sure, do that"; DESIGN
   §9g; KILLGATE, round 17): worth 5 to 20 points where it helps, Dust most.
+- **The Trial plays out on screen** (the author, 2027-01-02: "Yes"; DESIGN §9h): drought,
+  fire, what stood, two summers. That is the last of Phase 3 to build.
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
 ## Waits on the author
 
 - A first play of Dust: does it feel like a different game from Ash?
-- **Next, recommended:** the Trial played out on screen, the last of Phase 3. Today the
-  drought and the fire are mostly numbers and a before and after.
+- **Should a closed forest be able to burn hard in the Trial?** Of 60 Ash forests, 47 met no
+  fire and none lost 5%; of 60 desert prairies, 56 met none (DESIGN §9h). Ash shrubland
+  burns 59% in the middle run. Recommended: yes for forest, measured first. It changes the odds.
+- **Otherwise next:** Phase 3 is built; its exit is the author wanting to play on. Then
+  Phase 4: the tutorial on Ash, sound, release.
 
 ## Open faults
 
@@ -53,12 +58,9 @@ word: "Go with recommendations, start Phase 1".
   and so the compass, never says to call them.
 - **Ash prairie slipped** from 22.5% ±3.0 to 14.5% ±2.5 (200 seeds) with gophers in.
   Ash was never prairie country; not chased. Savanna is back at 61.5% ±3.4.
-- **Text codes copied on 2026-12-29 before the gopher fix** play back slightly
-  differently now. Saves are unaffected.
 - **How smoothly a phone draws all this is unmeasured:** up to 0.9 million
-  triangles in a spring forest, 14 to 27% more than the version before in spring.
-- **Aspen planted among elk nearly all die** (3% stand after five years, 192 saplings;
-  19% with the herd driven off). May be too hard.
+  triangles in a spring forest, and the Trial's fire adds flames and smoke.
+- **Aspen planted among elk nearly all die** (3% stand after five years). May be too hard.
 - **Where to sow is worth little on Ash:** sweeping the map 4 km a turn does about as
   well as the plan's spot (45.0-55.0% against 50.0-58.3%, 60 seeds, ±6.4).
 - **No simple play restores Dust or Ash** (the gardener 0.5% ±0.5 on Dust, 200 seeds).

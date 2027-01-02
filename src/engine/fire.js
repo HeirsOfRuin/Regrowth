@@ -16,7 +16,8 @@ for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) if (Math.abs(d
 // time it takes to reach a point is the shortest path over sixteen directions.
 // Until 2026-12-23 it flooded from point to point over eight neighbours and
 // burnt all it could reach, and a large burn's edge was a diamond.
-export function spreadFire(w, flamm, wind, start) {
+// `run`, if given, is filled with how far the fire had run when it reached each point.
+export function spreadFire(w, flamm, wind, start, run = null) {
   const { N, nx, ny, dx, T } = w, reach = T.fireReach;
   const e = 0.8 * clamp(wind.speed / 10); // how drawn out the ellipse is
   const free = Float64Array.from(flamm, (v) => ramp(v, ...FREE));
@@ -53,6 +54,7 @@ export function spreadFire(w, flamm, wind, start) {
       if (tt < at[kk] && tt < 1.2 * reach + dx) { at[kk] = tt; push([tt, kk]); }
     }
   }
+  if (run) for (let k = 0; k < N; k++) run[k] = at[k];
   // Where the run ends inside a point's ground, part of it burns.
   const out = new Float64Array(N);
   for (let k = 0; k < N; k++) if (at[k] < Infinity) out[k] = clamp((reach - at[k]) * free[k] / dx + 0.5);
@@ -83,7 +85,9 @@ export function fireSeason(w, wind, forced) {
   }
   if (start < 0) return;
   if (flamm[start] < FREE[0]) return;
-  const n = burnOver(w, spreadFire(w, flamm, wind, start), ladder);
+  // The Trial's fire is watched as it runs (trial.js); nothing in the rules reads this.
+  const run = forced ? new Float64Array(N) : null, burn = spreadFire(w, flamm, wind, start, run), n = burnOver(w, burn, ladder);
+  if (run) w.fireRun = { t: w.t, start, run, burn, ux: wind.ux, uy: wind.uy };
   w.fires++;
   w.burnedTotal += n / N;
   w.lastFire = { t: w.t, share: n / N, forced };

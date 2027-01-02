@@ -15,6 +15,7 @@ export { membership, compass, diversity, diversityBar, indices, judge } from './
 export { step, playTurn, digest, play } from './turn.js';
 export { PLANTABLE, frontPoint, barePoint, riskPoint, bestAt, ofLayer, gaps, fills, aimPoint, aimed, opening, within } from './plans.js';
 export { HANDS, PINCH, cellOf, grown } from './trees.js';
+export { eve, runField, trialCards } from './trial.js';
 export { settles, asTrees, spots } from './planting.js';
 export { sownShare } from './life.js';
 export { toOrders, DAB, MAX_STROKES } from './orders.js';

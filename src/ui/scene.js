@@ -157,7 +157,7 @@ function birdShape() {
 // ---- the ground's shader ----
 const GROUND_HEAD = `
 uniform sampler2D fA, fB, fC, uNoise, uWash, uTake, uStream;
-uniform vec2 uGrid, uSize, uFine; uniform float uFire, uTime, uTakeOn, uWinter, uDry;
+uniform sampler2D uRun; uniform float uFront, uParch; uniform vec2 uGrid, uSize, uFine; uniform float uFire, uTime, uTakeOn, uWinter, uDry;
 // Smooth reading between the model's points: a cubic curve through four taps.
 vec4 smoothRead(sampler2D t, vec2 uv) {
   vec2 p = uv * uGrid - 0.5, f = fract(p); p -= f;
@@ -178,17 +178,21 @@ vec3 c = A.xyz; c.x *= 1.0 + grain;
 float cover = clamp(A.w, 0.0, 1.0);
 float shown = cover < 0.004 ? 0.0 : mix(smoothstep(0.65 - cover, 1.35 - cover, drift), min(1.0, cover * 1.6), 0.45);
 c = mix(c, vec3(B.x * (1.0 + grain * 1.4 - 0.05 * (1.0 - clump)), B.yz), shown);
+// The Trial, watched: what is dry goes to straw, and the fire's front crosses the land when the model says it did.
+bool watched = uFront > -1.0 || uParch > 0.0; vec4 R = watched ? smoothRead(uRun, vMapUv) : vec4(0.0); float age = uFront - R.x + (n3.g - 0.5) * 0.035 + (n2.g - 0.5) * 0.05, caught = smoothstep(0.2, 0.5, R.y);
+c = mix(c, vec3(0.76 + grain, 0.012, 0.085), uParch * R.z * (0.25 + 0.6 * shown));
 // Ground cut to rock: pale broken faces with dark cracks, a hard edge, so a loss that never comes back is never mistaken for a shadow.
 float cut = clamp(K.z, 0.0, 1.0), rock = cut < 0.01 ? 0.0 : smoothstep(0.92 - cut, 1.02 - cut, mix(clump, drift, 0.35));
 c = mix(c, mix(vec3(0.42, 0.012, 0.022), vec3(0.70, 0.004, 0.014), smoothstep(0.30, 0.50, n3.g * 0.65 + n2.r * 0.35)) * vec3(1.0 + grain * 2.0, 1.0, 1.0), rock);
 float run = texture2D(uStream, (vMapUv * (uFine - 1.0) + 0.5 + (n2.rg - 0.5) * 0.9) / uFine).r;
 c = mix(c, mix(WATER, vec3(0.83, 0.012, 0.052), uDry), smoothstep(0.16, 0.42, run) * (0.92 - 0.4 * uWinter * (1.0 - uDry)));
-float black = clamp(K.x, 0.0, 1.0); c = mix(c, CHAR, 0.8 * smoothstep(0.75 - black, 1.15 - black, clump) * step(0.01, black));
+float black = clamp(max(K.x, caught * smoothstep(0.0, 0.05, age)), 0.0, 1.0); c = mix(c, CHAR, 0.8 * smoothstep(0.75 - black, 1.15 - black, clump) * step(0.01, black));
 float white = clamp(K.y, 0.0, 1.0); white = white < 0.01 ? 0.0 : smoothstep(0.85 - white, 1.15 - white, mix(clump, drift, 0.4));
 c = mix(c, vec3(0.955 + grain * 0.35, -0.004, -0.013), white);
 diffuseColor.rgb = labToRgb(c);
 // Where the chosen plant would take: the land that suits it stays bright and warm, the rest dims.
 if (uTakeOn > 0.0) { float t = smoothstep(0.03, 0.75, smoothRead(uTake, vMapUv).r); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.42, diffuseColor.rgb * 1.15 + vec3(0.20, 0.17, 0.02), t), uTakeOn); }
+if (watched) { float hot = caught * smoothstep(-0.015, 0.01, age) * (1.0 - smoothstep(0.02, 0.13, age)), fl = 0.5 + 0.5 * sin(uTime * 6.0 + n2.r * 30.0 + n1.g * 12.0); totalEmissiveRadiance += hot * vec3(2.2, 0.62, 0.07) * (0.35 + 0.9 * smoothstep(0.35, 0.9, n3.b * 0.6 + 0.4 * fl)); }
 vec4 wash = texture2D(uWash, vMapUv); diffuseColor.rgb = mix(diffuseColor.rgb, wash.rgb, wash.a);
 if (uFire > 0.0) { float e = smoothstep(0.25, 0.5, black) * (1.0 - 0.35 * smoothstep(0.7, 1.0, black)); float fl = 0.5 + 0.5 * sin(uTime * 5.0 + n2.r * 30.0 + n1.g * 12.0); totalEmissiveRadiance += uFire * e * vec3(1.6, 0.42, 0.05) * smoothstep(0.45, 0.95, n2.g * 0.6 + n3.b * 0.4 + 0.18 * fl); }`;
 
@@ -201,31 +205,37 @@ export function makeScene(stage, { still = false } = {}) {
   const camera = new THREE.PerspectiveCamera(36, 1, 10, 30000);
   scene.add(hemi, sun, sun.target, camera);
   let T = null, ground = null, land = null, controls = null, need = true, live = null, herdKind = null, U = null, now = 0;
-  const wind = { value: 0 }, snowCap = { value: 0 };
+  const wind = { value: 0 }, snowCap = { value: 0 }, trialU = { uRun: { value: null }, uLoss: { value: null }, uFront: { value: -9 }, uParch: { value: 0 }, uSpan: { value: new THREE.Vector2(1, 1) } };
 
   // Plants sway a little, and in winter carry snow on what faces up.
-  function plantStuff(o = {}, { sway = 0, cap = false, blade = false } = {}) {
+  function plantStuff(o = {}, { sway = 0, cap = false, blade = false, burns = null } = {}) { // burns: which of the three losses it takes, r ground, g shrub, b tree
     const m = new THREE.MeshLambertMaterial({ flatShading: true, ...o });
     m.onBeforeCompile = (s) => {
-      s.uniforms.uWind = wind; s.uniforms.uCap = snowCap;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind; varying float vUpward;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\n float wide = length(instanceMatrix[0].xyz), tall = length(instanceMatrix[1].xyz); vUpward = normalize(vec3(normal.x / wide, normal.y / tall, normal.z / wide)).y;\n transformed.x += ${sway.toFixed(3)} * position.y * sin(uWind + instanceMatrix[3].x * 0.013 + instanceMatrix[3].z * 0.009);`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCap; varying float vUpward;')
-        .replace('#include <color_fragment>', `#include <color_fragment>\n${cap ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.93, 0.97), uCap * smoothstep(0.2, 0.72, vUpward));' : ''}`);
+      s.uniforms.uWind = wind; s.uniforms.uCap = snowCap; if (burns) Object.assign(s.uniforms, trialU);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind; varying float vUpward;' + (burns ? '\nuniform sampler2D uRun, uLoss; uniform float uFront, uParch; uniform vec2 uSpan; varying vec3 vRun;' : ''))
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\n float wide = length(instanceMatrix[0].xyz), tall = length(instanceMatrix[1].xyz); vUpward = normalize(vec3(normal.x / wide, normal.y / tall, normal.z / wide)).y;\n transformed.x += ${sway.toFixed(3)} * position.y * sin(uWind + instanceMatrix[3].x * 0.013 + instanceMatrix[3].z * 0.009);${burns ? `
+ vRun = vec3(0.0);
+ if (uFront > -1.0 || uParch > 0.0) {
+  vec2 foot = instanceMatrix[3].xz; vec4 r = texture2D(uRun, foot / uSpan); float h = fract(sin(dot(floor(foot), vec2(12.9898, 78.233))) * 43758.5453), age = uFront - r.x + (h - 0.5) * 0.05, hit = step(h, texture2D(uLoss, foot / uSpan).${burns} - 0.02);
+  vRun = vec3(uParch * r.z * ${burns === 'b' ? '0.4' : '0.85'}, hit * smoothstep(0.0, 0.04, age), ${burns === 'b' ? 'hit' : 'step(h, r.y)'} * smoothstep(-0.01, 0.01, age) * (1.0 - smoothstep(0.02, 0.1, age)));
+  transformed *= 1.0 - ${burns === 'b' ? '0.0' : burns === 'g' ? '0.45' : '0.7'} * vRun.y;
+ }` : ''}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCap; varying float vUpward;' + (burns ? ' varying vec3 vRun;' : ''))
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${burns ? 'diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.50, 0.36, 0.13), vRun.x), vec3(0.018, 0.015, 0.013), vRun.y); totalEmissiveRadiance += vRun.z * vec3(1.5, 0.42, 0.05);' : ''}${cap ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.93, 0.97), uCap * smoothstep(0.2, 0.72, vUpward));' : ''}`);
       // A blade is lit as the ground is from both sides: its back face would take the light from below and go black.
       if (blade) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };
-    m.customProgramCacheKey = () => `plant${sway}${cap}${blade}`;
+    m.customProgramCacheKey = () => `plant${sway}${cap}${blade}${burns}`;
     return m;
   }
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
   const forms = {};
-  for (const f of FORMS) { const low = LOW.includes(f); forms[f] = inst(shape(f), plantStuff({ side: low ? THREE.DoubleSide : THREE.FrontSide, vertexColors: low, flatShading: !low }, { sway: low ? 0.12 : FLAT.includes(f) ? 0 : 0.03, cap: !low && f !== 'print', blade: low }), CAP(f)); }
+  for (const f of FORMS) { const low = LOW.includes(f); forms[f] = inst(shape(f), plantStuff({ side: low ? THREE.DoubleSide : THREE.FrontSide, vertexColors: low, flatShading: !low }, { sway: low ? 0.12 : FLAT.includes(f) ? 0 : 0.03, cap: !low && f !== 'print', blade: low, burns: TREE_FORMS.includes(f) || f === 'treeBare' ? 'b' : ['print', 'mound', 'log'].includes(f) ? null : /^bush|thorn|sage/.test(f) ? 'g' : 'r' }), CAP(f)); }
   // Trees tapped in this turn, standing before it is played.
   const ghosts = Object.fromEntries([...TREE_FORMS, 'sprout'].map((f) => [f, inst(forms[f].geometry, forms[f].material, 48)])), ghostTrunks = inst(new THREE.CylinderGeometry(0.07, 0.11, 1, 5, 1).translate(0, 0.5, 0), forms.pine.material, 48);
-  const trunks = inst(new THREE.CylinderGeometry(0.07, 0.11, 1, 5, 1).translate(0, 0.5, 0), plantStuff({}, { sway: 0.03 }), 12000);
-  const flowers = inst(new THREE.IcosahedronGeometry(1, 0), plantStuff({ emissive: '#333333' }, { sway: 0 }), 24000);
-  const spikes = inst(new THREE.ConeGeometry(1, 1, 5, 1, true).translate(0, 0.5, 0), plantStuff({ emissive: '#2a2a2a' }, { sway: 0 }), 24000);
+  const trunks = inst(new THREE.CylinderGeometry(0.07, 0.11, 1, 5, 1).translate(0, 0.5, 0), plantStuff({}, { sway: 0.03, burns: 'b' }), 12000);
+  const flowers = inst(new THREE.IcosahedronGeometry(1, 0), plantStuff({ emissive: '#333333' }, { sway: 0, burns: 'r' }), 24000);
+  const spikes = inst(new THREE.ConeGeometry(1, 1, 5, 1, true).translate(0, 0.5, 0), plantStuff({ emissive: '#2a2a2a' }, { sway: 0, burns: 'r' }), 24000);
   // The small stuff round where the player is looking (draw.js closeUp).
   const leafGeo = new THREE.CircleGeometry(1, 5).rotateX(-Math.PI / 2).translate(0, 0.35, 0), nearBy = {
     blade: inst(blades(5), forms.tuft.material, 4000), stone: inst(new THREE.IcosahedronGeometry(1, 0).scale(1, 0.7, 0.85).translate(0, 0.25, 0), forms.mound.material, 3000), leaf: inst(leafGeo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 4000),
@@ -281,7 +291,7 @@ export function makeScene(stage, { still = false } = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const nt = new THREE.DataTexture(noise.data, noise.n, noise.n); nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter; nt.generateMipmaps = true; nt.needsUpdate = true;
     const blank = field(1, 1, [0, 0, 0, 0]);
-    U = { uDry: { value: 0 }, fA: { value: blank }, fB: { value: blank }, fC: { value: blank }, uNoise: { value: nt }, uStream: { value: null }, uFine: { value: new THREE.Vector2(gx, gy) }, uWash: { value: washTex }, uTake: { value: blank }, uGrid: { value: new THREE.Vector2(1, 1) }, uSize: { value: new THREE.Vector2(W, H) }, uFire: { value: 0 }, uTime: { value: 0 }, uTakeOn: { value: 0 }, uWinter: { value: 0 } };
+    trialU.uRun.value = trialU.uLoss.value = blank; trialU.uFront.value = -9; trialU.uParch.value = 0; trialU.uSpan.value.set(W, H); U = { ...trialU, uDry: { value: 0 }, fA: { value: blank }, fB: { value: blank }, fC: { value: blank }, uNoise: { value: nt }, uStream: { value: null }, uFine: { value: new THREE.Vector2(gx, gy) }, uWash: { value: washTex }, uTake: { value: blank }, uGrid: { value: new THREE.Vector2(1, 1) }, uSize: { value: new THREE.Vector2(W, H) }, uFire: { value: 0 }, uTime: { value: 0 }, uTakeOn: { value: 0 }, uWinter: { value: 0 } };
     const sm = new Float32Array(4 * n); for (let k = 0; k < n; k++) sm[4 * k] = T.stream[k]; U.uStream.value = field(gx, gy, sm);
     const mat = new THREE.MeshLambertMaterial({ map: blank });
     mat.onBeforeCompile = (s) => {
@@ -346,7 +356,7 @@ export function makeScene(stage, { still = false } = {}) {
   }
   let glide = null;
   // Ease the camera: to a place, or toward overhead while a brush is held.
-  function ease(to) { const from = { target: controls.target.clone(), pos: camera.position.clone() }; if (still) { camera.position.copy(to.pos); controls.target.copy(to.target); controls.update(); need = true; return; } glide = { from, to, t0: performance.now(), ms: 700 }; }
+  function ease(to, ms = 700) { const from = { target: controls.target.clone(), pos: camera.position.clone() }; if (still) { camera.position.copy(to.pos); controls.target.copy(to.target); controls.update(); need = true; return; } glide = { from, to, t0: performance.now(), ms }; }
   function lookAt(x, y, dist = 1500) {
     const target = new THREE.Vector3(x, heightAt(x, y), y), off = camera.position.clone().sub(controls.target).setLength(Math.min(dist, camera.position.distanceTo(controls.target)));
     // Set the place a little above the middle, clear of the open sheet.
@@ -354,7 +364,7 @@ export function makeScene(stage, { still = false } = {}) {
     ease({ target, pos: target.clone().add(off) });
   }
   // The whole land, from where the camera stands now.
-  function whole() { const a = { target: controls.target.clone(), pos: camera.position.clone() }; frameLand(); const to = { target: controls.target.clone(), pos: camera.position.clone() }; camera.position.copy(a.pos); controls.target.copy(a.target); ease(to); }
+  function whole(ms) { const a = { target: controls.target.clone(), pos: camera.position.clone() }; frameLand(); const to = { target: controls.target.clone(), pos: camera.position.clone() }; camera.position.copy(a.pos); controls.target.copy(a.target); ease(to, ms); }
   // Lean over the land to work on it, never less than the player already does.
   function lean(deg) { const off = camera.position.clone().sub(controls.target), up = 90 - THREE.MathUtils.radToDeg(new THREE.Spherical().setFromVector3(off).phi); if (up < deg) tilt(deg); }
   function tilt(deg) {
@@ -366,8 +376,16 @@ export function makeScene(stage, { still = false } = {}) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const bark = Object.fromEntries(Object.entries(BARK).map(([k, v]) => [k, new THREE.Color(v)]));
   const done = (m, n) => { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; };
-  let shown = 0;
+  let shown = 0, air_ = null;
+  // The season's light, or the Trial's: bleached in the drought, red and low under smoke.
+  const AIR_LIGHT = { drought: { sun: '#ffe2a2', power: 1.08, sky: '#f6e8c6', low: '#efe2bd' }, storm: { sun: '#e6dcd6', power: 0.6, sky: '#a9adb8', low: '#9d9ca4' }, fire: { sun: '#ff9d62', power: 0.72, sky: '#d2a78c', low: '#b98d70' } };
+  function light(season = lightOf) {
+    lightOf = season; const L = LIGHT[season], A = AIR_LIGHT[air_]; sun.color.set(A?.sun ?? L.sun); sun.intensity = L.power * (A?.power ?? 1); hemi.color.set(A?.sky ?? L.sky); hemi.groundColor.set(L.earth); hemi.intensity = L.fill * (air_ === 'fire' || air_ === 'storm' ? 0.8 : 1);
+    stage.dataset.air = air_ ?? ''; scene.fog = new THREE.Fog(A?.low ?? L.low, 9000, 30000); need = true;
+  }
+  let lightOf = 0;
   function show(p, { dissolve = 900 } = {}) {
+    lightOf = p.season;
     if (dissolve && !still && live) { // keep the last picture on top and let it go
       renderer.render(scene, camera);
       fade.width = renderer.domElement.width; fade.height = renderer.domElement.height; fade.getContext('2d').drawImage(renderer.domElement, 0, 0);
@@ -377,10 +395,8 @@ export function makeScene(stage, { still = false } = {}) {
     U.uGrid.value.set(p.nx, p.ny); U.uFire.value = p.fire ? 1 : 0; U.uWinter.value = p.season === 3 ? 1 : 0; U.uDry.value = p.dryWash ? 1 : 0; snowCap.value = p.season === 3 && !p.snowless ? 0.95 : 0;
     // Light.
     const L = LIGHT[p.season], a = THREE.MathUtils.degToRad(L.round), e = THREE.MathUtils.degToRad(L.up), cx = T.W / 2, cz = T.H / 2, far = 6000, sx = Math.cos(a) * Math.cos(e), sz = Math.sin(a) * Math.cos(e), sy = Math.sin(e);
-    sun.color.set(L.sun); sun.intensity = L.power; sun.position.set(cx + far * sx, far * sy, cz + far * sz); sun.target.position.set(cx, 0, cz);
-    hemi.color.set(L.sky); hemi.groundColor.set(L.earth); hemi.intensity = L.fill;
+    light(); sun.position.set(cx + far * sx, far * sy, cz + far * sz); sun.target.position.set(cx, 0, cz);
     stage.dataset.season = p.season;
-    scene.fog = new THREE.Fog(L.low, 9000, 30000);
     // Plants.
     let nt = 0, nf = 0, ns = 0, total = 0;
     const slope = new THREE.Vector3(), lay = new THREE.Quaternion(), turn = new THREE.Quaternion(), along = -Math.atan2(-sz, -sx), long = Math.min(1.15, 0.7 / Math.tan(e));
@@ -486,6 +502,45 @@ export function makeScene(stage, { still = false } = {}) {
     return best && { id: best.id, m: best.m, x: best.x, y: best.y };
   }
 
+  // ---- the Trial ----
+  // Flames stand where the front is and smoke leans off with the wind behind it. The
+  // points are spread over what burned; each knows when the fire reaches it.
+  const flames = inst(new THREE.ConeGeometry(1, 1, 5, 1).translate(0, 0.42, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }), 700), smoke = inst(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#a39a90', transparent: true, opacity: 0.24, depthWrite: false }), 320);
+  const bolt = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#fffbe8', fog: false })); bolt.visible = false; bolt.frustumCulled = false; scene.add(bolt); smoke.renderOrder = 3;
+  let points = [], blow = [1, 0], move_ = null, boltTill = 0;
+  function run(o, w = [1, 0]) {
+    const f = o?.run;
+    trialU.uFront.value = -9; trialU.uParch.value = 0; move_ = null; points = []; blow = w; done(flames, 0); done(smoke, 0); need = true; if (!f) return;
+    const { nx, ny } = live, dx = T.W / nx, old = [trialU.uRun.value, trialU.uLoss.value], rnd = (k, s) => { const v = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }; trialU.uRun.value = field(nx, ny, f); trialU.uLoss.value = field(nx, ny, o.loss); for (const t of old) t?.dispose?.();
+    for (let k = 0; k < nx * ny; k++) if (f[4 * k + 1] > 0.2) for (let n = 0; n < 6; n++) {
+      const q = 6 * k + n, x = (k % nx + rnd(q, 1)) * dx, y = (Math.floor(k / nx) + rnd(q, 2)) * dx, fx = Math.min(nx - 1, Math.max(0, x / dx - 0.5)), fy = Math.min(ny - 1, Math.max(0, y / dx - 0.5)), i = Math.min(nx - 2, Math.floor(fx)), j = Math.min(ny - 2, Math.floor(fy)), u = fx - i, v = fy - j, g = (a, b) => f[4 * ((j + b) * nx + i + a)];
+      points.push({ x, y, h: heightAt(x, y), a: (g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v, r: rnd(q, 3), n });
+    }
+  }
+  function placeFire(t) {
+    const front = trialU.uFront.value; let nf = 0, ns = 0; if (front < -1) { if (flames.count) done(flames, 0); if (smoke.count) done(smoke, 0); return; }
+    for (const p of points) {
+      const age = front - p.a; if (age < -0.005) continue;
+      if (age < 0.075 && nf < 700) { const s = Math.sin(Math.PI * Math.min(1, (age + 0.01) / 0.085)) * (16 + 22 * p.r), lick = 0.75 + 0.35 * Math.sin(t * 0.014 + 40 * p.r); P.set(p.x, p.h - 1, p.y); Q.setFromAxisAngle(UP, 6 * p.r); S.set(s * 0.42, s * 1.5 * lick, s * 0.42); flames.setMatrixAt(nf, M.compose(P, Q, S)); flames.setColorAt(nf++, C.set(p.r < 0.3 ? '#ffd34d' : p.r < 0.7 ? '#ff8f1f' : '#f2551a')); }
+      if (p.n < 2 && age < 0.42 && ns < 320) { const u = age / 0.42, s = (26 + 120 * u) * (0.7 + 0.6 * p.r) * Math.min(1, 5 * (1 - u)) * Math.min(1, 12 * u); P.set(p.x + blow[0] * 620 * u, p.h + 30 + 420 * u * (0.7 + 0.5 * p.r), p.y + blow[1] * 620 * u); S.setScalar(s); smoke.setMatrixAt(ns++, M.compose(P, Q.setFromAxisAngle(UP, 6 * p.r + u), S)); }
+    }
+    done(flames, nf); done(smoke, ns);
+  }
+  // Move one of the Trial's numbers from a to b; answers when it is there. With reduced
+  // motion it goes in three still steps.
+  function moveTo(u, a, b, ms) {
+    return new Promise((ok) => {
+      u.value = a; need = true;
+      if (!still) { move_ = { u, a, b, ms, t0: null, ok }; return; }
+      const own = move_ = {}; [0.35, 0.7, 1].forEach((k, n) => setTimeout(() => { if (move_ !== own) return; u.value = a + (b - a) * k; placeFire(0); need = true; if (k === 1) { move_ = null; ok(); } }, 350 * (n + 1)));
+    });
+  }
+  function strike({ x, y }) {
+    const h = heightAt(x, y), seg = []; let px = x + 60, py = h + 900, pz = y - 40;
+    for (let k = 1; k <= 7; k++) { const u = k / 7, qx = k === 7 ? x : x + 60 * (1 - u) + 55 * Math.sin(k * 12.9), qy = h + 900 * (1 - u), qz = k === 7 ? y : y - 40 * (1 - u) + 30 * Math.sin(k * 7.3), d = new THREE.Vector3(qx - px, qy - py, qz - pz), g = new THREE.CylinderGeometry(2.2, 3.4, d.length(), 4); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize())).translate((px + qx) / 2, (py + qy) / 2, (pz + qz) / 2); seg.push(g); [px, py, pz] = [qx, qy, qz]; }
+    bolt.geometry.dispose(); bolt.geometry = merge(seg); bolt.visible = true; boltTill = performance.now() + (still ? 1500 : 520); setProps([{ kind: 'smoke', x, y }]); need = true; if (still) setTimeout(() => { bolt.visible = false; need = true; }, 1500);
+  }
+
   // ---- close by ----
   // Asked for again when the view has settled somewhere new, and after each picture.
   let asked = null, settled = null, centre = null;
@@ -522,7 +577,9 @@ export function makeScene(stage, { still = false } = {}) {
     last = t; now = t;
     if (glide) { const k = Math.min(1, (performance.now() - glide.t0) / glide.ms), s = k * k * (3 - 2 * k); camera.position.lerpVectors(glide.from.pos, glide.to.pos, s); controls.target.lerpVectors(glide.from.target, glide.to.target, s); if (k >= 1) glide = null; }
     controls.update(); keepIn(); watchNear();
-    if (!still) { wind.value = t * 0.0014; U.uTime.value = t * 0.001; placeAnimals(t); moveSmoke(t); if (air.visible) moveAir(t); }
+    if (!still) { wind.value = t * 0.0014; U.uTime.value = t * 0.001; placeAnimals(t); moveSmoke(t);
+      if (move_) { move_.t0 ??= t; const k = Math.min(1, (t - move_.t0) / move_.ms); move_.u.value = move_.a + (move_.b - move_.a) * k; if (k >= 1) { const { ok } = move_; move_ = null; ok(); } }
+      if (points.length || flames.count) placeFire(t); if (bolt.visible) { const left = boltTill - performance.now(); bolt.visible = left > 0; bolt.material.color.set(left > 330 || (left < 240 && left > 120) ? '#fffbe8' : '#8f9ab8'); } if (air.visible) moveAir(t); }
     renderer.render(scene, camera); need = false;
   }
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); need = true; }
@@ -547,6 +604,7 @@ export function makeScene(stage, { still = false } = {}) {
     // stir: { id, x, y, away }: that kind sets off for the place, or away from it.
     stir(o) { if (JSON.stringify(o) === stir?.key) return; stir = o && { ...o, key: JSON.stringify(o), t0: still ? -1e6 : now }; if (live) placeAnimals(now); need = true; },
     beasts: () => spots, live: () => live, whole, lean, middle: () => [Math.min(T.W, Math.max(0, controls.target.x)), Math.min(T.H, Math.max(0, controls.target.z))], lookAt, tilt, resize, dom: renderer.domElement, frame: frameLand,
+    run, strike, dryOut: (ms) => moveTo(trialU.uParch, 0, 1, ms), burn: (ms) => moveTo(trialU.uFront, -0.02, 1.2, ms), burnt() { move_ = null; trialU.uFront.value = 1.2; placeFire(0); need = true; }, mood(k) { air_ = k; light(); },
     setRoom(r) { room = r; },
     // One finger moves over the land, two turn and zoom; while a brush paints, one
     // finger paints and two move and zoom.

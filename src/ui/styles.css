@@ -14,6 +14,7 @@ h1, h2, h3, p { margin: 0; }
 #stage[data-season="2"]::before { background: linear-gradient(#c3c6cc, #f6dfb8 62%); }
 #stage[data-season="3"]::before { background: linear-gradient(#b4cce0, #eef4f8 62%); }
 #stage::after { display: none; }
+#stage[data-air="drought"]::before { background: linear-gradient(#d9d2ae, #f3e7c0 62%); } #stage[data-air="storm"]::before { background: linear-gradient(#5d626e, #b9b3ac 62%); } #stage[data-air="fire"]::before { background: linear-gradient(#6f5a52, #d99a6c 62%); }
 #stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 #stage .fade { pointer-events: none; opacity: 0; }
 

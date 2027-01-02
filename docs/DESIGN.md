@@ -382,6 +382,9 @@ and maybe even more interaction with them".
   scroll, Chromium stopped drawing the land above it. The sheet is now a hair
   see-through, and the smoke test looks for it.
 
+Text codes copied on 2026-12-29 before the gopher fix play back slightly differently
+now; saves are unaffected (an accepted fault, moved here from STATUS).
+
 ## 9e. Small stories (built 2026-12-31)
 
 The author: "Little events that pop up to add life and investment to your little world".
@@ -458,6 +461,55 @@ The rule is `src/engine/border.js`, its words `src/engine/crossing.js`.
 - **With no neighbour restored nothing changes:** the golden set did not move.
 - **On screen:** specks of seed cross the border on the map, in the colour of the land they
   come from; the map, the first report, the notebook and the ending say what crosses.
+
+## 9h. The Trial, played out on screen (built 2027-01-02)
+
+Offered as the next step, as the climax of every game was "mostly numbers and a
+before-and-after picture". The author: "Yes". It shows what the rules already do and
+changes none of it: the golden set is unchanged.
+
+"Watch the Trial" plays it as six or so cards, each waiting for a tap on "Go on":
+
+1. **The rain does not come.** The whole land turns to straw, point by point, by how
+   wet and how shaded each is. Wet hollows and deep shade stay green.
+2. **A spark.** The camera goes down to where the lightning struck. The fire then runs as
+   the model ran it: `spreadFire` already worked out how far it had to go to reach each
+   point, and threw it away. It is kept now (`w.fireRun`, in no save). Flames stand on
+   the front, smoke leans with the wind, and the camera draws back to show the land. A
+   big fire takes longer. "Skip" ends it. Then how much burned and what stopped it.
+3. **What stood.** Down to a tree the player planted that lived with a scar, or one that
+   burned, or the worst of the black. The player's trees are counted, and the tree the
+   old man or the teacher planted is told of.
+4. **Snow on the black.** What ground the first winter took, and whether the herd stayed.
+5. **Two summers after.** What came back most, and how near the land is to what is asked.
+
+Then the ending sheet. The words are `src/engine/trial.js`, read off the land.
+
+- **What stands in the fire is what stands in the next picture.** The first version
+  blackened every shrub, then showed a third to a half of them green. Plants now burn by
+  the share of each layer that the model lost at that point.
+- **Where little burns, the drought is the story.** The first version said "the land held"
+  over a desert prairie falling from 43% of the land to under 1%. The cards now name what
+  thinned most and what the biome held before.
+- **Reduced motion** shows the same cards, with the fire in three still steps.
+- Leaving part way is safe: each half-year is saved as it is played.
+- **Put right on the way:** a winter on its way past was labelled with the next year.
+
+How much the Trial's fire burns (60 seeds each, each plan's own bot):
+
+| Land and plan | No fire took | Under 5% burned | 5% or more | Middle run | Most |
+|---|---|---|---|---|---|
+| Ash forest | 47 | 13 | 0 | 0% | 2% |
+| Ash savanna | 18 | 11 | 31 | 5% | 32% |
+| Ash shrubland | 1 | 2 | 57 | 59% | 91% |
+| Desert prairie | 56 | 4 | 0 | 0% | 2% |
+| Dust prairie | 16 | 5 | 39 | 9% | 54% |
+| Dust shrubland | 8 | 3 | 49 | 27% | 82% |
+
+So an Ash forest or a desert prairie meets the drought and hardly ever a fire. Ash
+forest has little dead grass under closed trees; the desert has bare ground between
+plants. Whether a closed forest in a drought year should be able to burn hard, as real
+ones do (from memory, unsourced), is the author's to decide: it would change the odds.
 
 ## 11. Questions for the author (answered 2026-12-23: every default)
 

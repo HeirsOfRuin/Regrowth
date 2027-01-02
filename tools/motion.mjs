@@ -13,8 +13,11 @@ const r = await page.evaluate(async () => {
   let d; await g.ask('begin', { seed: 1 }); for (let k = 0; k < 60; k++) { const a = await g.ask('advise', { biome: 'forest' }); d = await g.ask('turn', { paint: a.painted }); }
   const grown = Math.round(d.ms.model + d.ms.draw), show = [d.mid, d.rest].map((p) => { const t = performance.now(); g.scene().show(p, { dissolve: 0 }); return Math.round(performance.now() - t); });
   const again = [d.mid, d.rest].map((p) => { const t = performance.now(); g.scene().show(p, { dissolve: 0 }); return Math.round(performance.now() - t); });
-  return { seen: [...seen], turns, grown, show, again, year: year(), plants: g.stats().plants };
+  // The Trial's fire, run over this land with motion on.
+  const s = g.scene(), { nx, ny } = d.rest, run = new Float32Array(4 * nx * ny), loss = new Float32Array(4 * nx * ny).fill(0.6), t0 = performance.now(); for (let k = 0; k < nx * ny; k++) run.set([(k % nx) / nx, 1, 0.8, 0], 4 * k);
+  s.run({ run, loss }, [1, 0]); s.mood('fire'); await s.dryOut(300); s.strike({ x: 900, y: 900 }); await s.burn(1200); s.burnt(); const burn = Math.round(performance.now() - t0); s.run(null); s.mood(null);
+  return { burn, seen: [...seen], turns, grown, show, again, year: year(), plants: g.stats().plants };
 });
-check('two turns end with motion on', r.year === '2.0', r.year); check('the season between is shown', r.seen.includes('1') && r.seen.includes('3'), r.seen.join(' ')); check('no errors', !errors.length, errors.slice(0, 3).join(' | '));
+check('two turns end with motion on', r.year === '2.0', r.year); check('the season between is shown', r.seen.includes('1') && r.seen.includes('3'), r.seen.join(' ')); check('the fire runs across the land and ends', r.burn > 1000, `${r.burn} ms`); check('no errors', !errors.length, errors.slice(0, 3).join(' | '));
 check('a turn in the worker is under a second', Math.max(...r.turns, r.grown) < 1000, `${r.turns.join(', ')} ms young, ${r.grown} ms grown`); check('taking in a picture is under 100 ms', Math.max(...r.again) < 100, `${r.show.join(', ')} ms first, ${r.again.join(', ')} ms again, ${r.plants} plants`);
 await browser.close(); await close(); process.exit(ck.failures ? 1 : 0);

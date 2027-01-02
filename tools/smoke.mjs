@@ -15,9 +15,20 @@ const rest = (page) => page.waitForFunction(() => window.__game && !window.__gam
 export async function advanceOnce(page) {
   await rest(page); const was = await year(page);
   if (await page.locator('[data-act="close"]').count() && await page.locator('#sheet').isVisible()) await page.click('[data-act="close"]');
-  await page.click(await page.locator('[data-act="end"]').count() ? '[data-act="end"]' : '#bar [data-act="years"]'); // the Trial is watched, not played
+  await page.click('[data-act="end"]');
   await page.waitForFunction((w) => { const v = window.__game.view(); return !window.__game.busy() && `${v.year}.${v.season}` !== w; }, was, { timeout: 60000 });
   return (await year(page)) !== was;
+}
+
+// The Trial is watched, not played: one tap a card, to the ending. `seen` is told each card.
+export async function watchTrial(page, seen = () => {}) {
+  await rest(page); if (await page.locator('#sheet [data-act="close"]').isVisible()) await page.click('#sheet [data-act="close"]'); await page.click('#bar [data-act="trial"]'); const heads = [];
+  for (let n = 0; n < 20; n++) {
+    await page.waitForFunction(() => { const g = window.__game; return (g.view().over && !g.busy()) || /Go on/.test(document.querySelector('#bar').innerText); }, null, { timeout: 60000 });
+    if (await page.evaluate(() => window.__game.view().over && !window.__game.busy())) return heads;
+    const head = await page.locator('#sheet h3').innerText(); heads.push(head); await seen(head); await page.click('#bar [data-act="skip"]');
+  }
+  return heads;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -95,8 +106,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (await page.locator('#sheet').isVisible()) await page.click('[data-act="close"]'); await page.click('[data-act="menu"]'); await page.click('[data-act="notes"]'); await shot('12-notes'); await raw('the notebook'); check('the notebook has entries', (await page.locator('.entry').count()) > 5); flush('animals');
   // The Trial and the end, reached by the text code of a game played to year 45 by the compass.
   const code = await page.evaluate(async () => { const g = window.__game; await g.ask('begin', { seed: 3 }); let y = 1; const last = g.view().trialWindow[0]; while (y < last) { const a = await g.ask('advise', { biome: 'forest' }); y = (await g.ask('turn', { paint: a.painted })).view.year; } return g.ask('text'); });
-  await page.reload(); await page.waitForSelector('[data-act="resume"]', { timeout: 60000 }); await page.click('[data-act="resume"]'); let ends = 0; while (ends < 14 && !(await page.evaluate(() => window.__game.view().over))) { await advanceOnce(page); ends++; if (await page.evaluate(() => window.__game.view().trial) && ends < 5) await shot('13-trial'); }
-  check('the Trial plays out to an ending', await page.evaluate(() => window.__game.view().over), `${ends} turns`); await page.waitForTimeout(300); check('nothing lies over the ending', !(await page.locator('#note.on').count())); await shot('14-end'); await raw('end'); check('the code is text', code.startsWith('REGR1.'), `${code.length} characters`); flush('the end');
+  await page.reload(); await page.waitForSelector('[data-act="resume"]', { timeout: 60000 }); await page.click('[data-act="resume"]'); let ends = 0; while (ends < 14 && !(await page.evaluate(() => window.__game.view().trial || window.__game.view().over))) { await advanceOnce(page); ends++; }
+  const heads = await watchTrial(page, async (h) => { await page.waitForTimeout(250); await shot(`13-trial-${h.toLowerCase().replace(/[^a-z]+/g, '-')}`); });
+  check('the Trial is told card by card: the drought, the fire, what stood, and two summers', heads[0] === 'The rain does not come' && heads.some((h) => /^(The fire is out|Lightning, and nothing)$/.test(h)) && heads.at(-1) === 'The second summer', heads.join(' / '));
+  check('the Trial plays out to an ending', await page.evaluate(() => window.__game.view().over), `${heads.length} cards`); await page.waitForTimeout(300); check('nothing lies over the ending', !(await page.locator('#note.on').count())); await shot('14-end'); await raw('end'); check('the code is text', code.startsWith('REGR1.'), `${code.length} characters`); flush('the end');
   // Restored, it feeds the lands beside it: a new one from its first day, and one left waiting from the day it is gone back to.
   const won = await page.evaluate(() => window.__game.view().result.grade === 'restored'); check('that ending is a restored land, or the next steps prove nothing', won);
   if (won) {
