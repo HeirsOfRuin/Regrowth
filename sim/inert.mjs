@@ -16,6 +16,7 @@ console.log(`out of the palette, not tested: beavers, ${outSpecies.join(', ')}`)
 
 const variants = [['base', (j) => j]];
 // Settings that are amounts (crownRoom, snowLee) are measured in options.mjs.
+for (const k of ['crownFire', 'resprout']) variants.push([`rule: ${k}`, (j) => ({ ...j, tuning: { [k]: 0 } })]);
 for (const k of Object.keys(DEFAULT_TUNING)) if (DEFAULT_TUNING[k] === 1 && k !== 'beavers') variants.push([`rule: ${k}`, (j) => ({ ...j, tuning: { [k]: 0 } })]);
 for (const k of ['rain', 'seed', 'call', 'hold']) variants.push([`power: ${k}`, (j) => ({ ...j, plan: `${j.plan}!${k}` })]);
 // A species out of the world: none at the start, in refugia, beyond the edges or sown.

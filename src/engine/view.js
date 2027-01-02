@@ -6,6 +6,7 @@ import { BIOME, SEASONS } from '../data/tuning.js';
 import { clamp } from './num.js';
 import { landMean, isLost } from './land.js';
 import { climateFit } from './land.js';
+import { crownRisk } from './fire.js';
 import { suitability } from './life.js';
 import { indices, membership, animalBar } from './judge.js';
 import { habitat, forageField } from './animals.js';
@@ -83,6 +84,7 @@ function palette(w) {
     for (let k = 0; k < w.N; k++) { if (e[k] > best) { best = e[k]; at = k; } if (e[k] > 0.25) n++; }
     const row = { id, name: p.name, layer: p.layer, form: p.form, fix: p.fix >= 0.5, wet: p.wetTol >= 0.5, best, land: n / w.N, holds: landMean(w, w.cover[id]),
       take: best < 0.08 ? 0 : best < 0.3 ? 1 : best < 0.6 ? 2 : 3 };
+    if (p.layer === 'canopy') row.crown = p.crown >= 0.7 ? 'Closed stands burn hard in a drought' : p.suckers ? 'Slows a fire, and comes back from the root' : 'Slows a fire';
     if (row.take <= 1) row.needs = shortOf(w, id, at);
     return row;
   }).sort((a, b) => b.take - a.take || b.best - a.best);
@@ -150,6 +152,9 @@ export function advise(w, biome) {
   if (act.rain?.k > 0) { painted.rain = { x: act.rain.x, y: act.rain.y }; lines.push({ power: 'rain', text: 'Pull the rain onto what is growing, off the bare slopes.' }); }
   if (act.rain?.hold > 0) { painted.hold = true; lines.push({ power: 'rain', text: 'Hold some spring rain back for summer.' }); }
   if (act.call) { painted.call = act.call.a; lines.push({ power: 'call', text: `Call ${animalName(w, act.call.a)}.` }); }
+  // A closed forest wins, and is the one land whose trees carry the Trial's fire.
+  const risk = biome === 'forest' ? crownRisk(w) : 0;
+  if (risk >= 0.1) lines.push({ power: 'fire', text: `In a drought, a bad fire could run crown to crown through about ${Math.round(20 * risk) * 5}% of this land. Pine and fir carry it fastest, aspen slower. Open or wet ground stops it.` });
   return { biome, name: BIOME_NAME[biome], lines, painted };
 }
 

@@ -41,7 +41,7 @@ export function step(w, act) {
   spreadSeed(w, now);
   buildSoil(w, now);
   // Fire comes in summer and autumn; the Trial's fire in its summer.
-  if (T.fire && (s === 1 || s === 2)) { fireSeason(w, wind, trialYear && s === 1); layerSums(w); }
+  if (T.fire && (s === 1 || s === 2)) { fireSeason(w, wind, trialYear && s === 1, yw.rainMult); layerSums(w); }
 
   // Bedrock: the point of no return.
   let lost = 0;

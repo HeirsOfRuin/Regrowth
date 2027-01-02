@@ -46,7 +46,7 @@ function causeOf(w, p, drop) {
   return Object.keys(c).reduce((b, k) => (c[k] > c[b] ? k : b), 'age');
 }
 const WHY = {
-  fire: ['burned', 'Trees grown past their first years, and wet pockets, stand up to fire.'],
+  fire: ['burned', 'Open stands of grown trees, and wet pockets, stand up to fire. Closed pine and fir do not.'],
   water: ['went thirsty', 'Rain held back or painted there would have carried it.'],
   drown: ['drowned in soaked ground', 'Sedge and willow live there, and drink it down.'],
   shade: ['was shaded out by the trees above', 'That is a forest closing. Open ground needs fewer trees.'],

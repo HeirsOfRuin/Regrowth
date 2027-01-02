@@ -43,10 +43,10 @@ word: "Go with recommendations, start Phase 1".
 ## Waits on the author
 
 - A first play of Dust: does it feel like a different game from Ash?
-- **Should a closed forest be able to burn hard in the Trial?** Of 60 Ash forests, 47 met no
-  fire and none lost 5%; of 60 desert prairies, 56 met none (DESIGN §9h). Ash shrubland
-  burns 59% in the middle run. Recommended: yes for forest, measured first. It changes the odds.
-- **Otherwise next:** Phase 3 is built; its exit is the author wanting to play on. Then
+- **Ash forests burn hard in a drought now** (the author, 2027-01-02: "Yes, make Ash
+  forests burn hard and measure it"; KILLGATE, round 18). Forest wins fell from 60% to 40%
+  (20 seeds, ±11). **The 200-seed measurement is still running**; Ash's rates above are older.
+- **Next:** Phase 3 is built; its exit is the author wanting to play on. Then
   Phase 4: the tutorial on Ash, sound, release.
 
 ## Open faults

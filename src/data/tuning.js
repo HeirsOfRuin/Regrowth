@@ -41,6 +41,12 @@ export const DEFAULT_TUNING = {
   windVeer: 0.35,
   // Fire: how far its head runs in a season over ground that burns freely (m).
   fireReach: 10000,
+  // Closed crowns carry fire from tree to tree in a year far short of rain: how
+  // flammable a full cover of pine then is. 0 is the rule until 2027-01-02, by which
+  // a closed forest never burned.
+  crownFire: 0.5,
+  // What burns of a tree that suckers comes up again from the root, this share of it, young.
+  resprout: 0.6,
   // The water table (round 5): storage in mm, and what drains it each season.
   wtMax: 400, wtRecharge: 0.3, wtSeepSlope: 0.04, wtLeak: 0.15, wtEvap: 0.3, wtDrink: 0.4, damShare: 0.5,
   // Ground counts as a stream channel once this much land drains through it (m2).

@@ -2440,3 +2440,62 @@ Kept: a strip of 350 m, native plants only, and 10% less wind erosion downwind.
 - **Ash gives the desert nothing that wins:** its plants cannot live there.
 - Not tried: neighbours restored as shrubland, and a neighbour that joins halfway, which
   gives no strip and so less. Alone, every land is as it was (the golden set is unchanged).
+
+## Round 18: a closed forest burns (2027-01-02)
+
+Counting the Trial's fires to show them on screen (DESIGN §9h) turned up that 47 of 60 Ash
+forests met none and none lost 5% of the land. The author, to "make closed Ash forests able
+to burn hard in the Trial, and measure what it does": "Yes, make Ash forests burn hard and
+measure it".
+
+**Why none burned.** Fire ran on dead grass and shrubs. Under closed trees there is
+almost none (fuel 0.02 to 0.03). Dryness could not tell a drought from any other year: Ash's
+soil is dry to the bottom every summer.
+
+**The rule** (`crownFuel` in `src/engine/fire.js`; from memory of how forests burn, unsourced):
+
+- Crowns that meet carry fire in a year with under 0.4 of the usual rain, fading to
+  none at 0.6. So any bad drought does it, not the Trial alone. Waterlogged ground does not.
+- Each tree carries it by its own `crown`: pine 1, Douglas fir 0.9, cedar 0.8, ponderosa 0.7;
+  larch, rowan and cottonwood 0.4, aspen 0.35, alder 0.25. Judgement.
+- **Burned aspen comes again from the root**, young, 0.6 of what was lost.
+
+**The winning forest is about 93% aspen**, the tree that slows a fire. That is why
+the strength and the aspen decide everything (20 seeds each, forest aim; before, 60.0% ±11.0):
+
+| Strength | Burned, middle run | Wins, as first written | Wins, aspen from the root |
+|---|---|---|---|
+| 0.35 | 20% | 30.0% ±10.2 | |
+| 0.5 | 44 to 55% | 0.0% | 40.0% ±11.0 |
+| 0.7 | 85% | 0.0% | 20.0% ±8.9 |
+
+As first written it was a cliff: nobody won once a quarter of the land burned. Two faults
+made it one. A fire only creeping through aspen killed like one in full crown, and
+burned aspen hardly returned (cover 0.35 to 0.40 in three years). Kept: 0.5 and 0.6.
+
+**Can a player prepare? Yes.** The same 40 forests on the eve of their fire, left
+alone or changed by hand (`win` paired against left alone):
+
+| Change | Land burned | Wins |
+|---|---|---|
+| Left alone | 56% | 30.0% |
+| One open break, 200 m wide | 38% | +17.5 ±6.1 |
+| Two | 27% | +22.5 ±6.7 |
+| Three | 20% | +17.5 ±7.9 |
+| Two, 100 m wide | 33% | +15.0 ±5.7 |
+| Two strips of alder, 200 m | 50% | +25.0 ±7.8 |
+| Half the aspen turned to pine | 93% | -30.0 ±7.3 |
+
+Alder barely slows it; it wins on variety.
+
+**What it did to the game** (200 seeds, paired; `node sim/options.mjs`):
+
+MEASURING: 200 seeds on every land, and 50 m against 100 m, were still running when this was
+first committed. Until they are here, the only win rate is the 20-seed one above.
+
+**The player is told:** the plant list says how each tree carries fire, and the forest's
+advice says how much a bad fire could take today, by the same rule. Over 20 forests the real
+fire stayed under that figure in 15 and passed it by at most 17 points.
+
+**Open:** a player cannot open a break directly. Nothing cuts or burns a strip on purpose; it
+takes planting around a gap, and aspen suckers into gaps.

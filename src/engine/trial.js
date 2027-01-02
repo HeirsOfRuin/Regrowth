@@ -5,6 +5,7 @@ import { SPECIES, SPECIES_IDS } from '../data/species.js';
 import { BIOME } from '../data/tuning.js';
 import { clamp } from './num.js';
 import { landMean, logged } from './land.js';
+import { crownFuel, FREE } from './fire.js';
 import { compass } from './judge.js';
 import { whereIs, animalName } from './report.js';
 import { step } from './turn.js';
@@ -59,9 +60,9 @@ function edge(w, before) {
 function fire(w, before) {
   const f = w.fireRun?.t === w.t - 1 ? w.fireRun : null;
   // Nothing caught: shown at the place likeliest to have.
-  if (!f) { let k0 = 0; for (let k = 0; k < w.N; k++) if (before.fuel[k] > before.fuel[k0]) k0 = k; return { id: 'nofire', title: 'Lightning, and nothing', at: spot(w, k0), share: 0, text: `It struck in ${whereIs(w, only(w, (k) => +(k === k0))).text}, and smoked, and went out. ${landMean(before, before.cS) > 0.35 ? 'Under closed trees there is little dead grass to carry a fire.' : 'There was too little here that would burn.'}` }; }
-  const share = landMean(w, f.burn), here = thickest(before, f.start);
-  return { id: 'fire', title: 'A spark', at: spot(w, f.start), share, text: `Lightning, in ${whereIs(w, only(w, (k) => +(k === f.start))).text}${here.length ? `, among ${list(here)}` : ''}.`, then: `${share < 0.05 ? `It took ${pct(share)} of the land, and no more.` : `It burned ${pct(share)} of the land.`}${edge(w, before)}` };
+  if (!f) { let k0 = 0; for (let k = 0; k < w.N; k++) if (before.fuel[k] > before.fuel[k0]) k0 = k; return { id: 'nofire', title: 'Lightning, and nothing', at: spot(w, k0), share: 0, text: `It struck in ${whereIs(w, only(w, (k) => +(k === k0))).text}, and smoked, and went out. ${landMean(before, before.cS) > 0.35 ? 'The leaves still held water enough to stop it.' : 'There was too little here that would burn.'}` }; }
+  const crowns = crownFuel(before, 0), share = landMean(w, f.burn), high = landMean(w, only(w, (k) => f.burn[k] * +(crowns[k] > FREE[0]))) > 0.5 * share, here = thickest(before, f.start);
+  return { id: 'fire', title: 'A spark', at: spot(w, f.start), share, text: `Lightning, in ${whereIs(w, only(w, (k) => +(k === f.start))).text}${here.length ? `, among ${list(here)}` : ''}.`, then: `${share < 0.05 ? `It took ${pct(share)} of the land, and no more.` : `It burned ${pct(share)} of the land${high ? ', much of it crown to crown through the trees' : ''}.`}${edge(w, before)}` };
 }
 
 // What thinned most between two looks at the land, as a sentence, if anything did by much.

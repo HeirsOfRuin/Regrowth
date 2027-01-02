@@ -506,10 +506,9 @@ How much the Trial's fire burns (60 seeds each, each plan's own bot):
 | Dust prairie | 16 | 5 | 39 | 9% | 54% |
 | Dust shrubland | 8 | 3 | 49 | 27% | 82% |
 
-So an Ash forest or a desert prairie meets the drought and hardly ever a fire. Ash
-forest has little dead grass under closed trees; the desert has bare ground between
-plants. Whether a closed forest in a drought year should be able to burn hard, as real
-ones do (from memory, unsourced), is the author's to decide: it would change the odds.
+So an Ash forest or a desert prairie met the drought and hardly ever a fire. The desert has
+bare ground between plants, and is left so. Ash forests burn since the same day, on the
+author's word (KILLGATE, round 18): about half the land in the middle run.
 
 ## 11. Questions for the author (answered 2026-12-23: every default)
 

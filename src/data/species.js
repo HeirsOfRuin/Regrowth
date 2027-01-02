@@ -32,7 +32,8 @@ export const ANIMALS = ['pol', 'brd', 'grz', 'prd', 'bvr'];
 // Pushes: root (how deep it drinks: wetness x root), reach (drinks from the water
 //   table), drink (draws the water table down), fix (nitrogen), fireTol (share
 //   that survives a burn), fireSeed (fire wakes its seed), fuel (dry fuel made),
-//   ladder (carries fire into the canopy), wetTol (lives waterlogged), fruit
+//   ladder (carries fire into the canopy), crown (trees: how well the crowns
+//   themselves carry it in a drought; conifers do, broadleaves little), wetTol (lives waterlogged), fruit
 //   (feeds birds), flower (feeds pollinators), forage (grazers eat it), beaver
 //   (beavers eat it), height (m, for shelter), bind/wbind (holds soil against
 //   water/wind), roots (soil structure), litter (soil depth, infiltration).
@@ -138,7 +139,7 @@ export const SPECIES = {
   ceanothus: sp('snowbrush', 'shrub', ['ash'], { warm: [0.15, 0.45], fix: 0.6, fireSeed: 1, fireTol: 0.2, wMin: 0.15, wOpt: 0.55, droughtSens: 0.3, soilNeed: 2, nitNeed: 0, flower: 0.8, fuel: 0.12, forage: 0.4, bird: 0.1, fruit: 0.1 }),
   willow: sp('willow', 'shrub', ['ash', 'desert'], { warm: [0.0, 1.0], r: 0.8, mort: 0.04, est: 0.5, wetTol: 0.9, wMin: 0.8, wOpt: 1.8, droughtSens: 0.5, sigma0: 80, sigmaW: 10, drift: 14, bird: 0, fireTol: 0.6, forage: 0.7, beaver: 1, reach: 0.6, drink: 0.4, height: 4, fruit: 0, flower: 0.5 }),
   // Canopy: pioneer trees
-  alder: sp('red alder', 'pioneer', ['ash'], { warm: [0.05, 0.45], fix: 0.8, r: 0.35, mort: 0.05, nitNeed: 0, soilNeed: 5, stNeed: 0.05, wMin: 0.4, wOpt: 1.0, wetTol: 0.6, beaver: 0.6, fireTol: 0.3 }),
+  alder: sp('red alder', 'pioneer', ['ash'], { crown: 0.25, warm: [0.05, 0.45], fix: 0.8, r: 0.35, mort: 0.05, nitNeed: 0, soilNeed: 5, stNeed: 0.05, wMin: 0.4, wOpt: 1.0, wetTol: 0.6, beaver: 0.6, fireTol: 0.3 }),
   // Round 6: aspen holds the moist swales of the prairie parkland and suckers back
   // after fire from its roots (from memory, unchecked). Round 5's aspen could not
   // live on Dust at all, so ponderosa alone could close a canopy there.
@@ -151,7 +152,7 @@ export const SPECIES = {
   // aspen when ponderosa was gone and ended as forest (Ash savanna 86% to 0%). It is not in Ash's
   // refugia or edges: there it spread over every plan's land, and the savanna and
   // shrubland aims both ended as forest (19 and 22 of 30 seeds).
-  aspen: sp('quaking aspen', 'pioneer', ['dust', 'ash'], { warm: [0.0, 0.6], r: 0.35, mort: 0.01, shadeTol: 0.2, suckers: 1, wMin: 0.22, wOpt: 0.6, droughtSens: 0.45, reach: 0.6, fireTol: 0.8, youngFire: 0.6, mature: 6, fuel: 0.01, forage: 0.4, beaver: 1, wetTol: 0.3 }),
+  aspen: sp('quaking aspen', 'pioneer', ['dust', 'ash'], { crown: 0.35, warm: [0.0, 0.6], r: 0.35, mort: 0.01, shadeTol: 0.2, suckers: 1, wMin: 0.22, wOpt: 0.6, droughtSens: 0.45, reach: 0.6, fireTol: 0.8, youngFire: 0.6, mature: 6, fuel: 0.01, forage: 0.4, beaver: 1, wetTol: 0.3 }),
   // Round 8 (the author, 2026-12-23): lodgepole pine, the tree that closes a
   // burnt cold slope fastest. Its cones open in fire (fireSeed), so a burn
   // reseeds it thickly; its thin bark dies in fire (fireTol 0.15); its saplings
@@ -161,18 +162,18 @@ export const SPECIES = {
   // year 50 and Ash's forest aim won nothing without aspen: 0 of 30 seeds; at 7,
   // 23 of 30). All from memory, unchecked. The living forest beyond Ash's south
   // edge holds it.
-  lodgepole: sp('lodgepole pine', 'pioneer', ['ash'], { warm: [0.0, 0.45], r: 0.25, mort: 0.008, fireTol: 0.15, fireSeed: 1, mature: 7, shadeTol: 0.1, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, sigma0: 60, sigmaW: 6, drift: 8, soilNeed: 5, nitNeed: 0.1, stNeed: 0.05, bird: 0.05, fuel: 0.05, height: 25 }),
+  lodgepole: sp('lodgepole pine', 'pioneer', ['ash'], { crown: 1, warm: [0.0, 0.45], r: 0.25, mort: 0.008, fireTol: 0.15, fireSeed: 1, mature: 7, shadeTol: 0.1, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, sigma0: 60, sigmaW: 6, drift: 8, soilNeed: 5, nitNeed: 0.1, stNeed: 0.05, bird: 0.05, fuel: 0.05, height: 25 }),
   // Mountain-ash: a small tree of berries, for birds before there is a wood.
-  rowan: sp('mountain-ash', 'pioneer', ['ash'], { warm: [0.0, 0.4], r: 0.3, mort: 0.015, mature: 7, shadeTol: 0.3, fruit: 1, flower: 0.6, bird: 0.8, polDep: 0.5, sigma0: 40, sigmaW: 0, drift: 0, soilNeed: 8, nitNeed: 0.15, stNeed: 0.1, wMin: 0.25, wOpt: 0.75, droughtSens: 0.6, fireTol: 0.3, forage: 0.3, height: 8 }),
-  cottonwood: sp('plains cottonwood', 'pioneer', ['dust', 'desert'], { warm: [0.3, 0.95], r: 0.45, wMin: 0.5, wOpt: 1.2, reach: 1, drink: 0.8, wetTol: 0.5, beaver: 0.8, sigma0: 140, sigmaW: 16, drift: 26, height: 20 }),
+  rowan: sp('mountain-ash', 'pioneer', ['ash'], { crown: 0.4, warm: [0.0, 0.4], r: 0.3, mort: 0.015, mature: 7, shadeTol: 0.3, fruit: 1, flower: 0.6, bird: 0.8, polDep: 0.5, sigma0: 40, sigmaW: 0, drift: 0, soilNeed: 8, nitNeed: 0.15, stNeed: 0.1, wMin: 0.25, wOpt: 0.75, droughtSens: 0.6, fireTol: 0.3, forage: 0.3, height: 8 }),
+  cottonwood: sp('plains cottonwood', 'pioneer', ['dust', 'desert'], { crown: 0.4, warm: [0.3, 0.95], r: 0.45, wMin: 0.5, wOpt: 1.2, reach: 1, drink: 0.8, wetTol: 0.5, beaver: 0.8, sigma0: 140, sigmaW: 16, drift: 26, height: 20 }),
   // Canopy: long-lived trees
-  ponderosa: sp('ponderosa pine', 'tree', ['ash', 'dust'], { warm: [0.2, 0.75], r: 0.12, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, fireTol: 0.95, nurse: 0.2, shadeTol: 0.2, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.2, fuel: 0.06, stNeed: 0.15, fungiNeed: 0.2, nitNeed: 0.15, soilNeed: 8, height: 25, fruit: 0.1 }),
-  buroak: sp('bur oak', 'tree', ['dust'], { warm: [0.35, 0.75], r: 0.1, wMin: 0.22, wOpt: 0.65, droughtSens: 0.4, root: 2.2, fireTol: 0.95, youngFire: 0.6, nurse: 0.2, shadeTol: 0.4, sigma0: 25, bird: 0.7, fruit: 0.5, nitNeed: 0.25, soilNeed: 10, stNeed: 0.15, fungiNeed: 0.2, height: 18 }),
-  dfir: sp('Douglas fir', 'tree', ['ash'], { warm: [0.05, 0.45], r: 0.12, sigma0: 60, sigmaW: 6, drift: 8, bird: 0.15, fireTol: 0.75, shadeTol: 0.5, nurse: 0.3, height: 40, fuel: 0.03 }),
+  ponderosa: sp('ponderosa pine', 'tree', ['ash', 'dust'], { crown: 0.7, warm: [0.2, 0.75], r: 0.12, wMin: 0.2, wOpt: 0.6, droughtSens: 0.4, fireTol: 0.95, nurse: 0.2, shadeTol: 0.2, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.2, fuel: 0.06, stNeed: 0.15, fungiNeed: 0.2, nitNeed: 0.15, soilNeed: 8, height: 25, fruit: 0.1 }),
+  buroak: sp('bur oak', 'tree', ['dust'], { crown: 0.3, warm: [0.35, 0.75], r: 0.1, wMin: 0.22, wOpt: 0.65, droughtSens: 0.4, root: 2.2, fireTol: 0.95, youngFire: 0.6, nurse: 0.2, shadeTol: 0.4, sigma0: 25, bird: 0.7, fruit: 0.5, nitNeed: 0.25, soilNeed: 10, stNeed: 0.15, fungiNeed: 0.2, height: 18 }),
+  dfir: sp('Douglas fir', 'tree', ['ash'], { crown: 0.9, warm: [0.05, 0.45], r: 0.12, sigma0: 60, sigmaW: 6, drift: 8, bird: 0.15, fireTol: 0.75, shadeTol: 0.5, nurse: 0.3, height: 40, fuel: 0.03 }),
   // Larch: thick-barked, fire-proof and fast, but only in full sun; gold in autumn.
-  larch: sp('western larch', 'tree', ['ash'], { warm: [0.0, 0.4], r: 0.16, mature: 10, nurse: 0, shadeTol: 0.05, fireTol: 0.9, sigma0: 80, sigmaW: 8, drift: 10, bird: 0.05, fruit: 0, polDep: 0, nitNeed: 0.15, soilNeed: 8, stNeed: 0.1, fungiNeed: 0.15, wMin: 0.28, wOpt: 0.7, droughtSens: 0.5, height: 40 }),
+  larch: sp('western larch', 'tree', ['ash'], { crown: 0.4, warm: [0.0, 0.4], r: 0.16, mature: 10, nurse: 0, shadeTol: 0.05, fireTol: 0.9, sigma0: 80, sigmaW: 8, drift: 10, bird: 0.05, fruit: 0, polDep: 0, nitNeed: 0.15, soilNeed: 8, stNeed: 0.1, fungiNeed: 0.15, wMin: 0.28, wOpt: 0.7, droughtSens: 0.5, height: 40 }),
   // Redcedar comes last, into wet shade, and lives where fire does not.
-  cedar: sp('western redcedar', 'tree', ['ash'], { warm: [0.0, 0.4], r: 0.11, shadeTol: 0.9, nurse: 0.7, fireTol: 0.2, wetTol: 0.4, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.05, fruit: 0, polDep: 0, soilNeed: 12, nitNeed: 0.25, wMin: 0.45, wOpt: 1.1, droughtSens: 0.8, height: 45 }),
-  tamarack: sp('tamarack', 'tree', ['ash', 'dust'], { palette: false, warm: [0.0, 0.55], r: 0.14, wetTol: 0.95, wMin: 0.6, wOpt: 1.4, reach: 0.8, shadeTol: 0.1, nurse: 0, fireTol: 0.3, sigma0: 50, sigmaW: 6, drift: 8, bird: 0.05, stNeed: 0.05, fungiNeed: 0.1, nitNeed: 0.1, soilNeed: 6, height: 18 }),
+  cedar: sp('western redcedar', 'tree', ['ash'], { crown: 0.8, warm: [0.0, 0.4], r: 0.11, shadeTol: 0.9, nurse: 0.7, fireTol: 0.2, wetTol: 0.4, sigma0: 50, sigmaW: 5, drift: 6, bird: 0.05, fruit: 0, polDep: 0, soilNeed: 12, nitNeed: 0.25, wMin: 0.45, wOpt: 1.1, droughtSens: 0.8, height: 45 }),
+  tamarack: sp('tamarack', 'tree', ['ash', 'dust'], { crown: 0.4, palette: false, warm: [0.0, 0.55], r: 0.14, wetTol: 0.95, wMin: 0.6, wOpt: 1.4, reach: 0.8, shadeTol: 0.1, nurse: 0, fireTol: 0.3, sigma0: 50, sigmaW: 6, drift: 8, bird: 0.05, stNeed: 0.05, fungiNeed: 0.1, nitNeed: 0.1, soilNeed: 6, height: 18 }),
 };
 export const SPECIES_IDS = Object.keys(SPECIES);

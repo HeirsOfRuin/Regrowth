@@ -1,14 +1,26 @@
 // Fire: whether it starts, where, how far it runs and what it leaves.
 import { streamFor } from './rng.js';
+import { TRIAL } from '../data/tuning.js';
 import { clamp, ramp } from './num.js';
 import { SP, BY_LAYER } from './traits.js';
 import { capacity, logged } from './land.js';
 import { burnTrees } from './trees.js';
 
 // Fire crosses ground of this flammability not at all, and this freely.
-const FREE = [0.08, 0.3];
+export const FREE = [0.08, 0.3];
 const STEPS = [];
 for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) if (Math.abs(di) + Math.abs(dj) === 3 || (Math.max(Math.abs(di), Math.abs(dj)) === 1)) STEPS.push([di, dj]);
+
+// How freely closed crowns carry a fire, point by point. Only in a year far short of
+// rain (all of it under 0.4 of the usual, none over 0.6), only where the crowns meet,
+// and not over waterlogged ground.
+export function crownFuel(w, rainMult) {
+  const out = new Float64Array(w.N), year = w.T.crownFire * (1 - ramp(rainMult, 0.4, 0.6));
+  if (!(year > 0)) return out;
+  for (const p of BY_LAYER.canopy) { const c = w.cover[p.id]; for (let i = 0; i < w.N; i++) out[i] += c[i] * p.crown; }
+  for (let i = 0; i < w.N; i++) out[i] *= year * ramp(w.cS[i], 0.3, 0.6) * (1 - logged(w, i));
+  return out;
+}
 
 // The share of each point a fire burns. It runs outward from the spark by
 // distance: faster where the ground burns freely, fastest with the wind behind it
@@ -61,16 +73,27 @@ export function spreadFire(w, flamm, wind, start, run = null) {
   return out;
 }
 
-export function fireSeason(w, wind, forced) {
+// What a fire could take today if the Trial's drought were on: the worst of six, one
+// begun in the thickest crowns of each sixth of the land, in the Trial's wind. By the
+// rule above. (One fire from one place read low: 20% foretold, 70% burned.)
+export function crownRisk(w) {
+  const crowns = crownFuel(w, 0), cl = w.sec.climate, ladder = ladders(w), wind = { ux: Math.cos(cl.windDir), uy: Math.sin(cl.windDir), speed: cl.wind[1] * TRIAL.windMult }, from = new Map();
+  for (let k = 0; k < w.N; k++) { if (crowns[k] < FREE[0]) continue; const z = Math.floor(3 * w.X[k] / w.sec.W) + 3 * Math.floor(2 * w.Y[k] / w.sec.H); if (!(crowns[k] <= crowns[from.get(z)])) from.set(z, k); }
+  const flamm = crowns.map((c, k) => c + (w.fuel[k] + 0.15 * clamp(ladder[k])) * (1 - logged(w, k)));
+  return Math.max(0, ...[...from.values()].map((k) => spreadFire(w, flamm, wind, k).reduce((a, b) => a + b, 0) / w.N));
+}
+
+export function fireSeason(w, wind, forced, rainMult = 1) {
   const N = w.N;
   const fr = streamFor(w.seed, w.t, `fire-${w.sectionId}`);
-  const ladder = ladders(w);
+  const ladder = ladders(w), crowns = crownFuel(w, rainMult);
   const flamm = new Float64Array(N);
   let fm = 0, dm = 0;
   for (let i = 0; i < N; i++) {
     const dry = 1 - clamp(w.moist[i] / capacity(w, i));
-    flamm[i] = (w.fuel[i] * (0.2 + 0.8 * dry) + 0.15 * clamp(ladder[i]) * dry) * (1 - logged(w, i));
-    fm += w.fuel[i]; dm += dry;
+    flamm[i] = (w.fuel[i] * (0.2 + 0.8 * dry) + 0.15 * clamp(ladder[i]) * dry) * (1 - logged(w, i)) + crowns[i];
+    ladder[i] += ramp(crowns[i], ...FREE); // a fire in the crowns kills as one that climbed there does; one that only creeps, little
+    fm += w.fuel[i] + crowns[i]; dm += dry;
   }
   fm /= N; dm /= N;
   const p = w.sec.climate.ignite * dm * clamp(3 * fm);
@@ -114,8 +137,10 @@ export function burnOver(w, burn, ladder = ladders(w)) {
       if (yv) {
         // Fire kills the young (round 6): they keep youngFire of a mature tree's survival.
         const sy = T.youngTrees ? surv * p.youngFire : surv;
+        const had = cv[i];
         cv[i] = (cv[i] - yv[i]) * left(surv) + yv[i] * left(sy);
         yv[i] *= left(sy);
+        if (p.suckers) { const up = T.resprout * p.suckers * (had - cv[i]); cv[i] += up; yv[i] += up; }
       } else cv[i] *= left(surv);
       w.seedbank[p.id][i] *= left(T.fireSeed && p.fireSeed ? 2 : 0.3);
     }

@@ -98,7 +98,7 @@ const SHEETS = {
   sow() {
     const p = paint(), n = p.sow.length + p.trees.length, sp = V.palette.find((x) => x.id === plant), full = room() <= 0, row = V.palette.filter((x) => x.layer === kind);
     const hint = full ? 'Your hands are empty for this turn. Undo one to move it.' : SHEETS.spoke && n ? SHEETS.spoke : !sp ? 'Pick a plant. The land that suits it will light up.' : sp.take === 0 ? (sp.layer === 'canopy' && as === 'tree' ? `Few would live yet. It needs ${esc(sp.needs)}.` : `It cannot take here yet. It needs ${esc(sp.needs)}.`)
-      : sp.layer === 'canopy' ? (as === 'tree' ? 'Tap where each one should stand.' : 'Tap to scatter a small handful. A few will come up.') : 'Tap for a patch, or drag a line. Bright ground suits it best.';
+      : sp.layer === 'canopy' ? (as === 'tree' ? 'Tap where each one should stand.' : 'Tap to scatter a small handful. A few will come up.') + (n ? '' : ` ${esc(sp.crown)}.`) : 'Tap for a patch, or drag a line. Bright ground suits it best.';
     return [sp ? cap(sp.name) : 'Plant', `<p class="hint">${hint}</p>
       <div class="seed"><span>In your hands</span><span class="meter" style="--c:#3f7a3a"><i style="width:${100 * seedLeft() / V.seedReach}%"></i></span></div>
       <div class="kinds" role="group" aria-label="Kinds of plant">${[['canopy', 'Trees'], ['shrub', 'Shrubs'], ['ground', 'Low plants']].map(([k, t]) => `<button data-kind="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div>
