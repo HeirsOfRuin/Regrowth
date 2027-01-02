@@ -508,7 +508,7 @@ How much the Trial's fire burns (60 seeds each, each plan's own bot):
 
 So an Ash forest or a desert prairie met the drought and hardly ever a fire. The desert has
 bare ground between plants, and is left so. Ash forests burn since the same day, on the
-author's word (KILLGATE, round 18): about half the land in the middle run.
+author's word (KILLGATE, round 18): 61% of the land in the middle run (40 seeds).
 
 ## 11. Questions for the author (answered 2026-12-23: every default)
 

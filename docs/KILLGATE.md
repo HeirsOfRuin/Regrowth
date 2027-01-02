@@ -2486,12 +2486,34 @@ alone or changed by hand (`win` paired against left alone):
 | Two strips of alder, 200 m | 50% | +25.0 ±7.8 |
 | Half the aspen turned to pine | 93% | -30.0 ±7.3 |
 
-Alder barely slows it; it wins on variety.
+Alder barely slows it; it wins on variety, which turned out to be the point.
 
-**What it did to the game** (200 seeds, paired; `node sim/options.mjs`):
+**The first 200 seeds were worse than the first 20:** forest 54.0% ±3.5 to 28.5% ±3.2
+(-25.5 ±3.1, paired); savanna +0.0 ±1.4 and shrubland -1.0 ±1.2. The fire was not
+taking the forest: of 40 games, 6 ended short of forest and 21 short of variety (8 before the
+rule). Fire kills the scarce plants first, 0.3 to 0.9 of a kind, and the plan, which is also
+the compass's advice, never looked at variety: it met the Trial at 3.1 to 3.6 against a bar of 3.0.
 
-MEASURING: 200 seeds on every land, and 50 m against 100 m, were still running when this was
-first committed. Until they are here, the only win rate is the 20-seed one above.
+**So the plan was mended, not the fire softened.** Once a forest holds 40% of the land and
+has under 0.9 to spare on variety, it plants the scarce things that come through fire, never
+pine. On the same 40 seeds: 30.0% to 55.0%, what it was before any fire, with 61% of the
+land burned in the middle run. A forest of one tree loses; a varied one comes through.
+
+**What it did to the game** (the same seeds, before and after; `node sim/options.mjs`):
+
+| Land and plan | Seeds | Before | Now | Paired change |
+|---|---|---|---|---|
+| Ash forest | 200 | 54.0% ±3.5 | 50.0% ±3.5 | -4.0 ±2.8, noise |
+| Ash savanna | 200 | 61.5% ±3.4 | 61.5% ±3.4 | 0.0 ±1.4 |
+| Ash shrubland | 200 | 50.0% ±3.5 | 49.0% ±3.5 | -1.0 ±1.2, noise |
+| Dust prairie, shrubland; desert prairie | 100 each | 45.0, 36.0, 44.0% ±5.0 | the same | 0.0 |
+
+"Before" for the forest is the old rule and the old plan. Savanna and shrubland were run before the
+forest's plan changed, which does not touch them.
+
+**At half the grid spacing** (forest, 60 seeds, 50 m against 100 m): -21.7 ±6.3 before this round,
+-16.7 ±6.4 now. The fire does not add to it, but the forest's leaning at 50 m is twice what
+STATUS said (7 to 10 points, an earlier measurement), and is an open fault in the rules.
 
 **The player is told:** the plant list says how each tree carries fire, and the forest's
 advice says how much a bad fire could take today, by the same rule. Over 20 forests the real

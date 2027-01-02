@@ -133,6 +133,7 @@ export function view(w) {
 // (plans.js), in words, one line a power. `orders` is what "show me" paints.
 const NEED = {
   nitrogen: 'The ground has almost no nitrogen. This plant makes it.',
+  varied: 'Fire takes the scarce plants first. The more kinds stand now, the more are left after it.',
   grass: 'The ground between needs covering.', shrub: 'It is short of shrubs.', canopy: 'It is short of trees.',
   belt: 'A belt across the wind shelters what grows behind it.', pocket: 'Water gathers here. Marsh plants hold it and slow the runoff.',
 };

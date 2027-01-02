@@ -8,7 +8,7 @@ Stage 4 (engine and instruments, Phase 1), begun 2026-12-23 on the author's
 word: "Go with recommendations, start Phase 1".
 
 - **Kill gate: done** (`docs/KILLGATE.md`, rounds 1 to 10). Win rates, 200 seeds
-  each: Ash 50.5 to 59.0% ±3.5, Dust prairie 42.0% ±3.5 and shrubland
+  each: Ash 49.0 to 61.5% ±3.5, Dust prairie 42.0% ±3.5 and shrubland
   34.5% ±3.4, desert prairie 38.5% ±3.4. No species is a required box (60 seeds a cell).
 - **3D: adopted** on the author's phone test (`docs/FRAME-3d.md`).
 - **Phase 1: built** (DESIGN §9b). Ash is playable on a phone: Sow, Rain and
@@ -37,15 +37,15 @@ word: "Go with recommendations, start Phase 1".
   §9g; KILLGATE, round 17): worth 5 to 20 points where it helps, Dust most.
 - **The Trial plays out on screen** (the author, 2027-01-02: "Yes"; DESIGN §9h): drought,
   fire, what stood, two summers. That is the last of Phase 3 to build.
+- **Closed forests burn in a drought** (the author, 2027-01-02: "Yes, make Ash forests burn
+  hard and measure it"; KILLGATE, round 18): 61% of the land in the middle run. Forest still
+  wins 50.0% ±3.5 (54.0 before), if it holds kinds to spare, and the advice now says so.
 - **The game is about 33 years, not 50** (the author, 2026-12-24; KILLGATE, round
   12). Ash holds. The desert cannot heal in that time and keeps 50.
 
 ## Waits on the author
 
 - A first play of Dust: does it feel like a different game from Ash?
-- **Ash forests burn hard in a drought now** (the author, 2027-01-02: "Yes, make Ash
-  forests burn hard and measure it"; KILLGATE, round 18). Forest wins fell from 60% to 40%
-  (20 seeds, ±11). **The 200-seed measurement is still running**; Ash's rates above are older.
 - **Next:** Phase 3 is built; its exit is the author wanting to play on. Then
   Phase 4: the tutorial on Ash, sound, release.
 
@@ -65,8 +65,10 @@ word: "Go with recommendations, start Phase 1".
   well as the plan's spot (45.0-55.0% against 50.0-58.3%, 60 seeds, ±6.4).
 - **No simple play restores Dust or Ash** (the gardener 0.5% ±0.5 on Dust, 200 seeds).
   A player who never opens the compass will very likely lose.
-- **Ash leans 7 to 10 points lower at 50 m** (100 seeds; each inside the noise
-  floor, all four the same way). Was 22.
+- **Ash forest leans 17 points lower at 50 m** (-16.7 ±6.4, 60 seeds; -21.7 ±6.3 before the
+  fire rule). A fault in the rules, not traced. Savanna and shrubland last showed 7 to 10.
+- **No power opens a firebreak.** Two open strips halve the burn, but a player can only plant
+  round a gap. Recommended if playtests ask for it: a cool burn, in spring, as a power.
 - Dust shrubland leans on chokecherry and sage (37% to 8% without both, before round 16).
 - **A little chokecherry in Dust's old prairie patches ends the prairie:** cover 0.02 took
   it from 62% to 0% (60 seeds). Not in the game, but a cliff worth understanding.

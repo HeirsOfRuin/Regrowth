@@ -28,7 +28,7 @@ import { spread } from './spread.js';
 import { speciesOf } from './traits.js';
 import { isLost, landMean, wetlandCover, canopyAhead } from './land.js';
 import { suitability } from './life.js';
-import { membership } from './judge.js';
+import { membership, compass, diversity, diversityBar } from './judge.js';
 import { asTrees } from './planting.js';
 
 // What a player may sow: every species but those out of the palette (round 9).
@@ -215,6 +215,23 @@ export function chooseSpecies(w, aim, banned) {
   return best;
 }
 
+// A forest that holds its land still has the Trial's fire to come, and the fire takes the
+// scarce plants first: 0.3 to 0.9 of a kind in variety (round 18: forests stood at
+// 3.1 to 3.6 against a bar of 3.0, and burned under it). So it goes in with more to spare:
+// the scarce plants that come through fire, where each would take best. Not pine.
+const SPARE = 0.9;
+function varied(w, ok) {
+  if (compass(w).forest < 0.4 || diversity(w) > diversityBar(w) + SPARE) return null;
+  const all = SPECIES_IDS.reduce((s, id) => s + landMean(w, w.cover[id]), 0); let best = null, bv = 0.02;
+  for (const id of PLANTABLE) {
+    const p = SPECIES[id]; if (!ok(id) || p.crown >= 0.7) continue;
+    const field = new Float64Array(w.N); for (let k = 0; k < w.N; k++) field[k] = isLost(w, k) ? 0 : suitability(w, p, k).est;
+    const pt = argmax(w, spread(w, field, 250)), v = pt.v * p.fireTol * clamp(1 - 8 * landMean(w, w.cover[id]) / all);
+    if (v > bv) { bv = v; best = { sp: id, x: pt.x, y: pt.y }; }
+  }
+  return best;
+}
+
 export function aimed(aim, banned = null, opts = {}) {
   const { pockets = true, lines = true } = opts;
   const ok = (id) => !(banned && banned.has(id));
@@ -237,6 +254,7 @@ export function aimed(aim, banned = null, opts = {}) {
     }
     // Wetland pockets: one turn in four in the growing half, through year 30.
     if (!seed && pockets && growHalf(w) && w.year <= 30 && w.year % 2 === 0) { seed = pocketPlan(w, banned); if (seed) why = 'pocket'; }
+    if (!seed && aim === 'forest' && w.T.crownFire) { seed = varied(w, ok); if (seed) why = 'varied'; }
     if (!seed) {
       const id = chooseSpecies(w, aim, banned);
       if (id) {

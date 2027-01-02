@@ -28,3 +28,9 @@ test('burned aspen comes again from the root, young; burned pine does not', () =
     assert.ok(w.cover[id][500] < 0.6); assert.equal(w.young[id][500] > 0.02, back, id); assert.ok(w.young[id][500] <= w.cover[id][500]);
   }
 });
+
+test('a forest that holds its land is told to plant more kinds before the Trial, and not pine', async () => {
+  const { aimed } = await import('../src/engine/plans.js');
+  const w = stand({ aspen: 0.65, fireweed: 0.2 }, (v) => { v.year = 21; v.nit.fill(0.5); v.st.fill(0.6); v.fungi.fill(0.6); v.soil.fill(60); v.wet.fill(0.8); });
+  const act = aimed('forest')(w); assert.equal(act.why, 'varied'); const sp = act.seed?.sp ?? act.trees[0].sp; assert.ok(!['lodgepole', 'dfir', 'cedar', 'aspen', 'fireweed'].includes(sp), sp);
+});
